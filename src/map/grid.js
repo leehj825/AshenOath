@@ -1,4 +1,5 @@
 // 순수 격자 데이터: 타일 생성/조회·인덱스·이웃·맨해튼 거리 (three/DOM 없음)
+import { CONFIG } from '../config.js';
 
 export function createGrid(w, h) {
   const tiles = new Array(w * h);
@@ -45,4 +46,8 @@ export function neighbors4(grid, x, y) {
 
 export function manhattan(ax, ay, bx, by) {
   return Math.abs(ax - bx) + Math.abs(ay - by);
+}
+
+export function tileToWorld(x, y, h = 0) {
+  return { x: x * CONFIG.TILE, y: h * CONFIG.HEIGHT_STEP, z: y * CONFIG.TILE };
 }
