@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M1
-- Loop state: verifying 008-highlight-picking
-- Session ID: ses_d79b0df79ffe8emlitrPcGpsnG
-- Done (last 3): 005-pathfinding-zoc,006-scene,007-map-renderer
+- Loop state: verifying 009-main-wire-m1
+- Session ID: ses_d79aeadeaffeGCtbt076N0QXLy
+- Done (last 3): 006-scene,007-map-renderer,008-highlight-picking
 - Known Bugs: none
-- Next Task: tasks/008-highlight-picking.md
+- Next Task: tasks/009-main-wire-m1.md
