@@ -1,6 +1,7 @@
 // 이동 범위 계산 및 유닛 이동 실행 (three/DOM 없음)
 import { reachable, standableTiles, pathTo } from '../map/pathfinding.js';
 import { unitAt } from '../core/state.js';
+import { getTile, manhattan } from '../map/grid.js';
 
 function reachOf(state, unit) {
   const aliveUnitsList = state.units.filter((u) => u.alive && u !== unit);
@@ -28,4 +29,47 @@ export function moveUnit(state, unit, x, y) {
   unit.y = y;
   unit.moved = true;
   return { ok: true, path };
+}
+
+export function calcDamage(state, attacker, target) {
+  const atkTile = getTile(state.grid, attacker.x, attacker.y);
+  const defTile = getTile(state.grid, target.x, target.y);
+  const ah = atkTile ? atkTile.h : 0;
+  const dh = defTile ? defTile.h : 0;
+  const hd = ah > dh ? 1 : ah < dh ? -1 : 0;
+  return Math.max(1, attacker.atk - target.def + hd);
+}
+
+export function getAttackTargets(state, unit) {
+  if (unit.acted || !unit.alive) return [];
+  return state.units.filter(
+    (t) =>
+      t.alive &&
+      t.team !== unit.team &&
+      manhattan(unit.x, unit.y, t.x, t.y) >= unit.rangeMin &&
+      manhattan(unit.x, unit.y, t.x, t.y) <= unit.rangeMax,
+  );
+}
+
+export function attackUnit(state, attacker, target) {
+  if (!attacker.alive) return { ok: false, reason: 'dead' };
+  if (attacker.acted) return { ok: false, reason: 'already acted' };
+  if (!getAttackTargets(state, attacker).includes(target)) {
+    return { ok: false, reason: 'out of range' };
+  }
+  const damage = calcDamage(state, attacker, target);
+  target.hp = Math.max(0, target.hp - damage);
+  let killed = false;
+  if (target.hp <= 0) {
+    target.alive = false;
+    killed = true;
+  }
+  attacker.acted = true;
+  state.log.push(`${attacker.name} hits ${target.name} for ${damage}`);
+  return { ok: true, damage, killed };
+}
+
+export function waitUnit(unit) {
+  unit.acted = true;
+  unit.moved = true;
 }

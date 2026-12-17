@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M2
-- Loop state: verifying 013-actions-move
-- Session ID: ses_d79a82032ffeQ56uZUfCnZ67uP
-- Done (last 3): 010-HUMAN_GATE-m1-check,011-classes-data,012-state
+- Loop state: verifying 014-actions-attack
+- Session ID: ses_d799b74d0ffexSrOnxppUSoNnt
+- Done (last 3): 011-classes-data,012-state,013-actions-move
 - Known Bugs: none
-- Next Task: tasks/013-actions-move.md
+- Next Task: tasks/014-actions-attack.md
