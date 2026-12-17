@@ -1,1 +1,40 @@
-// 턴 진행, 영창 예약 발동, 승패 판정
+// 턴 진행, 영창 예약 발동, 승패 판정 (three/DOM 없음)
+import { aliveUnits } from './state.js';
+
+export function checkWinner(state) {
+  const players = aliveUnits(state, 'player');
+  const enemies = aliveUnits(state, 'enemy');
+
+  let winner = null;
+  if (enemies.length === 0) winner = 'player';
+  else if (players.length === 0) winner = 'enemy';
+
+  if (winner) state.winner = winner;
+  return winner;
+}
+
+export function startPhase(state, team) {
+  state.phase = team;
+  for (const u of aliveUnits(state, team)) {
+    u.acted = false;
+    u.moved = false;
+  }
+}
+
+export function isPhaseOver(state) {
+  const team = state.phase;
+  const units = aliveUnits(state, team);
+  if (units.length === 0) return true;
+  return units.every((u) => u.acted === true);
+}
+
+export function endPhase(state) {
+  if (checkWinner(state) !== null) return;
+
+  if (state.phase === 'player') {
+    startPhase(state, 'enemy');
+  } else {
+    state.turn += 1;
+    startPhase(state, 'player');
+  }
+}
