@@ -1,0 +1,3 @@
+milestone: M4
+HUMAN GATE. `cd ~/projects/AshenOath && npm run dev`, open the URL.
+Check: the HUD shows 'Torch 10/10  Sight 9'. Each new turn the torch drops by 1 and the dark overlay creeps in; enemies outside your sight are hidden. After turn 3 goblins sometimes appear from the top-right corner ('증원!'); with a low torch it happens more often. The '야영' button is disabled (hover shows the reason) when an enemy is within 6 tiles; when it is enabled, clicking heals the party, restores the torch, and shows a 3-line campfire talk. Only 2 camps per battle. Judge: does the pressure feel fair, or is it too punishing/too weak? Note tweaks (numbers in GAME_DATA.md / config.js) in a new task file, then `touch APPROVE`.

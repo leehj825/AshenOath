@@ -1,0 +1,8 @@
+milestone: M2
+Edit `src/combat/actions.js`. Read only the first 12 lines (imports) using offset/limit; do not read the entire file. Add `import { getTile, manhattan } from '../map/grid.js';` to the imports and APPEND these exports at the end of the file:
+- `calcDamage(state, attacker, target)` -> number = `max(1, attacker.atk - target.def + hd)` where `hd` = +1 if attacker tile h > target tile h, -1 if lower, 0 if equal (tile h via `getTile(state.grid, x, y).h`).
+- `getAttackTargets(state, unit)` -> array of alive enemy units (different team) with `manhattan(unit.x, unit.y, t.x, t.y)` between `unit.rangeMin` and `unit.rangeMax` inclusive. Empty if `unit.acted` or `!unit.alive`.
+- `attackUnit(state, attacker, target)` -> `{ ok: true, damage, killed }` or `{ ok: false, reason }`. Reasons: 'dead', 'already acted', 'out of range' (target not in `getAttackTargets`). On success: `target.hp -= damage` (min 0); if hp <= 0 set `target.alive = false`, `killed = true`; set `attacker.acted = true`. Push a string to `state.log`, e.g. `'<attacker.name> hits <target.name> for <damage>'`.
+- `waitUnit(unit)` -> sets `unit.acted = true` and `unit.moved = true`.
+Create `tests/actions-attack.test.js`: warrior(atk10) vs goblin(def2) on flat grid -> damage 8; attacker on h1 tile vs target h0 -> 9; target on higher tile -> 7; goblin vs dwarf(def10) damage is 1 (minimum); archer at distance 1 has no targets (range 2-4) but at distance 3 does; attack kills a goblin with hp 5 (alive false, killed true); a second attack by the same unit returns reason 'already acted'; waitUnit sets acted true.
+Done when `npm test` passes.

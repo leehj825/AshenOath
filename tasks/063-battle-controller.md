@@ -1,0 +1,9 @@
+milestone: M5
+Create `src/core/battleController.js` (render file; if it grows over ~150 lines, move click-handling helpers into private functions). This moves the battle INPUT and FLOW code out of `src/main.js`. First use Grep on `src/main.js` for 'selected', 'skillMode', 'hud.onAction', 'addEventListener', 'doCamp', 'runEnemyPhase|decideAction'; read only the relevant line ranges with offset/limit (never the whole file). Do not edit `src/main.js` in this task. Imports: `createBattleView` from './battleView.js'; `runEnemyPhase` from './enemyRunner.js'; the same game-logic imports main.js uses for clicks (actions, skills, camp, turnManager, campTalks, dialogue).
+Export `createBattle({ scene, camera, canvas, state, hudRoot, onEnd })` -> `{ update(dt), dispose() }`:
+- Creates the view via `createBattleView({ scene, state, hudRoot })` and `view.refresh(null)`.
+- Owns `selected`, `skillMode` and the canvas click listener (`canvas.addEventListener('click', ...)`, removed in `dispose`) with EXACTLY the behavior main.js has now (select, move, attack, skill use, camp via `hud.onAction`, wait, end turn, floating texts, 증원 text, dialogue lock via `isDialogueOpen()`). Use `view.pick` for tile picking.
+- Enemy phase uses `runEnemyPhase(state, { onStep, onDone })` from enemyRunner: `onStep` calls `view.fx.floatText` for damage and `view.refresh(null)`; `onDone` shows the phase-start chant events (`state.events`) with `fx.burst`/`fx.floatText`, then `view.refresh(null)`. Keep the returned handle so `dispose()` can `cancel()` it.
+- After any action, if `state.winner` is set and `onEnd` was not yet called: `setTimeout(() => onEnd(state.winner), 1200)` (store the timer id and clear it in `dispose`).
+- `update(dt)` calls `view.update(dt)`. `dispose()` removes the listener, cancels timers and the enemy runner, calls `view.dispose()`.
+Done when `npm run build` passes (no tests). The file may be unused until the next task; the build must still pass.

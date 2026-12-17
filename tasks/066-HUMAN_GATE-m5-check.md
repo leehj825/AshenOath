@@ -1,0 +1,4 @@
+milestone: M5
+HUMAN GATE (final). `cd ~/projects/AshenOath && npm run dev`, open the URL.
+Check the whole loop: title screen (새 게임) -> intro dialogue -> diorama world map with 5 zones x 3 nodes (the first node glows gold; others are gray) -> click it -> zone intro dialogue -> battle with 6 units on a generated map (every battle has a different map) -> win -> result screen -> world map, the node turns green and the next one glows. Boss nodes are bigger/red and the boss is large. Reload the page: '이어하기' restores your progress. Lose a battle -> '다시 도전' works. Clearing zone 5 shows the ending dialogue and unlocks the purple '무한 회랑' node; entering it gives depth-based battles that get harder and a boss every 5th floor.
+Judge: difficulty curve across zones, battle length, whether torch/camp pressure and chanting feel good. Write issues as new task files (tasks/NNN-fix-....md, first line `milestone: M6`), then `touch APPROVE`.

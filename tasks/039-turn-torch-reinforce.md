@@ -1,0 +1,4 @@
+milestone: M4
+Edit `src/core/turnManager.js` (short file; read it fully). Add imports `drainTorch` from './torch.js' and `rollReinforcement` from './reinforce.js'. In `endPhase`, in the branch where the phase was 'enemy' (new round): after `state.turn += 1`, call `drainTorch(state)` and `rollReinforcement(state, state.rng)`, THEN `startPhase(state, 'player')`. Do not change the 'player' branch or anything else.
+Update `tests/turnManager.test.js` (`createGrid(12,12)`, `createState(grid, units, { spawns: [{x:11,y:0}], rng: () => 0 })`): after endPhase from enemy phase `state.torch` is 9; at turn 10 (set `state.turn = 9` before the call so the new turn is 10) with the rng returning 0 a new enemy unit exists at (11,0); with `rng: () => 0.99` no unit is added; endPhase from 'player' does not change the torch; with a winner set nothing changes.
+Done when `npm test` passes.

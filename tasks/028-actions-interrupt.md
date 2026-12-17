@@ -1,0 +1,4 @@
+milestone: M3
+Edit `src/combat/actions.js` (read only the first 12 lines and use Grep for 'attackUnit' to find its line range; read only that range using offset/limit; do not read the entire file). Add `import { cancelChant } from './skills.js';`. In `attackUnit`, on the success path, after applying damage: if `damage >= 1` and the target is still alive and `target.chant` is non-null, call `cancelChant(state, target)`. If the target died, set `target.chant = null` without logging. Change nothing else.
+Create `tests/actions-interrupt.test.js` (`createGrid(8,8)`, `createState`, `createUnit`): goblin attacks a mage that has a chant -> mage.chant is null and the log contains 'interrupted'; an attack on a mage without chant works as before; a killing blow on a chanting mage (hp 1) leaves chant null; the interrupted mage keeps the MP it spent (mp unchanged).
+Done when `npm test` passes.

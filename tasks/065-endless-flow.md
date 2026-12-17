@@ -1,0 +1,7 @@
+milestone: M5
+Edit `src/main.js` (render file; use Grep for 'endless', 'startBattle', 'onEnd', 'world click'; read only the relevant ranges with offset/limit, never the whole file). Add the endless corridor flow:
+1) In the world-click handler: if `n && n.endless` and (`campaign.endlessUnlocked`): `if (!campaign.endless) startEndless(campaign)`, `saveCampaign(localStorage, campaign)`, then `startBattle()`.
+2) `startBattle()` must work for endless: skip the zone/boss intro dialogue when `campaign.endless` (lines = []), and `setupBattle` already handles `campaign.endless`.
+3) In `onEnd(winner)`: if `campaign.endless`: on 'player' -> `completeEndless(campaign)`, `saveCampaign(...)`, `showResult({ title: '회랑 ' + campaign.depth + '층 돌파', lines: ['더 깊이 내려간다.'], buttons: [{ label: '다음 층', onClick: startBattle }, { label: '월드맵', onClick: enterWorld }] })`. On 'enemy' -> `showResult({ title: '회랑 종료', lines: ['도달 깊이: ' + campaign.depth], buttons: [{ label: '다시 도전', onClick: () => { campaign.depth = 0; saveCampaign(localStorage, campaign); startBattle(); } }, { label: '월드맵', onClick: enterWorld }] })`. The normal campaign branch stays as is.
+4) When the player goes back to the world map from endless mode, set `campaign.endless = false` in `enterWorld` (so the normal map shows the finished campaign; clicking the endless node starts it again, `startEndless` resets depth to 0 only when `endless` was false and the player chose it).
+Done when `npm run build` and `npm test` pass.

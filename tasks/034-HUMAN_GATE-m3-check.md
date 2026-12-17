@@ -1,0 +1,3 @@
+milestone: M3
+HUMAN GATE. `cd ~/projects/AshenOath && npm run dev`, open the URL.
+Check: 6 player units and 5 enemies visible (a goblin_shaman is purple). Select the mage -> a skill button '화염구 (8)' appears; click it, then an enemy 2-4 tiles away -> a purple ring appears over the mage and nothing is damaged yet. End the turn; after the enemy phase, at the start of your next phase the fireball hits (red number, burst). Attack the chanting mage with an enemy (or let a goblin hit it) -> the ring disappears (interrupted). The cleric's '치유' heals a wounded ally by +16. The enemy shaman chants fireball at you and enemies prefer hitting your chanting mage. Note any feel/balance problems in a new task file, then `touch APPROVE`.

@@ -1,0 +1,7 @@
+milestone: M4
+Create `src/core/reinforce.js` (pure). Imports: `CONFIG` from '../config.js'; `createUnit, unitAt` from './state.js'.
+Export:
+- `reinforceChance(state, extra = 0)` -> number: `r = CONFIG.reinforce`; `base = r.perTurn * Math.max(0, state.turn - r.startTurn)`, `bonus = state.torch <= r.lowTorchAt ? r.lowTorchBonus : 0`; return `Math.min(r.maxChance, base + bonus + extra)`. If `state.reinforced >= r.maxTotal` return 0.
+- `rollReinforcement(state, rng, extra = 0)` -> the new unit or `null`. If `rng() >= reinforceChance(state, extra)` return null. Free spawns = `state.spawns` entries with no alive unit (`unitAt`). If none free return null. Pick `free[Math.floor(rng() * free.length)]`. Create `createUnit('r' + state.reinforced, r.classId, s.x, s.y)`, push to `state.units`, `state.reinforced += 1`, push `'Reinforcement: ' + unit.name + ' appears'` to `state.log`, return the unit.
+Create `tests/reinforce.test.js` (`createGrid(12,12)`, `createState`, `createUnit`): turn 3, torch 10 -> chance 0; turn 6, torch 10 -> 0.24 (toBeCloseTo); turn 6, torch 3 -> 0.39; turn 30 -> 0.6 cap; extra 0.2 adds 0.2 at turn 6 (0.44); reinforced 6 -> 0. rollReinforcement with `() => 0` at turn 10 and spawns [{x:11,y:0}] adds a goblin at (11,0), id 'r0', reinforced 1; with `() => 0.99` returns null and adds nothing; a spawn tile occupied by an alive unit is skipped (returns null when it is the only spawn); two spawns, first occupied -> uses the second.
+Done when `npm test` passes.
