@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
-- Current Milestone: M1
-- Loop state: verifying 009-main-wire-m1
-- Session ID: ses_d79aeadeaffeGCtbt076N0QXLy
-- Done (last 3): 006-scene,007-map-renderer,008-highlight-picking
+- Current Milestone: M2
+- Loop state: verifying 011-classes-data
+- Session ID: ses_d79ac7bddffe78nHGgCwC0mMRh
+- Done (last 3): 008-highlight-picking,009-main-wire-m1,010-HUMAN_GATE-m1-check
 - Known Bugs: none
-- Next Task: tasks/009-main-wire-m1.md
+- Next Task: tasks/011-classes-data.md
