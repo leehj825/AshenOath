@@ -1,4 +1,4 @@
-// BFS 이동 범위 계산 (blocked·jump·move·적 유닛 차단 반영, three/DOM 없음)
+// BFS 이동 범위 계산 (blocked·jump·move·적 유닛·ZOC 차단 반영, three/DOM 없음)
 import { getTile, neighbors4, tileKey } from './grid.js';
 
 export function reachable(grid, start, move, jump, opts = {}) {
@@ -18,9 +18,16 @@ export function reachable(grid, start, move, jump, opts = {}) {
 
   while (queue.length) {
     const a = queue.shift();
+    const aEntry = result.get(tileKey(a.x, a.y));
+    if (!aEntry) continue;
     const aTile = getTile(grid, a.x, a.y);
     if (!aTile) continue;
-    const aCost = result.get(tileKey(a.x, a.y)).cost;
+    const aCost = aEntry.cost;
+
+    // 시작 타일은 항상 확장; ZOC 타일(시작 제외)은 확장하지 않음(진입만 가능)
+    if (aEntry.from !== null && isZocTile(grid, a.x, a.y, opts.units, opts.team)) {
+      continue;
+    }
 
     for (const b of neighbors4(grid, a.x, a.y)) {
       const bKey = tileKey(b.x, b.y);
@@ -37,4 +44,44 @@ export function reachable(grid, start, move, jump, opts = {}) {
   }
 
   return result;
+}
+
+// neighbors4 중 team의 적(zoc === true)이 서 있는 칸이 있으면 ZOC 타일
+export function isZocTile(grid, x, y, units, team) {
+  if (!units) return false;
+  for (const n of neighbors4(grid, x, y)) {
+    for (const u of units) {
+      if (u.x === n.x && u.y === n.y && u.team !== team && u.zoc === true) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+// reach 값 중 유닛이 차지하지 않은 칸만 반환 (start cost 0도 포함)
+export function standableTiles(reach, units) {
+  const out = [];
+  for (const v of reach.values()) {
+    const occupied = units.some((u) => u.x === v.x && u.y === v.y);
+    if (!occupied) out.push({ x: v.x, y: v.y });
+  }
+  return out;
+}
+
+// 시작의 이웃에서 목표까지 from 링크를 역추적; 목표 부재/시작이면 []
+export function pathTo(reach, x, y) {
+  const start = tileKey(x, y);
+  const entry = reach.get(start);
+  if (!entry || entry.from === null) return [];
+  const path = [];
+  let cur = start;
+  while (cur !== null) {
+    const e = reach.get(cur);
+    if (!e || e.from === null) break;
+    path.push({ x: e.x, y: e.y });
+    cur = e.from;
+  }
+  path.reverse();
+  return path;
 }

@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M1
-- Loop state: verifying 004-pathfinding-basic
-- Session ID: ses_d79bc25ddffeMZ6cAZ0bb004VR
-- Done (last 3): 001-config,002-grid-core,003-grid-world-demomap
+- Loop state: verifying 005-pathfinding-zoc
+- Session ID: ses_d79b8e69dffez1clr61EmwNWpG
+- Done (last 3): 002-grid-core,003-grid-world-demomap,004-pathfinding-basic
 - Known Bugs: none
-- Next Task: tasks/004-pathfinding-basic.md
+- Next Task: tasks/005-pathfinding-zoc.md
