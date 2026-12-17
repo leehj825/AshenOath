@@ -1,1 +1,47 @@
-// 전역 게임 상태 (턴 큐, 유닛, 캠페인 노드)
+// 전역 게임 상태: 유닛/상태 생성, 유닛 조회 (three/DOM 없음)
+import { getClass } from '../entities/classes.js';
+
+export function createUnit(id, classId, x, y, name) {
+  const cls = getClass(classId);
+  if (!cls) throw new Error('unknown class ' + classId);
+  return {
+    id,
+    name: name ?? cls.name,
+    classId,
+    team: cls.team,
+    x,
+    y,
+    hp: cls.maxHp,
+    maxHp: cls.maxHp,
+    mp: cls.maxMp,
+    maxMp: cls.maxMp,
+    atk: cls.atk,
+    def: cls.def,
+    mag: cls.mag,
+    res: cls.res,
+    mov: cls.mov,
+    jump: cls.jump,
+    rangeMin: cls.rangeMin,
+    rangeMax: cls.rangeMax,
+    zoc: cls.zoc,
+    acted: false,
+    moved: false,
+    chant: null,
+    alive: true,
+  };
+}
+
+export function createState(grid, units) {
+  return { grid, units, turn: 1, phase: 'player', winner: null, log: [] };
+}
+
+export function unitAt(state, x, y) {
+  for (const u of state.units) {
+    if (u.alive && u.x === x && u.y === y) return u;
+  }
+  return null;
+}
+
+export function aliveUnits(state, team) {
+  return state.units.filter((u) => u.alive && (team === undefined || u.team === team));
+}
