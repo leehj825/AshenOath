@@ -45,6 +45,13 @@ export function useSkill(state, unit, skillId, tx, ty) {
     state.log.push(unit.name + ' begins chanting ' + skill.name);
     return { ok: true, chanting: true };
   }
+  if (skill.kind === 'damage') {
+    const damage = Math.max(1, unit.mag + skill.power - target.res);
+    target.hp = Math.max(0, target.hp - damage);
+    if (target.hp === 0) target.alive = false;
+    state.log.push(unit.name + ' casts ' + skill.name + ' on ' + target.name + ' for ' + damage);
+    return { ok: true, chanting: false, damage };
+  }
   const amount = Math.min(target.maxHp - target.hp, unit.mag + skill.power);
   target.hp += amount;
   state.log.push(unit.name + ' heals ' + target.name + ' for ' + amount);
