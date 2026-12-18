@@ -1,6 +1,7 @@
 // 순수 스킬 검증·타깃 계산: canUseSkill, getSkillTargets (three/DOM 없음)
 import { getSkill } from '../entities/skills.js';
 import { manhattan } from '../map/grid.js';
+import { unitAt } from '../core/state.js';
 
 export function canUseSkill(unit, skillId) {
   if (!unit || !unit.alive || unit.acted) return false;
@@ -50,4 +51,46 @@ export function useSkill(state, unit, skillId, tx, ty) {
   return { ok: true, chanting: false, amount };
 }
 
-export default { canUseSkill, getSkillTargets, useSkill };
+export function resolveChants(state, team) {
+  const events = [];
+  for (const unit of state.units) {
+    if (unit.team !== team || unit.chant === null) continue;
+    if (!unit.alive) {
+      unit.chant = null;
+      continue;
+    }
+    const skill = getSkill(unit.chant.skillId);
+    const target = unitAt(state, unit.chant.tx, unit.chant.ty);
+    const event = { casterId: unit.id, targetId: null, skillId: unit.chant.skillId, damage: null, killed: false };
+    if (target && target.team !== unit.team) {
+      const damage = Math.max(1, unit.mag + skill.power - target.res);
+      target.hp = Math.max(0, target.hp - damage);
+      event.damage = damage;
+      event.targetId = target.id;
+      if (target.hp === 0) {
+        target.alive = false;
+        target.chant = null;
+        event.killed = true;
+      } else if (target.chant !== null) {
+        target.chant = null;
+        state.log.push(target.name + ' chant interrupted');
+      }
+      state.log.push(unit.name + ' casts ' + skill.name + ' on ' + target.name + ' for ' + damage);
+    } else {
+      state.log.push(unit.name + "'s " + skill.name + ' fizzles');
+    }
+    unit.chant = null;
+    unit.acted = true;
+    events.push(event);
+  }
+  return events;
+}
+
+export function cancelChant(state, unit) {
+  if (unit.chant === null) return false;
+  unit.chant = null;
+  state.log.push(unit.name + ' chant interrupted');
+  return true;
+}
+
+export default { canUseSkill, getSkillTargets, useSkill, resolveChants, cancelChant };
