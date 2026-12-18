@@ -1,11 +1,12 @@
 // 배틀 입력/플로우 컨트롤러 (three 렌더): 클릭/액션/적 턴/승패 처리. main.js에서 추출.
 import { createBattleView } from './battleView.js';
 import { runEnemyPhase } from './enemyRunner.js';
-import { getMoveTiles, getAttackTargets, moveUnit, attackUnit, waitUnit, getSkillTargets, useSkill } from '../combat/actions.js';
-import { getSkill } from '../combat/skills.js';
+import { getMoveTiles, getAttackTargets, moveUnit, attackUnit, waitUnit } from '../combat/actions.js';
+import { getSkill } from '../entities/skills.js';
+import { getSkillTargets, useSkill } from '../combat/skills.js';
 import { endPhase, isPhaseOver, checkWinner } from './turnManager.js';
 import { doCamp } from './camp.js';
-import { pickCampTalk } from './campTalks.js';
+import { pickCampTalk } from '../entities/campTalks.js';
 import { showDialogue, isDialogueOpen } from '../ui/dialogue.js';
 import { unitAt, aliveUnits } from './state.js';
 
