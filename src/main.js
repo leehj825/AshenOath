@@ -1,42 +1,94 @@
-// M1 데모 진입점: 씬/지도/피커/하이라이트/턴 루프 배선
+// M2 진입점: 플레이 가능한 스쿼드 skirmish 배선 (씬/지도/피커/하이라이트/턴)
 import { createScene } from './core/scene.js';
 import { createDemoMap } from './map/demoMap.js';
 import { buildMap } from './map/mapRenderer.js';
 import { createHighlighter } from './map/highlights.js';
 import { createPicker } from './map/picking.js';
-import { reachable, standableTiles } from './map/pathfinding.js';
-import { getTile, tileToWorld } from './map/grid.js';
-import { CONFIG } from './config.js';
-
+import { tileToWorld } from './map/grid.js';
+import { createState, unitAt, aliveUnits, createUnit } from './core/state.js';
+import { getMoveTiles, moveUnit, getAttackTargets, attackUnit, waitUnit } from './combat/actions.js';
+import { startPhase, endPhase, isPhaseOver, checkWinner } from './core/turnManager.js';
+import { decideAction } from './entities/enemyAI.js';
+import { createUnitMesh, placeUnitMesh, setUnitMeshState } from './entities/unitMesh.js';
+import { createHud } from './ui/hud.js';
 const canvas = document.getElementById('game');
-const hud = document.getElementById('hud');
-
 const scene = createScene(canvas);
 const grid = createDemoMap();
 const mapGroup = buildMap(grid);
 scene.scene.add(mapGroup);
 const hi = createHighlighter(scene.scene, grid);
 const pick = createPicker(scene.camera, canvas, mapGroup);
-
 const c = tileToWorld(grid.w / 2, grid.h / 2, 0);
 scene.setTarget(c.x, 0, c.z);
-
+const units = [
+  createUnit('p1', 'warrior', 1, 9), createUnit('p2', 'dwarf', 2, 10), createUnit('p3', 'archer', 0, 10), createUnit('p4', 'rogue', 3, 9),
+  createUnit('e1', 'goblin', 8, 2), createUnit('e2', 'goblin', 9, 3), createUnit('e3', 'orc', 10, 1), createUnit('e4', 'goblin_archer', 9, 1),
+];
+const state = createState(grid, units);
+startPhase(state, 'player');
+const meshes = new Map();
+for (const u of units) { const m = createUnitMesh(u); scene.scene.add(m); placeUnitMesh(m, grid, u); setUnitMeshState(m, u); meshes.set(u.id, m); }
+const hud = createHud(document.getElementById('hud'));
+let selected = null;
+function refreshMeshes() {
+  for (const u of state.units) { const m = meshes.get(u.id); if (m) { placeUnitMesh(m, grid, u); setUnitMeshState(m, u); } }
+}
+function afterAction() {
+  checkWinner(state); refreshMeshes(); hud.update(state, selected);
+  if (state.phase === 'player' && isPhaseOver(state)) { endPhase(state); runEnemyPhase(); }
+}
+function selectUnit(unit) {
+  selected = unit;
+  const moveTiles = getMoveTiles(state, unit), targets = getAttackTargets(state, unit);
+  if (moveTiles.length) hi.show(moveTiles, 'move');
+  else if (targets.length) hi.show(targets, 'attack');
+  else hi.clear();
+  hud.update(state, selected);
+}
 canvas.addEventListener('pointerdown', (e) => {
+  if (state.phase !== 'player' || state.winner) return;
   const t = pick(e.clientX, e.clientY);
-  if (!t) {
-    hi.clear();
+  if (!t) return;
+  const clicked = unitAt(state, t.x, t.y);
+  if (clicked && clicked.team === 'player' && !clicked.acted) { selectUnit(clicked); return; }
+  if (!selected) return;
+  if (getMoveTiles(state, selected).some((m) => m.x === t.x && m.y === t.y)) {
+    moveUnit(state, selected, t.x, t.y);
+    const targets = getAttackTargets(state, selected);
+    targets.length ? hi.show(targets, 'attack') : hi.clear();
+    afterAction();
     return;
   }
-  const reach = reachable(grid, t, 4, 1, {});
-  hi.show(standableTiles(reach, []), 'move');
-  const tile = getTile(grid, t.x, t.y);
-  hud.textContent = 'Tile ' + t.x + ',' + t.y + '  h=' + tile.h + '  type=' + tile.type;
+  if (clicked && clicked.team === 'enemy' && getAttackTargets(state, selected).includes(clicked)) {
+    attackUnit(state, selected, clicked); selected = null; hi.clear(); afterAction();
+  }
 });
-
-window.addEventListener('resize', scene.resize);
-
-function frame() {
-  scene.render();
-  requestAnimationFrame(frame);
+hud.onAction((action) => {
+  if (state.phase !== 'player' || state.winner) return;
+  if (action === 'wait') {
+    if (selected) waitUnit(selected);
+    selected = null; hi.clear(); afterAction();
+  } else if (action === 'end') {
+    for (const u of aliveUnits(state, 'player')) u.acted = true;
+    selected = null; hi.clear(); endPhase(state); runEnemyPhase();
+  }
+});
+function runEnemyPhase() {
+  const enemies = aliveUnits(state, 'enemy');
+  let i = 0;
+  function step() {
+    if (i >= enemies.length) { endPhase(state); refreshMeshes(); hud.update(state, selected); return; }
+    const u = enemies[i++];
+    if (!u.alive) { step(); return; }
+    const d = decideAction(state, u);
+    if (d.moveTo) moveUnit(state, u, d.moveTo.x, d.moveTo.y);
+    if (d.attack) attackUnit(state, u, d.attack);
+    waitUnit(u); checkWinner(state); refreshMeshes(); hud.update(state, selected);
+    if (state.winner) return;
+    setTimeout(step, 350);
+  }
+  setTimeout(step, 350);
 }
+window.addEventListener('resize', scene.resize);
+function frame() { scene.render(); requestAnimationFrame(frame); }
 frame();
