@@ -24,6 +24,7 @@ export function createUnit(id, classId, x, y, name) {
     rangeMin: cls.rangeMin,
     rangeMax: cls.rangeMax,
     zoc: cls.zoc,
+    skills: [...(cls.skills ?? [])],
     acted: false,
     moved: false,
     chant: null,
@@ -32,7 +33,7 @@ export function createUnit(id, classId, x, y, name) {
 }
 
 export function createState(grid, units) {
-  return { grid, units, turn: 1, phase: 'player', winner: null, log: [] };
+  return { grid, units, turn: 1, phase: 'player', winner: null, log: [], events: [] };
 }
 
 export function unitAt(state, x, y) {

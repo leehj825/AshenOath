@@ -22,6 +22,19 @@ describe('createUnit', () => {
   it('unknown class throws', () => {
     expect(() => createUnit('x', 'nope', 0, 0)).toThrow('unknown class nope');
   });
+
+  it('mage unit gets a fresh copy of class skills', () => {
+    const u = createUnit('m', 'mage', 0, 0);
+    expect(u.skills).toEqual(['fireball']);
+    u.skills.push('x');
+    expect(createUnit('m2', 'mage', 0, 0).skills).toEqual(['fireball']);
+  });
+});
+
+describe('createState', () => {
+  it('starts with an empty events array', () => {
+    expect(createState(createGrid(2, 2), []).events).toEqual([]);
+  });
 });
 
 describe('state lookups', () => {
