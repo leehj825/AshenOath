@@ -56,6 +56,34 @@ export const CONFIG = Object.freeze({
     healRatio: 0.3,
     riskBonus: 0.2,
   }),
+  campaign: Object.freeze({
+    mapW: 12,
+    mapH: 12,
+    zoneCount: 5,
+    nodesPerZone: 3,
+    zoneScale: 0.08,
+    endless: Object.freeze({
+      scalePerDepth: 0.12,
+      baseCount: 4,
+      maxCount: 10,
+      bossEvery: 5,
+    }),
+    playerStarts: Object.freeze([
+      Object.freeze([1, 9]),
+      Object.freeze([2, 10]),
+      Object.freeze([0, 10]),
+      Object.freeze([0, 9]),
+      Object.freeze([1, 10]),
+      Object.freeze([3, 9]),
+    ]),
+    enemyArea: Object.freeze({ x0: 7, y0: 0, x1: 11, y1: 4 }),
+    spawns: Object.freeze([
+      Object.freeze([11, 0]),
+      Object.freeze([10, 0]),
+      Object.freeze([11, 1]),
+      Object.freeze([11, 2]),
+    ]),
+  }),
 });
 
 export default CONFIG;

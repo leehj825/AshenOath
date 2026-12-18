@@ -30,4 +30,20 @@ describe('CONFIG', () => {
   it('camp is frozen', () => {
     expect(Object.isFrozen(CONFIG.camp)).toBe(true);
   });
+
+  it('campaign.zoneCount is 5', () => {
+    expect(CONFIG.campaign.zoneCount).toBe(5);
+  });
+
+  it('campaign.endless.maxCount is 10', () => {
+    expect(CONFIG.campaign.endless.maxCount).toBe(10);
+  });
+
+  it('campaign.playerStarts has 6 entries', () => {
+    expect(CONFIG.campaign.playerStarts.length).toBe(6);
+  });
+
+  it('campaign.endless is frozen', () => {
+    expect(Object.isFrozen(CONFIG.campaign.endless)).toBe(true);
+  });
 });
