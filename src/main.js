@@ -42,7 +42,7 @@ function startBattle() {
   ];
   showDialogue(lines, () => {
     scene.setTarget(5.5, 0, 5.5);
-    battle = createBattle({ scene: scene.scene, camera, canvas, state, hudRoot, onEnd });
+    battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd });
   });
 }
 
