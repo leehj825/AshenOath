@@ -87,7 +87,7 @@ function startBattle() {
   camCtl.fitToMap(state.grid.w, state.grid.h);
   curState = state;
   lastPhase = state.phase;
-  battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd });
+  battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: state.zoneIndex });
   showDialogue(lines, () => {});
 }
 

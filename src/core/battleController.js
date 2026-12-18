@@ -6,11 +6,13 @@ import { getSkill } from '../entities/skills.js';
 import { getSkillTargets, useSkill } from '../combat/skills.js';
 import { endPhase, isPhaseOver, checkWinner } from './turnManager.js';
 import { doCamp } from './camp.js';
+import { checkEvents } from './battleEvents.js';
 import { pickCampTalk } from '../entities/campTalks.js';
 import { showDialogue, isDialogueOpen } from '../ui/dialogue.js';
 import { unitAt, aliveUnits } from './state.js';
+import { BATTLE_EVENTS } from '../story/battleEvents.js';
 
-export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
+export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1 }) {
   const view = createBattleView({ scene, state, hudRoot });
   view.refresh(null);
 
@@ -19,6 +21,16 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
   let runner = null;
   let endTimer = null;
   let ended = false;
+  const events = zoneIndex >= 0 ? BATTLE_EVENTS[zoneIndex] : null;
+  const fired = new Set();
+
+  function playEvents() {
+    if (!events) return;
+    const hit = checkEvents(state, events, fired);
+    for (const ev of hit) showDialogue(ev.lines, () => {});
+  }
+
+  playEvents();
 
   function showEvents() {
     for (const ev of state.events) {
@@ -37,6 +49,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
     if (state.phase === 'player' && isPhaseOver(state)) {
       endPhase(state);
       showEvents();
+      playEvents();
       runEnemies();
     }
     maybeEnd();
@@ -53,6 +66,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
       onDone: () => {
         showEvents();
         view.refresh(null);
+        playEvents();
         maybeEnd();
       },
     });
