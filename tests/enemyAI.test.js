@@ -1,8 +1,8 @@
-// entities/enemyAI.js decideAction 단위 테스트 (vitest)
+// entities/enemyAI.js decideAction / decideCast 단위 테스트 (vitest)
 import { describe, it, expect } from 'vitest';
 import { createGrid } from '../src/map/grid.js';
 import { createUnit, createState } from '../src/core/state.js';
-import { decideAction } from '../src/entities/enemyAI.js';
+import { decideAction, decideCast } from '../src/entities/enemyAI.js';
 
 describe('decideAction', () => {
   it('adjacent goblin attacks without moving', () => {
@@ -56,5 +56,67 @@ describe('decideAction', () => {
     decideAction(state, g);
     expect(g.x).toBe(0);
     expect(g.y).toBe(0);
+  });
+
+  it('goblin prefers the chanting foe over a lower-hp adjacent warrior', () => {
+    const grid = createGrid(8, 8);
+    const g = createUnit('g', 'goblin', 3, 3);
+    const mage = createUnit('m', 'mage', 4, 3);
+    const w = createUnit('w', 'warrior', 2, 3);
+    mage.chant = { skillId: 'fireball', tx: 3, ty: 3 };
+    mage.hp = 20;
+    w.hp = 5;
+    const state = createState(grid, [g, mage, w]);
+    const r = decideAction(state, g);
+    expect(r.attack).toBe(mage);
+  });
+});
+
+describe('decideCast', () => {
+  it('goblin_shaman casts fireball at an in-range warrior', () => {
+    const grid = createGrid(8, 8);
+    const shaman = createUnit('s', 'goblin_shaman', 3, 3);
+    const w = createUnit('w', 'warrior', 6, 3);
+    const state = createState(grid, [shaman, w]);
+    const r = decideCast(state, shaman);
+    expect(r).toEqual({ skillId: 'fireball', tx: 6, ty: 3 });
+  });
+
+  it('goblin_shaman returns null when the foe is out of fireball range', () => {
+    const grid = createGrid(8, 8);
+    const shaman = createUnit('s', 'goblin_shaman', 3, 3);
+    const w = createUnit('w', 'warrior', 4, 3);
+    const state = createState(grid, [shaman, w]);
+    expect(decideCast(state, shaman)).toBe(null);
+  });
+
+  it('goblin_shaman returns null when it lacks the mp to cast', () => {
+    const grid = createGrid(8, 8);
+    const shaman = createUnit('s', 'goblin_shaman', 3, 3);
+    shaman.mp = 4;
+    const w = createUnit('w', 'warrior', 6, 3);
+    const state = createState(grid, [shaman, w]);
+    expect(decideCast(state, shaman)).toBe(null);
+  });
+
+  it('a goblin without skills returns null', () => {
+    const grid = createGrid(8, 8);
+    const g = createUnit('g', 'goblin', 3, 3);
+    const w = createUnit('w', 'warrior', 4, 3);
+    const state = createState(grid, [g, w]);
+    expect(decideCast(state, g)).toBe(null);
+  });
+
+  it('decideCast prefers the chanting foe over a lower-hp foe in range', () => {
+    const grid = createGrid(8, 8);
+    const shaman = createUnit('s', 'goblin_shaman', 3, 3);
+    const mage = createUnit('m', 'mage', 6, 3);
+    const w = createUnit('w', 'warrior', 0, 3);
+    mage.chant = { skillId: 'fireball', tx: 3, ty: 3 };
+    mage.hp = 15;
+    w.hp = 5;
+    const state = createState(grid, [shaman, mage, w]);
+    const r = decideCast(state, shaman);
+    expect(r).toEqual({ skillId: 'fireball', tx: 6, ty: 3 });
   });
 });
