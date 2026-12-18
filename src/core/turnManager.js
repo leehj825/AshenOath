@@ -1,6 +1,8 @@
 // 턴 진행, 영창 예약 발동, 승패 판정 (three/DOM 없음)
 import { aliveUnits } from './state.js';
 import { resolveChants } from '../combat/skills.js';
+import { drainTorch } from './torch.js';
+import { rollReinforcement } from './reinforce.js';
 
 export function checkWinner(state) {
   const players = aliveUnits(state, 'player');
@@ -38,6 +40,8 @@ export function endPhase(state) {
     startPhase(state, 'enemy');
   } else {
     state.turn += 1;
+    drainTorch(state);
+    rollReinforcement(state, state.rng);
     startPhase(state, 'player');
   }
 }

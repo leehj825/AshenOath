@@ -1,7 +1,7 @@
 // turnManager 테스트
 import { describe, it, expect } from 'vitest';
 import { createGrid } from '../src/map/grid.js';
-import { createState, createUnit } from '../src/core/state.js';
+import { createState, createUnit, unitAt } from '../src/core/state.js';
 import {
   checkWinner,
   startPhase,
@@ -84,6 +84,62 @@ describe('endPhase', () => {
     endPhase(state);
     expect(state.phase).toBe('player');
     expect(state.turn).toBe(1);
+    expect(state.winner).toBe('player');
+  });
+});
+
+describe('endPhase torch & reinforcement', () => {
+  function makeState(rng = () => 0) {
+    const grid = createGrid(12, 12);
+    const p = createUnit('p', 'warrior', 0, 0, 'Hero');
+    const e = createUnit('e', 'goblin', 0, 1, 'Goblin');
+    return createState(grid, [p, e], {
+      spawns: [{ x: 11, y: 0 }],
+      rng,
+    });
+  }
+
+  it('drains the torch on a new round', () => {
+    const state = makeState();
+    startPhase(state, 'enemy');
+    endPhase(state);
+    expect(state.torch).toBe(9);
+  });
+
+  it('rolls reinforcement at turn 10 with rng 0', () => {
+    const state = makeState(() => 0);
+    state.turn = 9;
+    startPhase(state, 'enemy');
+    endPhase(state);
+    expect(state.turn).toBe(10);
+    expect(unitAt(state, 11, 0)).not.toBeNull();
+  });
+
+  it('does not reinforce when the roll misses', () => {
+    const state = makeState(() => 0.99);
+    state.turn = 9;
+    startPhase(state, 'enemy');
+    endPhase(state);
+    expect(unitAt(state, 11, 0)).toBeNull();
+  });
+
+  it('does not change the torch when ending the player phase', () => {
+    const state = makeState();
+    startPhase(state, 'player');
+    const before = state.torch;
+    endPhase(state);
+    expect(state.torch).toBe(before);
+  });
+
+  it('does nothing when a winner already exists', () => {
+    const state = makeState();
+    state.units[1].alive = false;
+    startPhase(state, 'player');
+    const torch = state.torch;
+    const turn = state.turn;
+    endPhase(state);
+    expect(state.torch).toBe(torch);
+    expect(state.turn).toBe(turn);
     expect(state.winner).toBe('player');
   });
 });
