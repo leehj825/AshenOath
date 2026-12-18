@@ -38,5 +38,3 @@ export function loadCampaign(storage) {
 export function clearSave(storage) {
   storage.removeItem(SAVE_KEY);
 }
-
-export default { SAVE_KEY, saveCampaign, loadCampaign, clearSave };
