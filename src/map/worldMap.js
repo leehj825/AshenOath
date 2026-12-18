@@ -1,10 +1,13 @@
 // 5권역 디오라마 노드 맵 & 이동/안개 해제 연출
 
 import * as THREE from 'three';
+import { CONFIG } from '../config.js';
 import { ZONES } from '../entities/zones.js';
 import { isNodeAvailable, nodeId } from '../core/campaign.js';
 
-function makeLabelSprite(text) {
+void CONFIG;
+
+function makeLabel(text) {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 64;
@@ -15,10 +18,9 @@ function makeLabelSprite(text) {
   ctx.font = 'bold 28px sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 128, 34);
+  ctx.fillText(text, 128, 32);
   const texture = new THREE.CanvasTexture(canvas);
-  const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
-  const sprite = new THREE.Sprite(material);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true }));
   sprite.scale.set(4, 1, 1);
   sprite.userData._texture = texture;
   return sprite;
@@ -28,94 +30,94 @@ function makeNode(zi, ni, type, x, z) {
   const geo = type === 'boss'
     ? new THREE.CylinderGeometry(0.85, 1.0, 0.7, 6)
     : new THREE.CylinderGeometry(0.6, 0.7, 0.4, 8);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x55555c, flatShading: true });
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x55555c, flatShading: true }));
   mesh.position.set(x, 0.3, z);
   mesh.userData = { zoneIndex: zi, nodeIndex: ni, baseY: 0.3, type, isBoss: type === 'boss' };
   return mesh;
 }
 
 function makeEndlessNode(x, z) {
-  const geo = new THREE.OctahedronGeometry(0.8);
-  const mat = new THREE.MeshStandardMaterial({ color: 0xb070ff, flatShading: true });
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.8),
+    new THREE.MeshStandardMaterial({ color: 0xb070ff, flatShading: true }),
+  );
   mesh.position.set(x, 0.3, z);
   mesh.userData = { endless: true, baseY: 0.3 };
   return mesh;
 }
 
-function makeConnector(from, to) {
-  const len = from.distanceTo(to);
-  const geo = new THREE.BoxGeometry(0.1, 0.05, len);
-  const mat = new THREE.MeshStandardMaterial({ color: 0x888890, flatShading: true });
-  const mesh = new THREE.Mesh(geo, mat);
-  const mid = new THREE.Vector3().addVectors(from, to).multiplyScalar(0.5);
-  mesh.position.copy(mid);
+function makeConnector(from, to, disposables) {
+  const mesh = new THREE.Mesh(
+    new THREE.BoxGeometry(0.1, 0.05, from.distanceTo(to)),
+    new THREE.MeshStandardMaterial({ color: 0x888890, flatShading: true }),
+  );
+  mesh.position.copy(from).add(to).multiplyScalar(0.5);
   mesh.lookAt(to);
-  mesh.userData._connector = true;
+  disposables.push(mesh);
   return mesh;
+}
+
+function clearAll(scene, group, disposables) {
+  if (group) scene.remove(group);
+  for (const obj of disposables) {
+    obj.geometry?.dispose();
+    if (obj.material) {
+      obj.material.map?.dispose();
+      obj.material.dispose();
+    }
+  }
+  disposables.length = 0;
 }
 
 export function createWorldMap(scene) {
   let group = null;
   const nodes = [];
+  const bobbers = [];
   const disposables = [];
   let time = 0;
 
   function build(campaign) {
-    if (group) {
-      scene.remove(group);
-      for (const obj of disposables) {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material) {
-          if (obj.material.map) obj.material.map.dispose();
-          obj.material.dispose();
-        }
-      }
-      disposables.length = 0;
-      nodes.length = 0;
-    }
-
+    clearAll(scene, group, disposables);
+    nodes.length = 0;
+    bobbers.length = 0;
     group = new THREE.Group();
     group.name = 'worldMapDiorama';
 
-    const baseGeo = new THREE.BoxGeometry(24, 0.4, 9);
-    const baseMat = new THREE.MeshStandardMaterial({ color: 0x2a2a30, flatShading: true });
-    const base = new THREE.Mesh(baseGeo, baseMat);
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(24, 0.4, 9),
+      new THREE.MeshStandardMaterial({ color: 0x2a2a30, flatShading: true }),
+    );
     base.position.set(0, -0.2, 0);
     group.add(base);
     disposables.push(base);
 
+    const zoneNodesByZone = [];
     for (let zi = 0; zi < ZONES.length; zi += 1) {
       const zx = -9.6 + zi * 4.8;
       const zoneNodes = [];
       for (let ni = 0; ni < ZONES[zi].nodes.length; ni += 1) {
         const type = ZONES[zi].nodes[ni];
-        const nz = -2.4 + ni * 2.4;
-        const node = makeNode(zi, ni, type, zx, nz);
+        const node = makeNode(zi, ni, type, zx, -2.4 + ni * 2.4);
         group.add(node);
         nodes.push(node);
         disposables.push(node);
         zoneNodes.push(node);
       }
       for (let i = 1; i < zoneNodes.length; i += 1) {
-        const from = zoneNodes[i - 1].position.clone();
-        const to = zoneNodes[i].position.clone();
-        group.add(makeConnector(from, to));
+        group.add(makeConnector(zoneNodes[i - 1].position, zoneNodes[i].position, disposables));
       }
       if (zi > 0) {
         const prevBoss = nodes.find(n => n.userData.zoneIndex === zi - 1 && n.userData.isBoss);
         const first = nodes.find(n => n.userData.zoneIndex === zi && n.userData.nodeIndex === 0);
         if (prevBoss && first) {
-          const from = prevBoss.position.clone();
-          const to = first.position.clone();
-          group.add(makeConnector(from, to));
+          group.add(makeConnector(prevBoss.position, first.position, disposables));
         }
       }
-      const sprite = makeLabelSprite(ZONES[zi].name);
+      const sprite = makeLabel(ZONES[zi].name);
       sprite.position.set(zx, 1.6, -3.6);
       group.add(sprite);
       disposables.push(sprite);
+      zoneNodesByZone.push(zoneNodes);
     }
 
     for (const node of nodes) {
@@ -126,23 +128,25 @@ export function createWorldMap(scene) {
         color = 0x4f7a3a;
       } else if (isNodeAvailable(campaign, zoneIndex, nodeIndex)) {
         color = 0xffd84a;
-      } else if (isBoss) {
-        color = 0x703030;
+        node.userData.available = true;
+        bobbers.push(node);
       } else {
-        color = 0x55555c;
+        color = isBoss ? 0x703030 : 0x55555c;
       }
       node.material.color.setHex(color);
     }
 
-    if (campaign.endlessUnlocked || campaign.endless) {
-      const endlessNode = makeEndlessNode(12.5, 0);
-      group.add(endlessNode);
-      nodes.push(endlessNode);
-      disposables.push(endlessNode);
-      const endlessSprite = makeLabelSprite('무한 회랑');
-      endlessSprite.position.set(12.5, 1.6, -3.6);
-      group.add(endlessSprite);
-      disposables.push(endlessSprite);
+    if (campaign.endlessUnlocked) {
+      const endless = makeEndlessNode(12.5, 0);
+      endless.material.color.setHex(0xb070ff);
+      group.add(endless);
+      nodes.push(endless);
+      disposables.push(endless);
+      const sprite = makeLabel('무한 회랑');
+      sprite.position.set(12.5, 1.6, -3.6);
+      group.add(sprite);
+      disposables.push(sprite);
+      if (campaign.endless) bobbers.push(endless);
     }
 
     scene.add(group);
@@ -162,58 +166,29 @@ export function createWorldMap(scene) {
 
   function pick(raycaster) {
     if (!group) return null;
-    const intersects = raycaster.intersectObjects(group.children, true);
-    for (const hit of intersects) {
-      if (hit.object.userData && (hit.object.userData.zoneIndex !== undefined || hit.object.userData.endless)) {
-        return hit.object.userData;
-      }
+    const hits = raycaster.intersectObjects(group.children, true);
+    for (const hit of hits) {
+      const ud = hit.object.userData;
+      if (ud && (ud.zoneIndex !== undefined || ud.endless)) return ud;
     }
     return null;
   }
 
   function update(dt) {
     time += dt;
-    for (const node of nodes) {
-      if (node.userData.available || node.userData.endless) {
-        node.position.y = node.userData.baseY + Math.sin(time * 2.0) * 0.15;
-      }
+    for (const node of bobbers) {
+      node.position.y = node.userData.baseY + Math.sin(time * 2.0) * 0.15;
     }
   }
 
   function dispose() {
     hide();
-    for (const obj of disposables) {
-      if (obj.geometry) obj.geometry.dispose();
-      if (obj.material) {
-        if (obj.material.map) obj.material.map.dispose();
-        obj.material.dispose();
-      }
-    }
-    disposables.length = 0;
+    clearAll(scene, group, disposables);
     nodes.length = 0;
+    bobbers.length = 0;
   }
 
-  for (const node of nodes) {
-    node.userData.available = false;
-  }
-
-  const api = { show, hide, pick, update, dispose };
-
-  const _origShow = show;
-  api.show = function (campaign, camera) {
-    _origShow(campaign, camera);
-    for (const node of nodes) {
-      const { zoneIndex, nodeIndex, isBoss } = node.userData;
-      if (isBoss) continue;
-      node.userData.available = isNodeAvailable(campaign, zoneIndex, nodeIndex);
-    }
-    if (campaign.endlessUnlocked || campaign.endless) {
-      const endlessNode = nodes.find(n => n.userData.endless);
-      if (endlessNode) endlessNode.userData.available = campaign.endless;
-    }
-  };
-
-  return api;
+  return { show, hide, pick, update, dispose };
 }
 
 export default createWorldMap;
