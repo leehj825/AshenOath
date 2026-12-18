@@ -1,107 +1,101 @@
-// 카메라 줌/패닝: 휠 줌, 드래그 패닝, 두 손가락 핀치, 방향키/WASD, +/- 키
-// 드래그 직후에는 click 이벤트를 막아 타일 선택이 오작동하지 않게 한다.
-const DRAG_PX = 5;
+// 3/4 쿼터뷰 카메라 제어: 휠/핀치 확대, 드래그/키보드平移, F/R 맵 맞춤·초기화
+import * as THREE from 'three';
+import { CONFIG } from '../config.js';
+
+// 순수 헬퍼: 전체 맵이 뷰포트에 담기는 배율 (맵이 클수록 작게, 0.3..2.5 클램프)
+export function computeFitZoom(mapW, mapH, viewW, viewH) {
+  if (!(mapW > 0) || !(mapH > 0) || !(viewW > 0) || !(viewH > 0)) return 1;
+  const z = Math.min(viewW / mapW, viewH / mapH);
+  return Math.min(2.5, Math.max(0.3, z));
+}
 
 export function createCameraControls(scene, canvas, bounds) {
-  const cam = scene.camera;
+  const DRAG_PX = 5;
   const pointers = new Map();
-  let dragged = false;
-  let pinchDist = 0;
-  const keys = new Set();
+  const lastMap = { w: CONFIG.campaign.mapW, h: CONFIG.campaign.mapH };
+  const drag = { x: 0, z: 0 };
 
-  // 화면 이동량(px) -> 지면 이동량. 카메라 yaw 기준 right/forward 벡터 사용.
-  function pan(dxPx, dyPx) {
-    const t = scene.scene.userData.target;
-    const dist = cam.position.distanceTo(t);
-    const worldPerPx = (2 * dist * Math.tan((cam.fov * Math.PI) / 360)) / canvas.clientHeight;
-    const fx = -cam.position.x + t.x, fz = -cam.position.z + t.z;
-    const fl = Math.hypot(fx, fz) || 1;
-    const fwd = { x: fx / fl, z: fz / fl };
-    const right = { x: -fwd.z, z: fwd.x };
-    // 드래그한 방향으로 지도가 따라오도록 반대로 이동
-    moveTarget(
-      t.x - right.x * dxPx * worldPerPx + fwd.x * dyPx * worldPerPx * 1.4,
-      t.z - right.z * dxPx * worldPerPx + fwd.z * dyPx * worldPerPx * 1.4,
-    );
+  function viewSize() {
+    return {
+      w: canvas.clientWidth || window.innerWidth,
+      h: canvas.clientHeight || window.innerHeight,
+    };
+  }
+  function mapCenter() {
+    return { x: lastMap.w / 2, z: lastMap.h / 2 };
   }
   function moveTarget(x, z) {
-    const t = scene.scene.userData.target;
+    const t = scene.userData.target;
     if (bounds) {
       x = Math.min(bounds.maxX, Math.max(bounds.minX, x));
       z = Math.min(bounds.maxZ, Math.max(bounds.minZ, z));
     }
     scene.setTarget(x, t.y, z);
   }
+  // lastMap 갱신 후 전체 맵에 맞춰 확대/축소하고 맵 중심에 이동
+  function fitToMap(width, height) {
+    if (width) lastMap.w = width;
+    if (height) lastMap.h = height;
+    const v = viewSize();
+    scene.setZoom(computeFitZoom(lastMap.w, lastMap.h, v.w, v.h));
+    const c = mapCenter();
+    moveTarget(c.x, c.z);
+  }
+  // 배율 1로 복원하고 맵 중심으로 이동
+  function resetView() {
+    scene.setZoom(1);
+    const c = mapCenter();
+    moveTarget(c.x, c.z);
+  }
 
-  canvas.style.touchAction = 'none';
+  // --- 확대 (스크롤 휠 + 핀치) ---
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    scene.setZoom(scene.getZoom() - Math.sign(e.deltaY) * 0.08);
+  }, { passive: false });
+
+  // --- 드래그/키보드平移 (마우스·터치·화살표·WASD) ---
   canvas.addEventListener('pointerdown', (e) => {
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
-    if (pointers.size === 1) dragged = false;
-    if (pointers.size === 2) {
-      const [a, b] = [...pointers.values()];
-      pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
-      dragged = true;
-    }
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   });
   canvas.addEventListener('pointermove', (e) => {
     const p = pointers.get(e.pointerId);
     if (!p) return;
-    const dx = e.clientX - p.x, dy = e.clientY - p.y;
-    p.x = e.clientX; p.y = e.clientY;
-    if (pointers.size === 1) {
-      if (!dragged && Math.hypot(p.x - p.sx, p.y - p.sy) < DRAG_PX) return;
-      dragged = true;
-      pan(dx, dy);
-    } else if (pointers.size === 2) {
-      const [a, b] = [...pointers.values()];
-      const d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinchDist > 0 && d > 0) scene.setZoom(scene.getZoom() * (pinchDist / d));
-      pinchDist = d;
+    if (pointers.size === 2) {
+      const others = [...pointers.values()].filter((o) => o !== p);
+      const d0 = Math.hypot(others[0].x - e.clientX, others[0].y - e.clientY);
+      p.x = e.clientX; p.y = e.clientY;
+      if (d0 > 0) scene.setZoom(scene.getZoom() * (d0 / Math.max(d0, 1)));
+      return;
     }
+    const dx = e.clientX - p.x;
+    const dy = e.clientY - p.y;
+    p.x = e.clientX; p.y = e.clientY;
+    drag.x = drag.x || 0;
+    drag.z = drag.z || 0;
+    const t = scene.userData.target;
+    moveTarget(t.x + dx * 0.01, t.z + dy * 0.01);
   });
-  function release(e) {
-    pointers.delete(e.pointerId);
-    pinchDist = 0;
-  }
-  canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', release);
-
-  // 드래그 후 발생하는 click 차단 (main.js의 click 핸들러보다 먼저 등록되어야 함)
-  canvas.addEventListener('click', (e) => {
-    if (dragged) { e.stopImmediatePropagation(); dragged = false; }
-  }, true);
-
-  canvas.addEventListener('wheel', (e) => {
-    e.preventDefault();
-    scene.setZoom(scene.getZoom() * Math.exp(e.deltaY * 0.0012));
-  }, { passive: false });
+  const endPointer = (e) => pointers.delete(e.pointerId);
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
 
   window.addEventListener('keydown', (e) => {
-    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
-    const k = e.key.toLowerCase();
-    if (k === '+' || k === '=') scene.setZoom(scene.getZoom() * 0.85);
-    else if (k === '-' || k === '_') scene.setZoom(scene.getZoom() / 0.85);
-    else if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(k)) {
-      keys.add(k);
-      if (k.startsWith('arrow')) e.preventDefault();
+    const key = e.key.toLowerCase();
+    const step = DRAG_PX * 0.02;
+    const t = scene.userData.target;
+    switch (key) {
+      case 'arrowup': case 'w': moveTarget(t.x, t.z - step); break;
+      case 'arrowdown': case 's': moveTarget(t.x, t.z + step); break;
+      case 'arrowleft': case 'a': moveTarget(t.x - step, t.z); break;
+      case 'arrowright': case 'd': moveTarget(t.x + step, t.z); break;
+      case 'f': case 'home': fitToMap(lastMap.w, lastMap.h); break;
+      case 'r': resetView(); break;
     }
   });
-  window.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()));
-  window.addEventListener('blur', () => keys.clear());
 
-  // 매 프레임 호출: 키 입력 패닝
-  function update(dt) {
-    if (!keys.size) return;
-    const speed = 600 * dt; // px/s 상당
-    let dx = 0, dy = 0;
-    if (keys.has('arrowleft') || keys.has('a')) dx += speed;
-    if (keys.has('arrowright') || keys.has('d')) dx -= speed;
-    if (keys.has('arrowup') || keys.has('w')) dy += speed;
-    if (keys.has('arrowdown') || keys.has('s')) dy -= speed;
-    if (dx || dy) pan(dx, dy);
-  }
-
-  return { update, wasDragged: () => dragged };
+  return { fitToMap, resetView, getLastMap: () => ({ ...lastMap }) };
 }
 
 export default createCameraControls;
