@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M6
-- Loop state: verifying 069-camera-focus
-- Session ID: ses_d75aa38b6ffeh79NSFI40SG8NH
-- Done (last 3): 066-HUMAN_GATE-m5-check,067-fix-sim-bugs,068-camera-fit-reset
+- Loop state: verifying 070-main-camera-wire
+- Session ID: ses_d7595aed0ffe6oNNG6AFqjYxes
+- Done (last 3): 067-fix-sim-bugs,068-camera-fit-reset,069-camera-focus
 - Known Bugs: none
-- Next Task: tasks/069-camera-focus.md
+- Next Task: tasks/070-main-camera-wire.md

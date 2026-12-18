@@ -23,6 +23,16 @@ const camCtl = createCameraControls(scene, canvas, { minX: -12, maxX: 24, minZ: 
 let mode = 'title';
 let campaign = null;
 let battle = null;
+let curState = null;
+let lastPhase = null;
+
+function cameraTick() {
+  const s = curState;
+  if (!s || s.phase === lastPhase) return;
+  lastPhase = s.phase;
+  const u = s.units.find((x) => x.team === s.phase && x.alive);
+  if (u) camCtl.focusOn(u.x, u.y);
+}
 
 function enterWorld() {
   mode = 'world';
