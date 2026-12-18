@@ -44,6 +44,16 @@ refresh_dev_status() {
   } > DEV_STATUS.md
 }
 
+kill_workers() { # leftover opencode runs for this repo (never matches "opencode web")
+  pkill -f "opencode run .*--dir $ROOT( |\$)" 2>/dev/null || return 0
+  log "killed leftover worker process"
+  sleep 5
+  pkill -9 -f "opencode run .*--dir $ROOT( |\$)" 2>/dev/null
+  return 0
+}
+trap kill_workers EXIT
+trap 'exit 129' HUP INT TERM
+
 wait_controls() { # honors PAUSE and STOP
   while [ -f PAUSE ] && [ ! -f STOP ]; do write_status paused ""; sleep 10; done
   [ -f STOP ] && { log "STOP file found, exiting"; write_status stopped ""; rm -f STOP; exit 0; }
@@ -96,6 +106,7 @@ run_worker() { # prompt-text -> sets SESSION, returns worker rc
   local rc=0 sid
   sid=$(printf '%s' "$1" | python3 tools/worker.py "$ROOT" ".loop/worker_${TASKNAME}_${ATTEMPT}.log" "$TASK_TIMEOUT" "${SESSION:--}" 2>>"$LOG") || rc=$?
   sid=$(printf '%s' "$sid" | tail -1)
+  kill_workers
   if [ -n "$sid" ]; then SESSION="$sid"; echo "$SESSION" > ".loop/session_${MILESTONE}"; fi
   return $rc
 }
@@ -132,12 +143,16 @@ do_task() { # taskfile ; returns 0 done, 1 blocked
     log "$TASKNAME attempt $ATTEMPT (milestone $MILESTONE, session ${SESSION:-new})"
     run_worker "$prompt"; rc=$?
     git checkout -q HEAD -- $PROTECTED 2>/dev/null   # undo any worker edits to protected docs
-    if [ $rc -eq 124 ]; then fail="Worker timed out after ${TASK_TIMEOUT}s. Continue the task; make smaller steps."
-    elif [ $rc -ne 0 ]; then fail="Worker reported an error. See the last output and finish the task."
-    elif [ -z "$(git status --porcelain -- . ':!DEV_STATUS.md')" ]; then fail="No files were changed. Apply the edits now using the Edit/Write tools."
-    else
+    timeout_msg="Worker timed out after ${TASK_TIMEOUT}s. Continue the task; make smaller steps."
+    if [ $rc -ne 0 ] && [ $rc -ne 124 ]; then fail="Worker reported an error. See the last output and finish the task."
+    elif [ -z "$(git status --porcelain -- . ':!DEV_STATUS.md')" ]; then
+      fail="No files were changed. Apply the edits now using the Edit/Write tools."
+      [ $rc -eq 124 ] && fail="$timeout_msg"
+    else # a timed-out turn still counts if its changes pass
       write_status verifying "$TASKNAME"
       fail=$(verify) && break
+      [ $rc -eq 124 ] && fail="$timeout_msg
+$fail"
     fi
     log "$TASKNAME attempt $ATTEMPT failed: $(printf '%s' "$fail" | head -3 | tr '\n' ' ')"
     if [ "$ATTEMPT" -gt "$MAX_FIX" ]; then
@@ -161,6 +176,7 @@ $(tail -n +2 "$tf")"
 }
 
 log "loop started (pid $$)"
+kill_workers
 while :; do
   wait_controls
   while ls tasks/*.blocked >/dev/null 2>&1; do write_status blocked "$(ls tasks/*.blocked | head -1)"; wait_controls; sleep 15; done
