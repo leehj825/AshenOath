@@ -37,11 +37,25 @@ const hud = createHud(document.getElementById('hud'));
 let selected = null;
 let skillMode = null;
 function refreshMeshes() {
-  for (const u of state.units) { const m = meshes.get(u.id); if (m) { placeUnitMesh(m, grid, u); setUnitMeshState(m, u); } }
+  for (const u of state.units) {
+    const m = meshes.get(u.id);
+    if (m) { placeUnitMesh(m, grid, u); setUnitMeshState(m, u); }
+    fx.chantMarker(u, !!u.chant && u.alive);
+  }
+}
+function showEvents() {
+  for (const ev of state.events) {
+    if (!ev.targetId) continue;
+    const t = state.units.find((u) => u.id === ev.targetId);
+    if (t) {
+      fx.burst(t.x, t.y);
+      fx.floatText(t.x, t.y, '-' + ev.damage, '#ff8080');
+    }
+  }
 }
 function afterAction() {
   checkWinner(state); refreshMeshes(); hud.update(state, selected);
-  if (state.phase === 'player' && isPhaseOver(state)) { endPhase(state); runEnemyPhase(); }
+  if (state.phase === 'player' && isPhaseOver(state)) { endPhase(state); showEvents(); runEnemyPhase(); }
 }
 function selectUnit(unit) {
   selected = unit;
@@ -77,7 +91,9 @@ canvas.addEventListener('pointerdown', (e) => {
     return;
   }
   if (clicked && clicked.team === 'enemy' && getAttackTargets(state, selected).includes(clicked)) {
-    attackUnit(state, selected, clicked); selected = null; hi.clear(); afterAction();
+    const r = attackUnit(state, selected, clicked);
+    if (r && r.ok) fx.floatText(clicked.x, clicked.y, '-' + r.damage, '#ffffff');
+    selected = null; hi.clear(); afterAction();
   }
 });
 hud.onAction((action) => {
@@ -87,7 +103,7 @@ hud.onAction((action) => {
     selected = null; hi.clear(); afterAction();
   } else if (action === 'end') {
     for (const u of aliveUnits(state, 'player')) u.acted = true;
-    selected = null; hi.clear(); endPhase(state); runEnemyPhase();
+    selected = null; hi.clear(); endPhase(state); showEvents(); runEnemyPhase();
   } else if (action.startsWith('skill:')) {
     if (!selected) return;
     skillMode = action.slice(6);
@@ -98,7 +114,7 @@ function runEnemyPhase() {
   const enemies = aliveUnits(state, 'enemy');
   let i = 0;
   function step() {
-    if (i >= enemies.length) { endPhase(state); refreshMeshes(); hud.update(state, selected); return; }
+    if (i >= enemies.length) { endPhase(state); showEvents(); refreshMeshes(); hud.update(state, selected); return; }
     const u = enemies[i++];
     if (!u.alive) { step(); return; }
     const d = decideAction(state, u);
