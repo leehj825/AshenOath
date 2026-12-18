@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M4
-- Loop state: verifying 040-camp
-- Session ID: ses_d78c4036dfferUgQuFzR95iRRp
-- Done (last 3): 037-torch,038-reinforce,039-turn-torch-reinforce
+- Loop state: verifying 041-camp-talks
+- Session ID: ses_d78c04c80ffe245ydYC6P4bfcg
+- Done (last 3): 038-reinforce,039-turn-torch-reinforce,040-camp
 - Known Bugs: none
-- Next Task: tasks/040-camp.md
+- Next Task: tasks/041-camp-talks.md
