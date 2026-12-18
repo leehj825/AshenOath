@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M7
-- Loop state: verifying 087-battle-events
-- Session ID: ses_d74d0a400ffeqR5Ivbi3sC2odu
-- Done (last 3): 086b-story-zone-nodes,086c-story-boss,086d-story-ending
+- Loop state: verifying 087b-battle-events-data
+- Session ID: ses_d74c89d55ffeMM08tXWQxdYPXZ
+- Done (last 3): 086c-story-boss,086d-story-ending,087-battle-events
 - Known Bugs: none
-- Next Task: tasks/087-battle-events.md
+- Next Task: tasks/087b-battle-events-data.md
