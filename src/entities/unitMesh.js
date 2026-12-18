@@ -13,6 +13,16 @@ const CLASS_COLORS = {
   goblin: 0x6aa83a,
   orc: 0x4a7a2a,
   goblin_archer: 0x8ab84a,
+  goblin_shaman: 0x7a5ac8,
+  ogre: 0x7a5a3a,
+  ash_knight: 0x55555f,
+  ash_lord: 0x2a1a30,
+};
+
+const CLASS_SIZES = {
+  ogre: 1.5,
+  ash_knight: 1.4,
+  ash_lord: 1.6,
 };
 
 const geoCache = {};
@@ -54,6 +64,9 @@ export function createUnitMesh(unit) {
   group.add(ring);
 
   group.userData.unitId = unit.id;
+  const baseScale = CLASS_SIZES[unit.classId] ?? 1;
+  group.userData.baseScale = baseScale;
+  group.scale.setScalar(baseScale);
   return group;
 }
 
@@ -65,6 +78,7 @@ export function placeUnitMesh(mesh, grid, unit) {
 
 export function setUnitMeshState(mesh, unit) {
   mesh.visible = unit.alive;
-  const s = unit.acted ? 0.85 : 1;
+  const base = mesh.userData.baseScale ?? 1;
+  const s = unit.acted ? base * 0.85 : base;
   mesh.scale.set(s, s, s);
 }
