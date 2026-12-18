@@ -3,8 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { CLASSES, getClass } from '../src/entities/classes.js';
 
 describe('CLASSES', () => {
-  it('has 9 classes', () => {
-    expect(Object.keys(CLASSES)).toHaveLength(9);
+  it('has 13 classes', () => {
+    expect(Object.keys(CLASSES)).toHaveLength(13);
   });
 
   it('dwarf def is 10', () => {
@@ -22,16 +22,36 @@ describe('CLASSES', () => {
     expect(getClass('archer').rangeMax).toBe(4);
   });
 
-  it('warrior, dwarf, orc have zoc true and others false', () => {
+  it('original player classes and goblins have expected zoc', () => {
     expect(getClass('warrior').zoc).toBe(true);
     expect(getClass('dwarf').zoc).toBe(true);
-    expect(getClass('orc').zoc).toBe(true);
     expect(getClass('archer').zoc).toBe(false);
     expect(getClass('mage').zoc).toBe(false);
     expect(getClass('cleric').zoc).toBe(false);
     expect(getClass('rogue').zoc).toBe(false);
     expect(getClass('goblin').zoc).toBe(false);
     expect(getClass('goblin_archer').zoc).toBe(false);
+    expect(getClass('goblin_shaman').zoc).toBe(false);
+  });
+
+  it('ogre, ash_knight, ash_lord have zoc true', () => {
+    expect(getClass('ogre').zoc).toBe(true);
+    expect(getClass('ash_knight').zoc).toBe(true);
+    expect(getClass('ash_lord').zoc).toBe(true);
+  });
+
+  it('mage and cleric skills', () => {
+    expect(getClass('mage').skills).toEqual(['fireball']);
+    expect(getClass('cleric').skills).toEqual(['heal']);
+  });
+
+  it('warrior has empty skills', () => {
+    expect(getClass('warrior').skills).toEqual([]);
+  });
+
+  it('ogre maxHp is 80 and goblin_shaman is enemy', () => {
+    expect(getClass('ogre').maxHp).toBe(80);
+    expect(getClass('goblin_shaman').team).toBe('enemy');
   });
 
   it('getClass of unknown id is undefined', () => {
