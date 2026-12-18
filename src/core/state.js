@@ -1,5 +1,6 @@
 // 전역 게임 상태: 유닛/상태 생성, 유닛 조회 (three/DOM 없음)
 import { getClass } from '../entities/classes.js';
+import { CONFIG } from '../config.js';
 
 export function createUnit(id, classId, x, y, name) {
   const cls = getClass(classId);
@@ -32,8 +33,21 @@ export function createUnit(id, classId, x, y, name) {
   };
 }
 
-export function createState(grid, units) {
-  return { grid, units, turn: 1, phase: 'player', winner: null, log: [], events: [] };
+export function createState(grid, units, opts = {}) {
+  return {
+    grid,
+    units,
+    turn: 1,
+    phase: 'player',
+    winner: null,
+    log: [],
+    events: [],
+    torch: CONFIG.torch.max,
+    spawns: opts.spawns ?? [],
+    reinforced: 0,
+    campsLeft: CONFIG.camp.perBattle,
+    rng: opts.rng ?? Math.random,
+  };
 }
 
 export function unitAt(state, x, y) {

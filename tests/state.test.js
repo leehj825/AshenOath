@@ -35,6 +35,24 @@ describe('createState', () => {
   it('starts with an empty events array', () => {
     expect(createState(createGrid(2, 2), []).events).toEqual([]);
   });
+
+  it('initializes torch, spawns, reinforced, campsLeft and rng defaults', () => {
+    const state = createState(createGrid(2, 2), []);
+    expect(state.torch).toBe(10);
+    expect(state.spawns).toEqual([]);
+    expect(state.reinforced).toBe(0);
+    expect(state.campsLeft).toBe(2);
+    expect(typeof state.rng).toBe('function');
+  });
+
+  it('stores opts.spawns and opts.rng when provided', () => {
+    const state = createState(createGrid(2, 2), [], {
+      spawns: [{ x: 1, y: 1 }],
+      rng: () => 0.5,
+    });
+    expect(state.spawns).toEqual([{ x: 1, y: 1 }]);
+    expect(state.rng()).toBe(0.5);
+  });
 });
 
 describe('state lookups', () => {
