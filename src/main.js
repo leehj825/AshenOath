@@ -77,7 +77,7 @@ function startBattle() {
     const zs = ZONE_STORY[node.zoneIndex];
     lines = [
       ...(node.nodeIndex === 0 ? (zs?.intro ?? getZoneIntro(node.zoneIndex)) : []),
-      ...(node.nodeType === 'boss' ? getBossIntro(node.zoneIndex) : []),
+      ...(node.nodeType === 'boss' ? (zs?.bossIntro ?? getBossIntro(node.zoneIndex)) : []),
       ...(node.nodeType !== 'boss' && zs ? (zs.preBattle[node.nodeIndex] ?? []) : []),
     ];
   }
@@ -124,7 +124,10 @@ function onEnd(winner) {
         buttons: [{ label: '월드맵', onClick: enterWorld }],
       }));
     } else {
-      const post = curNode && curNode.nodeType !== 'boss' ? ZONE_STORY[curNode.zoneIndex]?.postBattle[curNode.nodeIndex] : undefined;
+      const zs = curNode ? ZONE_STORY[curNode.zoneIndex] : undefined;
+      const post = curNode
+        ? (curNode.nodeType === 'boss' ? (zs?.bossDefeat ?? []) : (zs?.postBattle[curNode.nodeIndex] ?? []))
+        : undefined;
       const proceed = () => showResult({
         title: '승리',
         lines: [r.zoneCleared ? '권역을 돌파했다.' : '다음 노드로 진군한다.'],
