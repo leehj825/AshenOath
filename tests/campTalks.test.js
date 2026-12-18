@@ -5,16 +5,19 @@ import { CAMP_TALKS, pickCampTalk } from '../src/entities/campTalks.js';
 const NAMES = ['알드릭', '보린', '리라', '미라', '세렌', '카엘'];
 
 describe('CAMP_TALKS', () => {
-  it('has exactly 6 talks', () => {
-    expect(CAMP_TALKS).toHaveLength(6);
+  it('has at least 14 talks', () => {
+    expect(CAMP_TALKS.length).toBeGreaterThanOrEqual(14);
   });
 
-  it('ids are talk1..talk6', () => {
+  it('ids are talk1..talk14', () => {
     CAMP_TALKS.forEach((t, i) => expect(t.id).toBe(`talk${i + 1}`));
   });
 
-  it('every talk has exactly 3 lines', () => {
-    CAMP_TALKS.forEach((t) => expect(t.lines).toHaveLength(3));
+  it('every talk has 4-6 lines', () => {
+    CAMP_TALKS.forEach((t) => {
+      expect(t.lines.length).toBeGreaterThanOrEqual(4);
+      expect(t.lines.length).toBeLessThanOrEqual(6);
+    });
   });
 
   it('every speaker is one of the 6 names', () => {
@@ -38,8 +41,8 @@ describe('pickCampTalk', () => {
   it('rng () => 0 -> talk1', () => {
     expect(pickCampTalk(() => 0).id).toBe('talk1');
   });
-  it('rng () => 0.999 -> talk6', () => {
-    expect(pickCampTalk(() => 0.999).id).toBe('talk6');
+  it('rng () => 0.999 -> talk14', () => {
+    expect(pickCampTalk(() => 0.999).id).toBe('talk14');
   });
 });
 
