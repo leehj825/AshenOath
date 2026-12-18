@@ -1,5 +1,6 @@
 // 턴 진행, 영창 예약 발동, 승패 판정 (three/DOM 없음)
 import { aliveUnits } from './state.js';
+import { resolveChants } from '../combat/skills.js';
 
 export function checkWinner(state) {
   const players = aliveUnits(state, 'player');
@@ -19,6 +20,8 @@ export function startPhase(state, team) {
     u.acted = false;
     u.moved = false;
   }
+  state.events = resolveChants(state, team);
+  checkWinner(state);
 }
 
 export function isPhaseOver(state) {

@@ -87,3 +87,44 @@ describe('endPhase', () => {
     expect(state.winner).toBe('player');
   });
 });
+
+describe('startPhase chant resolution', () => {
+  function makeChantState(goblinHp) {
+    const grid = createGrid(8, 8);
+    const mage = createUnit('m', 'mage', 0, 0, 'Mage');
+    const goblin = createUnit('g', 'goblin', 3, 0, 'Goblin');
+    goblin.hp = goblinHp;
+    const state = createState(grid, [mage, goblin]);
+    mage.chant = { skillId: 'fireball', tx: 3, ty: 0 };
+    return state;
+  }
+
+  it('damages the goblin and consumes the chant', () => {
+    const state = makeChantState(30);
+    startPhase(state, 'player');
+    expect(state.units[1].hp).toBe(14);
+    expect(state.events.length).toBe(1);
+    expect(state.units[0].chant).toBe(null);
+    expect(state.units[0].acted).toBe(true);
+  });
+
+  it("does not resolve the player mage's chant during enemy phase", () => {
+    const state = makeChantState(30);
+    startPhase(state, 'enemy');
+    expect(state.units[0].chant).not.toBe(null);
+    expect(state.events.length).toBe(0);
+  });
+
+  it('a chant that kills the last enemy sets winner to player', () => {
+    const state = makeChantState(10);
+    startPhase(state, 'player');
+    expect(state.winner).toBe('player');
+  });
+
+  it('a mage without a chant stays unacted after startPhase', () => {
+    const state = makeChantState(30);
+    state.units[0].chant = null;
+    startPhase(state, 'player');
+    expect(state.units[0].acted).toBe(false);
+  });
+});
