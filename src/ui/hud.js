@@ -1,6 +1,8 @@
 // 턴 순서 바, 유닛 스탯, 액션 버튼, 스킬 바 (DOM only)
 import { getSkill } from '../entities/skills.js';
 import { canUseSkill } from '../combat/skills.js';
+import { sightRadius } from '../core/torch.js';
+import { canCamp } from '../core/camp.js';
 
 export function createHud(root) {
   root.style.cssText =
@@ -18,8 +20,12 @@ export function createHud(root) {
   const endBtn = document.createElement('button');
   endBtn.textContent = '턴 종료';
   endBtn.dataset.action = 'end';
+  const campBtn = document.createElement('button');
+  campBtn.textContent = '야영';
+  campBtn.dataset.action = 'camp';
   buttons.appendChild(waitBtn);
   buttons.appendChild(endBtn);
+  buttons.appendChild(campBtn);
 
   const skillBar = document.createElement('div');
   skillBar.className = 'hud-skills';
@@ -28,6 +34,8 @@ export function createHud(root) {
 
   function update(state, selected) {
     const lines = ['Turn ' + state.turn + ' — ' + state.phase + ' phase'];
+    lines.push('Torch ' + state.torch + '/10  Sight ' + sightRadius(state));
+    lines.push('Camps left: ' + state.campsLeft);
     if (state.winner) lines.push('WINNER: ' + state.winner);
     if (selected) {
       lines.push(selected.name + ' (' + selected.classId + ')');
@@ -40,6 +48,10 @@ export function createHud(root) {
       for (const entry of state.log.slice(-3)) lines.push(String(entry));
     }
     info.innerText = lines.join('\n');
+
+    const camp = canCamp(state);
+    campBtn.disabled = !camp.ok;
+    campBtn.title = camp.ok ? '' : (camp.reason || '');
 
     skillBar.innerHTML = '';
     if (selected && selected.team === 'player' && Array.isArray(selected.skills)) {
