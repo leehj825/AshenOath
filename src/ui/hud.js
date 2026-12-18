@@ -1,4 +1,6 @@
-// 턴 순서 바, 유닛 스탯, 액션 버튼 (DOM only)
+// 턴 순서 바, 유닛 스탯, 액션 버튼, 스킬 바 (DOM only)
+import { getSkill } from '../entities/skills.js';
+import { canUseSkill } from '../combat/skills.js';
 
 export function createHud(root) {
   root.style.cssText =
@@ -18,6 +20,10 @@ export function createHud(root) {
   endBtn.dataset.action = 'end';
   buttons.appendChild(waitBtn);
   buttons.appendChild(endBtn);
+
+  const skillBar = document.createElement('div');
+  skillBar.className = 'hud-skills';
+  buttons.appendChild(skillBar);
   root.appendChild(buttons);
 
   function update(state, selected) {
@@ -27,11 +33,26 @@ export function createHud(root) {
       lines.push(selected.name + ' (' + selected.classId + ')');
       lines.push('HP ' + selected.hp + '/' + selected.maxHp);
       lines.push('MOV ' + selected.mov + '  ATK ' + selected.atk + '  DEF ' + selected.def);
+      if (selected.maxMp > 0) lines.push('MP ' + selected.mp + '/' + selected.maxMp);
+      if (selected.chant) lines.push('영창 중: ' + getSkill(selected.chant.skillId).name);
     }
     if (Array.isArray(state.log)) {
       for (const entry of state.log.slice(-3)) lines.push(String(entry));
     }
     info.innerText = lines.join('\n');
+
+    skillBar.innerHTML = '';
+    if (selected && selected.team === 'player' && Array.isArray(selected.skills)) {
+      for (const id of selected.skills) {
+        const skill = getSkill(id);
+        if (!skill) continue;
+        const btn = document.createElement('button');
+        btn.textContent = skill.name + ' (' + skill.mp + ')';
+        btn.dataset.action = 'skill:' + id;
+        btn.disabled = !canUseSkill(selected, id);
+        skillBar.appendChild(btn);
+      }
+    }
   }
 
   function onAction(cb) {
