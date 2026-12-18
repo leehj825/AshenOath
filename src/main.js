@@ -13,6 +13,10 @@ import { decideAction, decideCast } from './entities/enemyAI.js';
 import { createUnitMesh, placeUnitMesh, setUnitMeshState } from './entities/unitMesh.js';
 import { createHud } from './ui/hud.js';
 import { createEffects } from './combat/effects.js';
+import { doCamp } from './core/camp.js';
+import { pickCampTalk } from './entities/campTalks.js';
+import { showDialogue, isDialogueOpen } from './ui/dialogue.js';
+import { createFog } from './map/fogRenderer.js';
 const canvas = document.getElementById('game');
 const scene = createScene(canvas);
 const grid = createDemoMap();
@@ -29,19 +33,22 @@ const units = [
   createUnit('e1', 'goblin', 8, 2), createUnit('e2', 'goblin', 9, 3), createUnit('e3', 'orc', 10, 1),
   createUnit('e4', 'goblin_archer', 9, 1), createUnit('e5', 'goblin_shaman', 10, 3),
 ];
-const state = createState(grid, units);
+const state = createState(grid, units, { spawns: [{ x: 11, y: 0 }, { x: 10, y: 0 }, { x: 11, y: 1 }, { x: 11, y: 2 }] });
 startPhase(state, 'player');
 const meshes = new Map();
 for (const u of units) { const m = createUnitMesh(u); scene.scene.add(m); placeUnitMesh(m, grid, u); setUnitMeshState(m, u); meshes.set(u.id, m); }
+const fog = createFog(scene.scene, grid);
 const hud = createHud(document.getElementById('hud'));
 let selected = null;
 let skillMode = null;
 function refreshMeshes() {
   for (const u of state.units) {
-    const m = meshes.get(u.id);
-    if (m) { placeUnitMesh(m, grid, u); setUnitMeshState(m, u); }
+    let m = meshes.get(u.id);
+    if (!m) { m = createUnitMesh(u); scene.scene.add(m); meshes.set(u.id, m); }
+    placeUnitMesh(m, grid, u); setUnitMeshState(m, u);
     fx.chantMarker(u, !!u.chant && u.alive);
   }
+  fog.update(state, meshes);
 }
 function showEvents() {
   for (const ev of state.events) {
@@ -67,6 +74,7 @@ function selectUnit(unit) {
   hud.update(state, selected);
 }
 canvas.addEventListener('pointerdown', (e) => {
+  if (isDialogueOpen()) return;
   if (state.phase !== 'player' || state.winner) return;
   const t = pick(e.clientX, e.clientY);
   if (!t) return;
@@ -104,6 +112,15 @@ hud.onAction((action) => {
   } else if (action === 'end') {
     for (const u of aliveUnits(state, 'player')) u.acted = true;
     selected = null; hi.clear(); endPhase(state); showEvents(); runEnemyPhase();
+  } else if (action === 'camp') {
+    const r = doCamp(state);
+    if (r.ok) {
+      selected = null; hi.clear(); refreshMeshes();
+      if (r.reinforcement) fx.floatText(r.reinforcement.x, r.reinforcement.y, '증원!', '#ff9040');
+      showDialogue(pickCampTalk(state.rng).lines, () => {});
+    } else {
+      console.warn(r.reason);
+    }
   } else if (action.startsWith('skill:')) {
     if (!selected) return;
     skillMode = action.slice(6);
@@ -114,7 +131,15 @@ function runEnemyPhase() {
   const enemies = aliveUnits(state, 'enemy');
   let i = 0;
   function step() {
-    if (i >= enemies.length) { endPhase(state); showEvents(); refreshMeshes(); hud.update(state, selected); return; }
+    if (i >= enemies.length) {
+      const before = state.reinforced;
+      endPhase(state); showEvents(); refreshMeshes(); hud.update(state, selected);
+      if (state.reinforced > before) {
+        const added = state.units[state.units.length - 1];
+        fx.floatText(added.x, added.y, '증원!', '#ff9040');
+      }
+      return;
+    }
     const u = enemies[i++];
     if (!u.alive) { step(); return; }
     const c = decideCast(state, u);
