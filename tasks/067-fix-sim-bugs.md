@@ -1,0 +1,3 @@
+milestone: M6
+Fix the bugs that task 058 recorded. Run `grep -rn "// BUG:" tests/` first. For EACH hit, one at a time: read only the lines around it (offset/limit), find the root cause in src/ (never in main.js), fix it with the smallest change, then turn the `// BUG:` comment into a real assertion that now passes. If there are no `// BUG:` comments, just confirm `tests/sim.test.js` exists with: seeds 1..10 battles end without throwing, no hp < 0 or > maxHp, no two alive units on one tile; add it if missing.
+Done when `grep -rn "// BUG:" tests/` prints nothing, `npm test` and `npm run build` pass.

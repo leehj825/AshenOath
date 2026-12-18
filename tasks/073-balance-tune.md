@@ -1,0 +1,3 @@
+milestone: M6
+Read `BALANCE_REPORT.md` and only the zone/enemy sections of GAME_DATA.md. Tune ONLY numeric data (enemy stats, counts, level scaling in src/entities/zones.js, constants in src/core/encounter.js and src/config.js) so the player win rate with the symmetric AI is about: zone1 normal 85-95%, zone2 75-85%, zone3 65-75%, zone4 55-65%, zone5 45-55%, bosses about 10 points lower than their zone, endless depth 10 around 50% and falling monotonically. Rerun `node tools/balance.mjs` after each change (max 5 iterations). Update the GAME_DATA.md numbers you changed. Do not change formulas.
+Done when `npm test` and `npm run build` pass and the report is within targets, or the remaining gap is noted at the top of BALANCE_REPORT.md.

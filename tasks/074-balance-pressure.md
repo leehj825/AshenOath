@@ -1,0 +1,3 @@
+milestone: M6
+Add `tests/pressure.test.js` checking torch/camp/reinforcement pressure using the pure modules `torch.js`, `camp.js`, `reinforce.js` (src changes only if a real bug shows). Simulate 30 turns with no torch refills: light decreases monotonically and never goes below 0; camp rest never restores above max; reinforcements never spawn on occupied or blocked tiles over 100 seeded trials. Log the turn when reinforcements first appear and when the torch runs out, and append a "Pressure" section with those numbers to BALANCE_REPORT.md. Flag in the report if torch-out is before turn 12 or after turn 40 (target 18-30).
+Done when `npm test` passes.

@@ -1,0 +1,3 @@
+milestone: M6
+Create `tools/balance.mjs` (no src changes) that runs headless seeded battles and writes `BALANCE_REPORT.md`, plus `tests/balance.test.js` that runs a small version (3 seeds per case). Cases: zones 1..5 (normal node and boss node) and endless depths 1, 5, 10, 20, 40, 30 seeded battles each. Use the same `playBattle` approach as tests/sim.test.js (copy the helper locally). Collect per case: player win rate, average turns, average surviving player units; write one markdown table row per case. The test asserts only sanity: no throws, no NaN, every battle ends within the turn cap.
+Done when `npm test` passes and `node tools/balance.mjs` creates BALANCE_REPORT.md.
