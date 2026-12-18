@@ -60,3 +60,10 @@ export function unitAt(state, x, y) {
 export function aliveUnits(state, team) {
   return state.units.filter((u) => u.alive && (team === undefined || u.team === team));
 }
+
+export function scaleUnit(unit, scale) {
+  unit.maxHp = Math.round(unit.maxHp * scale);
+  unit.atk = Math.round(unit.atk * scale);
+  unit.hp = unit.maxHp;
+  return unit;
+}

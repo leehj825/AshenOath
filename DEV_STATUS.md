@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M5
-- Loop state: verifying 050-zones-data
-- Session ID: ses_d788a5290ffeL7oYod2j39kIXU
-- Done (last 3): 047-config-m5,048-rng,049-mapgen
+- Loop state: verifying 051-state-scale
+- Session ID: ses_d7887fe92ffe0lbRzaltXQ0AQu
+- Done (last 3): 048-rng,049-mapgen,050-zones-data
 - Known Bugs: none
-- Next Task: tasks/050-zones-data.md
+- Next Task: tasks/051-state-scale.md

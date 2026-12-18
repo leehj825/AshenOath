@@ -1,6 +1,6 @@
 // Tests for src/core/state.js
 import { describe, it, expect } from 'vitest';
-import { createUnit, createState, unitAt, aliveUnits } from '../src/core/state.js';
+import { createUnit, createState, unitAt, aliveUnits, scaleUnit } from '../src/core/state.js';
 import { createGrid } from '../src/map/grid.js';
 
 describe('createUnit', () => {
@@ -77,5 +77,28 @@ describe('state lookups', () => {
     expect(aliveUnits(state, 'enemy')).toEqual([g]);
     expect(aliveUnits(state, 'player')).toEqual([w]);
     expect(aliveUnits(state)).toEqual([w, g]);
+  });
+});
+
+describe('scaleUnit', () => {
+  it('scales orc by 1.5: maxHp 57, hp 57, atk 17, returns same unit', () => {
+    const u = createUnit('o', 'orc', 0, 0);
+    const r = scaleUnit(u, 1.5);
+    expect(r).toBe(u);
+    expect(u.maxHp).toBe(57);
+    expect(u.hp).toBe(57);
+    expect(u.atk).toBe(17);
+  });
+
+  it('scale 1 leaves goblin hp 20 atk 7, def/mag unchanged', () => {
+    const u = createUnit('g', 'goblin', 0, 0);
+    const def = u.def;
+    const mag = u.mag;
+    scaleUnit(u, 1);
+    expect(u.hp).toBe(20);
+    expect(u.maxHp).toBe(20);
+    expect(u.atk).toBe(7);
+    expect(u.def).toBe(def);
+    expect(u.mag).toBe(mag);
   });
 });
