@@ -5,6 +5,9 @@ export const CONFIG = Object.freeze({
   camera: Object.freeze({
     fov: 40,
     offset: Object.freeze({ x: 9, y: 11, z: 9 }),
+    worldOffset: Object.freeze({ x: 0, y: 13, z: 11 }),
+    minZoom: 0.3,
+    maxZoom: 4,
     near: 0.1,
     far: 200,
   }),

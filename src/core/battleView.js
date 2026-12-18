@@ -14,7 +14,8 @@ export function createBattleView({ scene, state, hudRoot }) {
 
   const fx = createEffects(scene.scene, grid);
   const hi = createHighlighter(scene.scene, grid);
-  const pick = createPicker(scene.camera, scene.renderer.domElement, mapGroup);
+  const pick = createPicker(scene.camera, scene.renderer.domElement, mapGroup,
+    () => state.units.filter((u) => u.alive && meshes.has(u.id)).map((u) => ({ unit: u, mesh: meshes.get(u.id) })));
 
   const meshes = new Map();
   for (const u of state.units) {

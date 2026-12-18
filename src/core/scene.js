@@ -23,19 +23,30 @@ export function createScene(canvas) {
   scene.userData.ambient = ambient;
 
   let zoom = 1;
+  let offset = CONFIG.camera.offset;
+  let fogBase = 0;
   function setTarget(x, y, z) {
     const target = new THREE.Vector3(x, y, z);
     scene.userData.target = target;
     camera.position.set(
-      target.x + CONFIG.camera.offset.x * zoom,
-      target.y + CONFIG.camera.offset.y * zoom,
-      target.z + CONFIG.camera.offset.z * zoom,
+      target.x + offset.x * zoom,
+      target.y + offset.y * zoom,
+      target.z + offset.z * zoom,
     );
     camera.lookAt(target);
+    // 멀리 볼수록 안개를 옅게 해서 전체 보기에서도 맵이 보이게 한다
+    if (scene.fog) scene.fog.density = fogBase / Math.max(1, zoom);
   }
+  // 화면별 카메라 각도 (전투: 쿼터뷰, 월드맵: 정면)
+  function setView(next) {
+    offset = next || CONFIG.camera.offset;
+    const t = scene.userData.target;
+    setTarget(t.x, t.y, t.z);
+  }
+  function getTarget() { return scene.userData.target; }
   // zoom: 배율 (작을수록 가까이). 현재 target 유지.
   function setZoom(z) {
-    zoom = Math.min(2.5, Math.max(0.3, z));
+    zoom = Math.min(CONFIG.camera.maxZoom, Math.max(CONFIG.camera.minZoom, z));
     const t = scene.userData.target;
     setTarget(t.x, t.y, t.z);
   }
@@ -45,6 +56,7 @@ export function createScene(canvas) {
     const z = CONFIG.zones[name];
     if (!z) return;
     scene.background = new THREE.Color(z.sky);
+    fogBase = z.fogDensity;
     scene.fog = new THREE.FogExp2(z.fog, z.fogDensity);
     light.color.set(z.lightColor);
     light.intensity = z.lightIntensity;
@@ -71,7 +83,7 @@ export function createScene(canvas) {
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', resize);
 
-  return { renderer, scene, camera, light, render, resize, setZone, setTarget, setZoom, getZoom };
+  return { renderer, scene, camera, light, render, resize, setZone, setTarget, getTarget, setView, setZoom, getZoom };
 }
 
 export default createScene;

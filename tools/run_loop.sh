@@ -93,6 +93,8 @@ Read ARCHITECTURE.md first, and read src/config.js only if the task needs it. Ru
 - HARD LIMIT: your reply is cut off at ~4000 tokens. Keep every file under 120 lines and create ONE file per Write call; never put two files in one reply. Write the file immediately, do not plan at length first.
 - Keep each file under ~120 lines. For any larger file, read only the line range you need using offset/limit; do not read the entire file.
 - Dispose unused Three.js geometries and materials.
+- Existing files: make small targeted Edits only. Never rewrite a working file or drop existing behaviour to meet a line limit; the limits apply to NEW files.
+- The camera is moved only through scene.setView/setTarget/setZoom and src/core/cameraControls.js. Never set camera.position elsewhere.
 - Do NOT edit PROMPT.md, ARCHITECTURE.md, DEV_STATUS.md, tasks/ or tools/. Do NOT run git commands. Do NOT start dev servers.
 - Verify your work only with: npm test, npm run build.
 When finished, reply with a 3-line summary of what changed.

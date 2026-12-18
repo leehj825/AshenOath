@@ -1,11 +1,23 @@
-// 3/4 쿼터뷰 카메라 제어: 휠/핀치 확대, 드래그/키보드平移, F/R 맵 맞춤·초기화, focusOn 부드러운 이동
+// 카메라 제어: 휠/핀치/±키 확대, 드래그/방향키 이동, F 맞춤, R 초기화, focusOn 부드러운 이동
 import { CONFIG } from '../config.js';
 
-// 순수 헬퍼: 전체 맵이 뷰포트에 담기는 배율 (맵이 클수록 작게, 0.3..2.5 클램프)
-export function computeFitZoom(mapW, mapH, viewW, viewH) {
-  if (!(mapW > 0) || !(mapH > 0) || !(viewW > 0) || !(viewH > 0)) return 1;
-  const z = Math.min(viewW / mapW, viewH / mapH);
-  return Math.min(2.5, Math.max(0.3, z));
+const DRAG_PX = 5;
+
+// 순수 헬퍼: 중심을 바라볼 때 points(중심 기준 좌표)가 모두 화면에 들어오는 배율
+export function computeFitZoom(points, offset, fovDeg, aspect, margin = 0.9) {
+  const len = Math.hypot(offset.x, offset.y, offset.z);
+  const f = { x: -offset.x / len, y: -offset.y / len, z: -offset.z / len };
+  const rl = Math.hypot(f.x, f.z) || 1;
+  const r = { x: -f.z / rl, y: 0, z: f.x / rl };
+  const u = { x: r.y * f.z - r.z * f.y, y: r.z * f.x - r.x * f.z, z: r.x * f.y - r.y * f.x };
+  const dot = (a, b) => a.x * b.x + a.y * b.y + a.z * b.z;
+  const tan = Math.tan((fovDeg * Math.PI) / 360) * margin;
+  let dist = 0;
+  for (const p of points) {
+    const depth = dot(p, f);
+    dist = Math.max(dist, Math.abs(dot(p, r)) / (tan * aspect) - depth, Math.abs(dot(p, u)) / tan - depth);
+  }
+  return dist / len;
 }
 
 // ease-out 감속 보간 (0..1 입력 → 0..1 출력)
@@ -20,117 +32,138 @@ export function lerp(a, b, t) {
 }
 
 export function createCameraControls(scene, canvas, bounds) {
-  const DRAG_PX = 5;
+  const cam = scene.camera;
   const pointers = new Map();
-  const lastMap = { w: CONFIG.campaign.mapW, h: CONFIG.campaign.mapH };
+  let dragged = false;
+  let pinchDist = 0;
+  let area = { w: CONFIG.campaign.mapW, h: CONFIG.campaign.mapH };
+  let home = null;
   const focus = { active: false, fromX: 0, fromZ: 0, toX: 0, toZ: 0, elapsed: 0, duration: 0.35 };
 
-  function viewSize() {
-    return {
-      w: canvas.clientWidth || window.innerWidth,
-      h: canvas.clientHeight || window.innerHeight,
-    };
-  }
-  function mapCenter() {
-    return { x: lastMap.w / 2, z: lastMap.h / 2 };
-  }
   function moveTarget(x, z) {
-    const t = scene.userData.target;
-    if (bounds) {
-      x = Math.min(bounds.maxX, Math.max(bounds.minX, x));
-      z = Math.min(bounds.maxZ, Math.max(bounds.minZ, z));
-    }
+    const t = scene.getTarget();
+    x = Math.min(bounds.maxX, Math.max(bounds.minX, x));
+    z = Math.min(bounds.maxZ, Math.max(bounds.minZ, z));
     scene.setTarget(x, t.y, z);
   }
-  function cancelFocus() {
+  // 화면 이동량(px)만큼 지도가 손을 따라오도록 지면 위에서 이동
+  function pan(dxPx, dyPx) {
     focus.active = false;
+    const t = scene.getTarget();
+    const dist = cam.position.distanceTo(t);
+    const k = (2 * dist * Math.tan((cam.fov * Math.PI) / 360)) / (canvas.clientHeight || 1);
+    const dx = t.x - cam.position.x, dz = t.z - cam.position.z;
+    const l = Math.hypot(dx, dz) || 1;
+    const fx = dx / l, fz = dz / l;
+    moveTarget(t.x + fz * dxPx * k + fx * dyPx * k * 1.4, t.z - fx * dxPx * k + fz * dyPx * k * 1.4);
   }
-  // 타일 (x, y)를 화면 중앙으로 duration초간 ease-out 이동 예약
+  // 타일 (x, y)를 화면 중앙으로 ease-out 이동
   function focusOn(x, y, duration = 0.35) {
-    const t = scene.userData.target;
-    focus.fromX = t.x;
-    focus.fromZ = t.z;
-    focus.toX = x * CONFIG.TILE;
-    focus.toZ = y * CONFIG.TILE;
-    focus.elapsed = 0;
-    focus.duration = duration > 0 ? duration : 0.35;
-    focus.active = true;
+    const t = scene.getTarget();
+    Object.assign(focus, {
+      active: true, fromX: t.x, fromZ: t.z, toX: x * CONFIG.TILE, toZ: y * CONFIG.TILE,
+      elapsed: 0, duration: duration > 0 ? duration : 0.35,
+    });
   }
-  // lastMap 갱신 후 전체 맵에 맞춰 확대/축소하고 맵 중심에 이동
-  function fitToMap(width, height) {
-    cancelFocus();
-    if (width) lastMap.w = width;
-    if (height) lastMap.h = height;
-    const v = viewSize();
-    scene.setZoom(computeFitZoom(lastMap.w, lastMap.h, v.w, v.h));
-    const c = mapCenter();
-    moveTarget(c.x, c.z);
+  // 타일이 화면 가장자리 밖에 있을 때만 이동 (전체 보기 중에는 움직이지 않는다)
+  function ensureVisible(x, y) {
+    cam.updateMatrixWorld();
+    const p = cam.position.clone().set(x * CONFIG.TILE, 0.5, y * CONFIG.TILE).project(cam);
+    if (Math.abs(p.x) > 0.8 || Math.abs(p.y) > 0.8) focusOn(x, y);
   }
-  // 배율 1로 복원하고 맵 중심으로 이동
+  // points(월드 좌표) 전체가 보이도록 center를 바라보고 배율을 맞춘다
+  function frame(center, points, offset) {
+    focus.active = false;
+    home = { center, points, offset };
+    const rel = points.map((p) => ({ x: p.x - center.x, y: p.y || 0, z: p.z - center.z }));
+    const aspect = (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight);
+    scene.setTarget(center.x, 0, center.z);
+    scene.setZoom(computeFitZoom(rel, offset, cam.fov, aspect));
+  }
+  function fitToMap(width = area.w, height = area.h) {
+    area = { w: width, h: height };
+    const x1 = (width - 0.5) * CONFIG.TILE, z1 = (height - 0.5) * CONFIG.TILE, x0 = -0.5 * CONFIG.TILE;
+    const points = [];
+    for (const x of [x0, x1]) for (const z of [x0, z1]) for (const y of [0, 2]) points.push({ x, y, z });
+    frame({ x: (x0 + x1) / 2, z: (x0 + z1) / 2 }, points, CONFIG.camera.offset);
+  }
+  function refit() {
+    if (home) frame(home.center, home.points, home.offset);
+  }
+  // 배율 1로 복원하고 처음 중심으로 이동
   function resetView() {
-    cancelFocus();
+    focus.active = false;
     scene.setZoom(1);
-    const c = mapCenter();
-    moveTarget(c.x, c.z);
+    if (home) moveTarget(home.center.x, home.center.z);
+  }
+  function zoomBy(factor) {
+    scene.setZoom(scene.getZoom() * factor);
   }
 
-  // --- 확대 (스크롤 휠 + 핀치) ---
+  canvas.style.touchAction = 'none';
   canvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    scene.setZoom(scene.getZoom() - Math.sign(e.deltaY) * 0.08);
+    zoomBy(Math.exp(e.deltaY * 0.0015));
   }, { passive: false });
-
-  // --- 드래그/키보드平移 (마우스·터치·화살표·WASD) ---
   canvas.addEventListener('pointerdown', (e) => {
-    canvas.setPointerCapture(e.pointerId);
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+    if (pointers.size === 1) dragged = false;
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+      dragged = true;
+    }
   });
   canvas.addEventListener('pointermove', (e) => {
     const p = pointers.get(e.pointerId);
     if (!p) return;
-    if (pointers.size === 2) {
-      const others = [...pointers.values()].filter((o) => o !== p);
-      const d0 = Math.hypot(others[0].x - e.clientX, others[0].y - e.clientY);
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (pointers.size === 1) {
+      // 임계값을 넘기 전에는 시작점을 유지해 첫 이동량이 사라지지 않게 한다
+      if (!dragged && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < DRAG_PX) return;
+      dragged = true;
       p.x = e.clientX; p.y = e.clientY;
-      if (d0 > 0) scene.setZoom(scene.getZoom() * (d0 / Math.max(d0, 1)));
-      return;
+      pan(dx, dy);
+    } else if (pointers.size === 2) {
+      p.x = e.clientX; p.y = e.clientY;
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinchDist > 0 && d > 0) zoomBy(pinchDist / d);
+      pinchDist = d;
     }
-    const dx = e.clientX - p.x;
-    const dy = e.clientY - p.y;
-    cancelFocus();
-    p.x = e.clientX; p.y = e.clientY;
-    const t = scene.userData.target;
-    moveTarget(t.x + dx * 0.01, t.z + dy * 0.01);
   });
-  const endPointer = (e) => pointers.delete(e.pointerId);
-  canvas.addEventListener('pointerup', endPointer);
-  canvas.addEventListener('pointercancel', endPointer);
+  const end = (e) => pointers.delete(e.pointerId);
+  window.addEventListener('pointerup', end);
+  window.addEventListener('pointercancel', end);
+  // 드래그 끝의 click은 타일/노드 선택으로 처리하지 않는다
+  canvas.addEventListener('click', (e) => {
+    if (dragged) { e.stopImmediatePropagation(); dragged = false; }
+  }, true);
 
+  const KEYS = {
+    arrowup: [0, 40], w: [0, 40], arrowdown: [0, -40], s: [0, -40],
+    arrowleft: [40, 0], a: [40, 0], arrowright: [-40, 0], d: [-40, 0],
+  };
   window.addEventListener('keydown', (e) => {
     const key = e.key.toLowerCase();
-    const step = DRAG_PX * 0.02;
-    const t = scene.userData.target;
-    switch (key) {
-      case 'arrowup': case 'w': cancelFocus(); moveTarget(t.x, t.z - step); break;
-      case 'arrowdown': case 's': cancelFocus(); moveTarget(t.x, t.z + step); break;
-      case 'arrowleft': case 'a': cancelFocus(); moveTarget(t.x - step, t.z); break;
-      case 'arrowright': case 'd': cancelFocus(); moveTarget(t.x + step, t.z); break;
-      case 'f': case 'home': fitToMap(lastMap.w, lastMap.h); break;
-      case 'r': resetView(); break;
-    }
+    if (KEYS[key]) pan(...KEYS[key]);
+    else if (key === '+' || key === '=') zoomBy(0.9);
+    else if (key === '-') zoomBy(1.1);
+    else if (key === 'f' || key === 'home') refit();
+    else if (key === 'r') resetView();
   });
+  window.addEventListener('resize', refit);
 
-  // 프레임당 focusOn 애니메이션 진행 (update 호출로 감속 보간)
   function update(dt) {
     if (!focus.active) return;
     focus.elapsed += dt;
     const t = Math.min(1, focus.elapsed / focus.duration);
-    const e = easeOut(t);
-    moveTarget(lerp(focus.fromX, focus.toX, e), lerp(focus.fromZ, focus.toZ, e));
+    const k = easeOut(t);
+    moveTarget(lerp(focus.fromX, focus.toX, k), lerp(focus.fromZ, focus.toZ, k));
     if (t >= 1) focus.active = false;
   }
 
-  return { fitToMap, resetView, focusOn, update, getLastMap: () => ({ ...lastMap }) };
+  return { fitToMap, frame, resetView, focusOn, ensureVisible, update };
 }
 
 export default createCameraControls;

@@ -11,10 +11,12 @@ import { createBattle } from './core/battleController.js';
 import { showDialogue } from './ui/dialogue.js';
 import { showTitle, showResult } from './ui/screens.js';
 import { createCameraControls } from './core/cameraControls.js';
+import { CONFIG } from './config.js';
 
 const canvas = document.getElementById('game');
 const scene = createScene(canvas);
 const camera = scene.camera;
+const WORLD_POINTS = [-11, 14].flatMap((x) => [-4, 3].map((z) => ({ x, y: 1.6, z })));
 const hudRoot = document.getElementById('hud');
 const worldMap = createWorldMap(scene.scene);
 const raycaster = new Raycaster();
@@ -31,13 +33,15 @@ function cameraTick() {
   if (!s || s.phase === lastPhase) return;
   lastPhase = s.phase;
   const u = s.units.find((x) => x.team === s.phase && x.alive);
-  if (u) camCtl.focusOn(u.x, u.y);
+  if (u) camCtl.ensureVisible(u.x, u.y);
 }
 
 function enterWorld() {
   mode = 'world';
   campaign.endless = false;
-  worldMap.show(campaign, camera);
+  worldMap.show(campaign);
+  scene.setView(CONFIG.camera.worldOffset);
+  camCtl.frame({ x: 1.5, z: -0.5 }, WORLD_POINTS, CONFIG.camera.worldOffset);
 }
 
 function startBattle() {
@@ -54,10 +58,13 @@ function startBattle() {
       ...(node.nodeType === 'boss' ? getBossIntro(node.zoneIndex) : []),
     ];
   }
-  showDialogue(lines, () => {
-    scene.setTarget(5.5, 0, 5.5);
-    battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd });
-  });
+  // 대사 뒤에 빈 화면이 보이지 않도록 전장을 먼저 만든다 (대사 중 클릭은 컨트롤러가 무시)
+  scene.setView(CONFIG.camera.offset);
+  camCtl.fitToMap(state.grid.w, state.grid.h);
+  curState = state;
+  lastPhase = state.phase;
+  battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd });
+  showDialogue(lines, () => {});
 }
 
 function onEnd(winner) {
@@ -147,7 +154,8 @@ function frame() {
   const now = performance.now();
   const dt = (now - last) / 1000;
   last = now;
-  if (battle) { camCtl.update(dt); battle.update(dt); }
+  if (battle) { cameraTick(); battle.update(dt); }
+  camCtl.update(dt);
   worldMap.update(dt);
   scene.render();
   requestAnimationFrame(frame);
