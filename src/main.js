@@ -6,9 +6,10 @@ import { setupBattle } from './core/battleSetup.js';
 import { makeRng } from './core/rng.js';
 import { saveCampaign, loadCampaign, clearSave } from './core/save.js';
 import { STORY, getZoneIntro, getBossIntro } from './entities/story.js';
+import { PROLOGUE, OATH_CHOICE } from './story/prologue.js';
 import { createWorldMap } from './map/worldMap.js';
 import { createBattle } from './core/battleController.js';
-import { showDialogue } from './ui/dialogue.js';
+import { showDialogue, showChoice } from './ui/dialogue.js';
 import { showTitle, showResult } from './ui/screens.js';
 import { createCameraControls } from './core/cameraControls.js';
 import { CONFIG } from './config.js';
@@ -34,6 +35,18 @@ function cameraTick() {
   lastPhase = s.phase;
   const u = s.units.find((x) => x.team === s.phase && x.alive);
   if (u) camCtl.ensureVisible(u.x, u.y);
+}
+
+function playPrologue() {
+  if (PROLOGUE && OATH_CHOICE) {
+    showDialogue(PROLOGUE, () => {
+      showChoice(OATH_CHOICE.prompt, OATH_CHOICE.options.map((o) => o.label), (i) => {
+        showDialogue(OATH_CHOICE.options[i].reply, enterWorld);
+      });
+    });
+    return;
+  }
+  showDialogue(STORY.intro, enterWorld);
 }
 
 function enterWorld() {
@@ -141,7 +154,7 @@ showTitle({
   onNew: () => {
     clearSave(localStorage);
     campaign = createCampaign();
-    showDialogue(STORY.intro, enterWorld);
+    playPrologue();
   },
   onContinue: () => {
     campaign = loadCampaign(localStorage);
