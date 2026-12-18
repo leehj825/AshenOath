@@ -9,7 +9,7 @@ import { createState, unitAt, aliveUnits, createUnit } from './core/state.js';
 import { getMoveTiles, moveUnit, getAttackTargets, attackUnit, waitUnit } from './combat/actions.js';
 import { useSkill, getSkillTargets } from './combat/skills.js';
 import { startPhase, endPhase, isPhaseOver, checkWinner } from './core/turnManager.js';
-import { decideAction } from './entities/enemyAI.js';
+import { decideAction, decideCast } from './entities/enemyAI.js';
 import { createUnitMesh, placeUnitMesh, setUnitMeshState } from './entities/unitMesh.js';
 import { createHud } from './ui/hud.js';
 import { createEffects } from './combat/effects.js';
@@ -117,6 +117,8 @@ function runEnemyPhase() {
     if (i >= enemies.length) { endPhase(state); showEvents(); refreshMeshes(); hud.update(state, selected); return; }
     const u = enemies[i++];
     if (!u.alive) { step(); return; }
+    const c = decideCast(state, u);
+    if (c) { useSkill(state, u, c.skillId, c.tx, c.ty); waitUnit(u); checkWinner(state); refreshMeshes(); hud.update(state, selected); if (state.winner) return; setTimeout(step, 350); return; }
     const d = decideAction(state, u);
     if (d.moveTo) moveUnit(state, u, d.moveTo.x, d.moveTo.y);
     if (d.attack) attackUnit(state, u, d.attack);
