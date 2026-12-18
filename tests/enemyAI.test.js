@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { createGrid } from '../src/map/grid.js';
 import { createUnit, createState } from '../src/core/state.js';
 import { decideAction, decideCast } from '../src/entities/enemyAI.js';
+import { manhattan } from '../src/map/grid.js';
 
 describe('decideAction', () => {
   it('adjacent goblin attacks without moving', () => {
@@ -69,6 +70,32 @@ describe('decideAction', () => {
     const state = createState(grid, [g, mage, w]);
     const r = decideAction(state, g);
     expect(r.attack).toBe(mage);
+  });
+});
+
+describe('decideAction — team-agnostic (player side)', () => {
+  function stateWith(player, enemy) {
+    const s = createState(createGrid(8, 8));
+    s.units = [
+      createUnit('w', 'warrior', player.x, player.y, '전사'),
+      createUnit('g', 'goblin', enemy.x, enemy.y, '고블린'),
+    ];
+    return s;
+  }
+
+  it('player warrior adjacent to enemy goblin attacks it', () => {
+    const s = stateWith({ x: 3, y: 2 }, { x: 4, y: 2 });
+    const r = decideAction(s, s.units[0]);
+    expect(r.moveTo).toBe(null);
+    expect(r.attack).toBe(s.units[1]);
+  });
+
+  it('player warrior 6 tiles away moves closer to the goblin', () => {
+    const s = stateWith({ x: 0, y: 2 }, { x: 6, y: 2 });
+    const r = decideAction(s, s.units[0]);
+    expect(r.attack).toBe(null);
+    expect(r.moveTo).not.toBe(null);
+    expect(manhattan(0, 2, r.moveTo.x, r.moveTo.y)).toBeLessThan(6);
   });
 });
 

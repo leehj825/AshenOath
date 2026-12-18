@@ -1,0 +1,42 @@
+// 캠페인 저장/불러오기 (storage 주입, 순수)
+
+export const SAVE_KEY = 'ashenoath.save.v1';
+
+export function saveCampaign(storage, campaign) {
+  try {
+    storage.setItem(SAVE_KEY, JSON.stringify(campaign));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function isValid(c) {
+  if (!c || typeof c !== 'object') return false;
+  if (typeof c.zoneIndex !== 'number') return false;
+  if (typeof c.nodeIndex !== 'number') return false;
+  if (typeof c.depth !== 'number') return false;
+  if (!Array.isArray(c.cleared)) return false;
+  if (typeof c.finished !== 'boolean') return false;
+  if (typeof c.endlessUnlocked !== 'boolean') return false;
+  if (typeof c.endless !== 'boolean') return false;
+  return true;
+}
+
+export function loadCampaign(storage) {
+  const raw = storage.getItem(SAVE_KEY);
+  if (raw == null) return null;
+  let parsed;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  return isValid(parsed) ? parsed : null;
+}
+
+export function clearSave(storage) {
+  storage.removeItem(SAVE_KEY);
+}
+
+export default { SAVE_KEY, saveCampaign, loadCampaign, clearSave };

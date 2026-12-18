@@ -1,0 +1,48 @@
+// 전투 초기화: 캠페인/무한 노드 -> 배치·유닛·상태 생성 (순수)
+
+import { CONFIG } from '../config.js';
+import { createState, createUnit, scaleUnit } from './state.js';
+import { startPhase } from './turnManager.js';
+import { generateMap } from '../map/mapgen.js';
+import { buildEncounter, buildEndlessEncounter } from './encounter.js';
+import { getCurrentNode } from './campaign.js';
+import { getZone } from '../entities/zones.js';
+
+const PLAYER_CLASSES = ['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue'];
+
+export function setupBattle(campaign, rng, seed) {
+  let zoneIndex;
+  let enc;
+  if (campaign.endless) {
+    zoneIndex = campaign.depth % 5;
+    enc = buildEndlessEncounter(campaign.depth, rng);
+  } else {
+    const node = getCurrentNode(campaign);
+    zoneIndex = node.zoneIndex;
+    enc = buildEncounter(
+      { zoneIndex: node.zoneIndex, nodeIndex: node.nodeIndex, nodeType: node.nodeType },
+      rng
+    );
+  }
+
+  const grid = generateMap(seed, getZone(zoneIndex).id);
+
+  const players = PLAYER_CLASSES.map((classId, i) => {
+    const start = CONFIG.campaign.playerStarts[i];
+    return createUnit('p' + (i + 1), classId, start[0], start[1]);
+  });
+
+  const enemies = enc.enemies.map((e) =>
+    scaleUnit(createUnit(e.id, e.classId, e.x, e.y), enc.scale)
+  );
+
+  const state = createState(grid, [...players, ...enemies], {
+    spawns: CONFIG.campaign.spawns.map(([x, y]) => ({ x, y })),
+    rng,
+  });
+  state.zoneIndex = zoneIndex;
+  startPhase(state, 'player');
+  return state;
+}
+
+export default { setupBattle };
