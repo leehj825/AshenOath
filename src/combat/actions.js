@@ -2,6 +2,7 @@
 import { reachable, standableTiles, pathTo } from '../map/pathfinding.js';
 import { unitAt } from '../core/state.js';
 import { getTile, manhattan } from '../map/grid.js';
+import { cancelChant } from './skills.js';
 
 function reachOf(state, unit) {
   const aliveUnitsList = state.units.filter((u) => u.alive && u !== unit);
@@ -63,6 +64,11 @@ export function attackUnit(state, attacker, target) {
   if (target.hp <= 0) {
     target.alive = false;
     killed = true;
+  }
+  if (killed) {
+    target.chant = null;
+  } else if (damage >= 1 && target.chant !== null) {
+    cancelChant(state, target);
   }
   attacker.acted = true;
   state.log.push(`${attacker.name} hits ${target.name} for ${damage}`);
