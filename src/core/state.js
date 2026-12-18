@@ -30,6 +30,8 @@ export function createUnit(id, classId, x, y, name) {
     moved: false,
     chant: null,
     alive: true,
+    level: 1,
+    exp: 0,
   };
 }
 

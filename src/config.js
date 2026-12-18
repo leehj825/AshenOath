@@ -87,6 +87,13 @@ export const CONFIG = Object.freeze({
       Object.freeze([11, 2]),
     ]),
   }),
+  growth: Object.freeze({
+    base: 100,
+    perTurn: 5,
+    perKill: 20,
+    maxLevel: 10,
+    gains: Object.freeze({ maxHp: 6, atk: 2, def: 1, mp: 2, mov: 1 }),
+  }),
 });
 
 export default CONFIG;
