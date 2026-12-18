@@ -14,4 +14,20 @@ describe('CONFIG', () => {
   it('ashfield fogDensity is a number', () => {
     expect(typeof CONFIG.zones.ashfield.fogDensity).toBe('number');
   });
+
+  it('torch.max is 10', () => {
+    expect(CONFIG.torch.max).toBe(10);
+  });
+
+  it('reinforce.maxTotal is 6', () => {
+    expect(CONFIG.reinforce.maxTotal).toBe(6);
+  });
+
+  it('camp.perBattle is 2', () => {
+    expect(CONFIG.camp.perBattle).toBe(2);
+  });
+
+  it('camp is frozen', () => {
+    expect(Object.isFrozen(CONFIG.camp)).toBe(true);
+  });
 });

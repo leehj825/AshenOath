@@ -35,6 +35,27 @@ export const CONFIG = Object.freeze({
     PLAYER: 'player',
     ENEMY: 'enemy',
   }),
+  torch: Object.freeze({
+    max: 10,
+    sightMin: 3,
+    sightPerTorch: 0.6,
+    campRefill: 4,
+  }),
+  reinforce: Object.freeze({
+    startTurn: 3,
+    perTurn: 0.08,
+    lowTorchBonus: 0.15,
+    lowTorchAt: 3,
+    maxChance: 0.6,
+    maxTotal: 6,
+    classId: 'goblin',
+  }),
+  camp: Object.freeze({
+    perBattle: 2,
+    safeDistance: 6,
+    healRatio: 0.3,
+    riskBonus: 0.2,
+  }),
 });
 
 export default CONFIG;

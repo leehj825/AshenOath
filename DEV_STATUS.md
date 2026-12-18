@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
-- Current Milestone: M3
-- Loop state: verifying 033d-main-enemy-cast
-- Session ID: ses_d78d6aec1ffe7AnQbsl97K7rJe
-- Done (last 3): 033-main-wire-m3,033b-main-skillmode,033c-main-fx-events
+- Current Milestone: M4
+- Loop state: verifying 035-config-m4
+- Session ID: ses_d78d4eb1effe3J2XOvcP5GUf7N
+- Done (last 3): 033c-main-fx-events,033d-main-enemy-cast,034-HUMAN_GATE-m3-check
 - Known Bugs: none
-- Next Task: tasks/033d-main-enemy-cast.md
+- Next Task: tasks/035-config-m4.md
