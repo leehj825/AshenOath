@@ -11,18 +11,22 @@ import { startPhase, endPhase, isPhaseOver, checkWinner } from './core/turnManag
 import { decideAction } from './entities/enemyAI.js';
 import { createUnitMesh, placeUnitMesh, setUnitMeshState } from './entities/unitMesh.js';
 import { createHud } from './ui/hud.js';
+import { createEffects } from './combat/effects.js';
 const canvas = document.getElementById('game');
 const scene = createScene(canvas);
 const grid = createDemoMap();
 const mapGroup = buildMap(grid);
 scene.scene.add(mapGroup);
+const fx = createEffects(scene, grid);
 const hi = createHighlighter(scene.scene, grid);
 const pick = createPicker(scene.camera, canvas, mapGroup);
 const c = tileToWorld(grid.w / 2, grid.h / 2, 0);
 scene.setTarget(c.x, 0, c.z);
 const units = [
-  createUnit('p1', 'warrior', 1, 9), createUnit('p2', 'dwarf', 2, 10), createUnit('p3', 'archer', 0, 10), createUnit('p4', 'rogue', 3, 9),
-  createUnit('e1', 'goblin', 8, 2), createUnit('e2', 'goblin', 9, 3), createUnit('e3', 'orc', 10, 1), createUnit('e4', 'goblin_archer', 9, 1),
+  createUnit('p1', 'warrior', 1, 9), createUnit('p2', 'dwarf', 2, 10), createUnit('p3', 'archer', 0, 10),
+  createUnit('p4', 'mage', 0, 9), createUnit('p5', 'cleric', 1, 10), createUnit('p6', 'rogue', 3, 9),
+  createUnit('e1', 'goblin', 8, 2), createUnit('e2', 'goblin', 9, 3), createUnit('e3', 'orc', 10, 1),
+  createUnit('e4', 'goblin_archer', 9, 1), createUnit('e5', 'goblin_shaman', 10, 3),
 ];
 const state = createState(grid, units);
 startPhase(state, 'player');
@@ -90,5 +94,6 @@ function runEnemyPhase() {
   setTimeout(step, 350);
 }
 window.addEventListener('resize', scene.resize);
-function frame() { scene.render(); requestAnimationFrame(frame); }
+let last = performance.now();
+function frame() { const now = performance.now(); const dt = (now - last) / 1000; last = now; fx.update(dt); scene.render(); requestAnimationFrame(frame); }
 frame();
