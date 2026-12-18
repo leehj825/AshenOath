@@ -1,7 +1,7 @@
 // M5 진입점: title → world → battle 흐름
 import { Raycaster } from 'three';
 import { createScene } from './core/scene.js';
-import { createCampaign, getCurrentNode, completeNode, isNodeAvailable } from './core/campaign.js';
+import { createCampaign, getCurrentNode, completeNode, isNodeAvailable, startEndless, completeEndless } from './core/campaign.js';
 import { setupBattle } from './core/battleSetup.js';
 import { makeRng } from './core/rng.js';
 import { saveCampaign, loadCampaign, clearSave } from './core/save.js';
@@ -26,6 +26,7 @@ let battle = null;
 
 function enterWorld() {
   mode = 'world';
+  campaign.endless = false;
   worldMap.show(campaign, camera);
 }
 
@@ -35,11 +36,14 @@ function startBattle() {
   const seed = Math.floor(Math.random() * 1e6);
   const rng = makeRng(seed);
   const state = setupBattle(campaign, rng, seed);
-  const node = getCurrentNode(campaign);
-  const lines = [
-    ...(node.nodeIndex === 0 ? getZoneIntro(node.zoneIndex) : []),
-    ...(node.nodeType === 'boss' ? getBossIntro(node.zoneIndex) : []),
-  ];
+  let lines = [];
+  if (!campaign.endless) {
+    const node = getCurrentNode(campaign);
+    lines = [
+      ...(node.nodeIndex === 0 ? getZoneIntro(node.zoneIndex) : []),
+      ...(node.nodeType === 'boss' ? getBossIntro(node.zoneIndex) : []),
+    ];
+  }
   showDialogue(lines, () => {
     scene.setTarget(5.5, 0, 5.5);
     battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd });
@@ -49,6 +53,27 @@ function startBattle() {
 function onEnd(winner) {
   battle.dispose();
   battle = null;
+  if (campaign.endless) {
+    if (winner === 'player') {
+      completeEndless(campaign);
+      saveCampaign(localStorage, campaign);
+      showResult({
+        title: '회랑 ' + campaign.depth + '층 돌파',
+        lines: ['더 깊이 내려간다.'],
+        buttons: [{ label: '다음 층', onClick: startBattle }, { label: '월드맵', onClick: enterWorld }],
+      });
+    } else {
+      showResult({
+        title: '회랑 종료',
+        lines: ['도달 깊이: ' + campaign.depth],
+        buttons: [
+          { label: '다시 도전', onClick: () => { campaign.depth = 0; saveCampaign(localStorage, campaign); startBattle(); } },
+          { label: '월드맵', onClick: enterWorld },
+        ],
+      });
+    }
+    return;
+  }
   if (winner === 'player') {
     const r = completeNode(campaign);
     saveCampaign(localStorage, campaign);
@@ -85,7 +110,13 @@ canvas.addEventListener('click', (e) => {
     camera,
   );
   const n = worldMap.pick(raycaster);
-  if (n && !n.endless && isNodeAvailable(campaign, n.zoneIndex, n.nodeIndex)) startBattle();
+  if (n && n.endless && campaign.endlessUnlocked) {
+    if (!campaign.endless) startEndless(campaign);
+    saveCampaign(localStorage, campaign);
+    startBattle();
+  } else if (n && !n.endless && isNodeAvailable(campaign, n.zoneIndex, n.nodeIndex)) {
+    startBattle();
+  }
 });
 
 showTitle({
