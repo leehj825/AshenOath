@@ -35,13 +35,13 @@ function playBattle(state, maxTurns = 60) {
 }
 
 function assertInvariants(state) {
-  const seen = new Map();
+  const occupancy = new Map();
   for (const u of aliveUnits(state)) {
     expect(u.hp).toBeGreaterThanOrEqual(0);
     expect(u.hp).toBeLessThanOrEqual(u.maxHp);
     const key = u.x + ',' + u.y;
-    expect(seen.has(key)).toBe(false);
-    seen.set(key, u);
+    expect(occupancy.has(key)).toBe(false);
+    occupancy.set(key, u);
     const tile = getTile(state.grid, u.x, u.y);
     expect(tile).not.toBeNull();
     expect(tile.blocked).toBe(false);
