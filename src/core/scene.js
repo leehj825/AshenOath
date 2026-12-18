@@ -15,16 +15,24 @@ export function createScene(canvas) {
   scene.add(light, ambient);
   scene.userData.ambient = ambient;
 
+  let zoom = 1;
   function setTarget(x, y, z) {
     const target = new THREE.Vector3(x, y, z);
     scene.userData.target = target;
     camera.position.set(
-      target.x + CONFIG.camera.offset.x,
-      target.y + CONFIG.camera.offset.y,
-      target.z + CONFIG.camera.offset.z,
+      target.x + CONFIG.camera.offset.x * zoom,
+      target.y + CONFIG.camera.offset.y * zoom,
+      target.z + CONFIG.camera.offset.z * zoom,
     );
     camera.lookAt(target);
   }
+  // zoom: 배율 (작을수록 가까이). 현재 target 유지.
+  function setZoom(z) {
+    zoom = Math.min(2.5, Math.max(0.3, z));
+    const t = scene.userData.target;
+    setTarget(t.x, t.y, t.z);
+  }
+  function getZoom() { return zoom; }
 
   function setZone(name) {
     const z = CONFIG.zones[name];
@@ -50,7 +58,7 @@ export function createScene(canvas) {
   setTarget(0, 0, 0);
   resize();
 
-  return { renderer, scene, camera, light, render, resize, setZone, setTarget };
+  return { renderer, scene, camera, light, render, resize, setZone, setTarget, setZoom, getZoom };
 }
 
 export default createScene;

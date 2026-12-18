@@ -17,6 +17,7 @@ import { doCamp } from './core/camp.js';
 import { pickCampTalk } from './entities/campTalks.js';
 import { showDialogue, isDialogueOpen } from './ui/dialogue.js';
 import { createFog } from './map/fogRenderer.js';
+import { createCameraControls } from './core/cameraControls.js';
 const canvas = document.getElementById('game');
 const scene = createScene(canvas);
 const grid = createDemoMap();
@@ -27,6 +28,7 @@ const hi = createHighlighter(scene.scene, grid);
 const pick = createPicker(scene.camera, canvas, mapGroup);
 const c = tileToWorld(grid.w / 2, grid.h / 2, 0);
 scene.setTarget(c.x, 0, c.z);
+const camCtl = createCameraControls(scene, canvas, { minX: c.x - grid.w, maxX: c.x + grid.w, minZ: c.z - grid.h, maxZ: c.z + grid.h });
 const units = [
   createUnit('p1', 'warrior', 1, 9), createUnit('p2', 'dwarf', 2, 10), createUnit('p3', 'archer', 0, 10),
   createUnit('p4', 'mage', 0, 9), createUnit('p5', 'cleric', 1, 10), createUnit('p6', 'rogue', 3, 9),
@@ -73,7 +75,7 @@ function selectUnit(unit) {
   else hi.clear();
   hud.update(state, selected);
 }
-canvas.addEventListener('pointerdown', (e) => {
+canvas.addEventListener('click', (e) => {
   if (isDialogueOpen()) return;
   if (state.phase !== 'player' || state.winner) return;
   const t = pick(e.clientX, e.clientY);
@@ -155,5 +157,5 @@ function runEnemyPhase() {
 }
 window.addEventListener('resize', scene.resize);
 let last = performance.now();
-function frame() { const now = performance.now(); const dt = (now - last) / 1000; last = now; fx.update(dt); scene.render(); requestAnimationFrame(frame); }
+function frame() { const now = performance.now(); const dt = (now - last) / 1000; last = now; camCtl.update(dt); fx.update(dt); scene.render(); requestAnimationFrame(frame); }
 frame();
