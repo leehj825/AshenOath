@@ -12,6 +12,7 @@ import { ZONE2 } from './story/zone2.js';
 import { ZONE3 } from './story/zone3.js';
 import { ZONE4 } from './story/zone4.js';
 import { ZONE5 } from './story/zone5.js';
+import { FINAL_CHOICE, ENDING_RELIGHT, ENDING_EXTINGUISH, EPILOGUE } from './story/endings.js';
 const ZONE_STORY = [ZONE1, ZONE2, ZONE3, ZONE4, ZONE5];
 import { createWorldMap } from './map/worldMap.js';
 import { createBattle } from './core/battleController.js';
@@ -118,11 +119,17 @@ function onEnd(winner) {
     const r = completeNode(campaign);
     saveCampaign(localStorage, campaign);
     if (r.campaignCleared) {
-      showDialogue(STORY.ending, () => showResult({
-        title: '1차 엔딩',
-        lines: ['잿빛 서약이 지켜졌다.', '무한 회랑이 열렸다.'],
-        buttons: [{ label: '월드맵', onClick: enterWorld }],
-      }));
+      showChoice(FINAL_CHOICE.prompt, FINAL_CHOICE.options.map((o) => o.label), (i) => {
+        const choice = FINAL_CHOICE.options[i].id;
+        campaign.ending = choice;
+        saveCampaign(localStorage, campaign);
+        const ending = choice === 'relight' ? ENDING_RELIGHT : ENDING_EXTINGUISH;
+        showDialogue(ending, () => showDialogue(EPILOGUE[choice], () => showResult({
+          title: '1차 엔딩',
+          lines: [choice === 'relight' ? '불씨를 이었다. 잿빛 서약이 지켜졌다.' : '불꽃을 껐다. 기억이 돌아왔다.'],
+          buttons: [{ label: '무한 회랑', onClick: enterWorld }],
+        })));
+      });
     } else {
       const zs = curNode ? ZONE_STORY[curNode.zoneIndex] : undefined;
       const post = curNode
