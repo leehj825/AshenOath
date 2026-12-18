@@ -1,11 +1,11 @@
-// 배틀 입력/흐름 컨트롤러: main.js에서 클릭·턴·승패 흐름을 분리 (three/DOM 있음)
+// 배틀 입력/플로우 컨트롤러 (three 렌더): 클릭/액션/적 턴/승패 처리. main.js에서 추출.
 import { createBattleView } from './battleView.js';
 import { runEnemyPhase } from './enemyRunner.js';
-import { getMoveTiles, moveUnit, getAttackTargets, attackUnit, waitUnit } from '../combat/actions.js';
-import { useSkill, getSkillTargets } from '../combat/skills.js';
+import { getMoveTiles, getAttackTargets, moveUnit, attackUnit, waitUnit, getSkillTargets, useSkill } from '../combat/actions.js';
+import { getSkill } from '../combat/skills.js';
 import { endPhase, isPhaseOver, checkWinner } from './turnManager.js';
 import { doCamp } from './camp.js';
-import { pickCampTalk } from '../entities/campTalks.js';
+import { pickCampTalk } from './campTalks.js';
 import { showDialogue, isDialogueOpen } from '../ui/dialogue.js';
 import { unitAt, aliveUnits } from './state.js';
 
@@ -15,17 +15,9 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
 
   let selected = null;
   let skillMode = null;
-  let endTimer = null;
   let runner = null;
-
-  function scheduleEnd() {
-    if (state.winner && !endTimer) {
-      endTimer = setTimeout(() => {
-        endTimer = null;
-        onEnd?.(state.winner);
-      }, 1200);
-    }
-  }
+  let endTimer = null;
+  let ended = false;
 
   function showEvents() {
     for (const ev of state.events) {
@@ -38,28 +30,6 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
     }
   }
 
-  function runEnemies() {
-    const before = state.reinforced;
-    runner = runEnemyPhase(state, {
-      onStep: (u, info) => {
-        if (info.damage && info.attack) {
-          view.fx.floatText(info.attack.x, info.attack.y, '-' + info.damage, '#ffffff');
-        }
-        view.refresh(null);
-        scheduleEnd();
-      },
-      onDone: () => {
-        showEvents();
-        view.refresh(null);
-        if (state.reinforced > before) {
-          const added = state.units[state.units.length - 1];
-          view.fx.floatText(added.x, added.y, '증원!', '#ff9040');
-        }
-        scheduleEnd();
-      },
-    });
-  }
-
   function afterAction() {
     checkWinner(state);
     view.refresh(null);
@@ -68,7 +38,30 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
       showEvents();
       runEnemies();
     }
-    scheduleEnd();
+    maybeEnd();
+  }
+
+  function runEnemies() {
+    runner = runEnemyPhase(state, {
+      onStep: (u, info) => {
+        if (info.damage && info.attack) {
+          view.fx.floatText(info.attack.x, info.attack.y, '-' + info.damage, '#ffffff');
+        }
+        view.refresh(null);
+      },
+      onDone: () => {
+        showEvents();
+        view.refresh(null);
+        maybeEnd();
+      },
+    });
+  }
+
+  function maybeEnd() {
+    if (state.winner && !ended && onEnd) {
+      ended = true;
+      endTimer = setTimeout(() => onEnd(state.winner), 1200);
+    }
   }
 
   function selectUnit(unit) {
@@ -78,7 +71,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
     if (moveTiles.length) view.hi.show(moveTiles, 'move');
     else if (targets.length) view.hi.show(targets, 'attack');
     else view.hi.clear();
-    view.refresh(null);
+    view.hud.update(state, selected);
   }
 
   function onClick(e) {
@@ -86,7 +79,6 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
     if (state.phase !== 'player' || state.winner) return;
     const t = view.pick(e.clientX, e.clientY);
     if (!t) return;
-
     if (skillMode) {
       const sk = getSkillTargets(state, selected, skillMode);
       if (sk.some((s) => s.x === t.x && s.y === t.y)) {
@@ -95,18 +87,11 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
           view.fx.floatText(t.x, t.y, r.amount ? '+' + r.amount : '영창!', r.amount ? '#7CFC7C' : '#c090ff');
           skillMode = null; selected = null; view.hi.clear(); afterAction(); return;
         }
-      } else {
-        skillMode = null;
-      }
+      } else { skillMode = null; }
     }
-
     const clicked = unitAt(state, t.x, t.y);
-    if (clicked && clicked.team === 'player' && !clicked.acted) {
-      selectUnit(clicked);
-      return;
-    }
+    if (clicked && clicked.team === 'player' && !clicked.acted) { selectUnit(clicked); return; }
     if (!selected) return;
-
     if (getMoveTiles(state, selected).some((m) => m.x === t.x && m.y === t.y)) {
       moveUnit(state, selected, t.x, t.y);
       const targets = getAttackTargets(state, selected);
@@ -131,6 +116,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
     } else if (action === 'end') {
       for (const u of aliveUnits(state, 'player')) u.acted = true;
       selected = null; view.hi.clear(); endPhase(state); showEvents(); runEnemies();
+      maybeEnd();
     } else if (action === 'camp') {
       const r = doCamp(state);
       if (r.ok) {
@@ -154,7 +140,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd }) {
   function dispose() {
     canvas.removeEventListener('click', onClick);
     if (endTimer) { clearTimeout(endTimer); endTimer = null; }
-    if (runner) { runner.cancel(); runner = null; }
+    if (runner) runner.cancel();
     view.dispose();
   }
 
