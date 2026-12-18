@@ -1,11 +1,6 @@
 milestone: M3
-Edit `src/main.js`. Use Grep to find the setup block, the click handler, `hud.onAction`, the refresh function and `runEnemyPhase`; read the file in two halves with offset/limit (never the whole file at once). Keep the file under 170 lines. Changes:
-1) Imports: `useSkill, canUseSkill, getSkillTargets` from './combat/skills.js'; `getSkill` from './entities/skills.js'; `decideCast` from './entities/enemyAI.js'; `createEffects` from './combat/effects.js'.
+Edit `src/main.js` ONLY for these 3 small changes. Use Grep to find the import block, the units setup block, and the render `frame()` function; read only those line ranges with offset/limit (never the whole file). Do not touch anything else.
+1) Imports: add `createEffects` from './combat/effects.js'.
 2) Units: replace the player list with all 6: warrior 'p1' (1,9), dwarf 'p2' (2,10), archer 'p3' (0,10), mage 'p4' (0,9), cleric 'p5' (1,10), rogue 'p6' (3,9). Enemies: goblin 'e1' (8,2), goblin 'e2' (9,3), orc 'e3' (10,1), goblin_archer 'e4' (9,1), goblin_shaman 'e5' (10,3).
-3) `const fx = createEffects(scene, grid)`. Call `fx.update(dt)` in the render loop (compute dt from a THREE.Clock or performance.now; keep the loop otherwise unchanged). In the refresh function call `fx.chantMarker(u, !!u.chant && u.alive)` for every unit.
-4) Add state var `skillMode` (string skillId or null). `hud.onAction`: for actions starting with 'skill:' set `skillMode = id`, and highlight `getSkillTargets(state, selected, id)` tiles as 'attack' (for kind 'heal' use 'move' highlights). If `selected` is null ignore.
-5) In the tile click handler: if `skillMode` and the clicked tile has a unit in `getSkillTargets`, call `useSkill(state, selected, skillMode, x, y)`; on success call `fx.floatText(x, y, amount ? '+'+amount : '영창!', amount ? '#7CFC7C' : '#c090ff')`, then `skillMode = null; selected = null; hi.clear()`. Clicking anything else while in skillMode cancels it (`skillMode = null`) and continues normal handling. Reset `skillMode = null` whenever `selected` changes.
-6) Phase start events: after every `endPhase` call (player->enemy and enemy->player), for each entry `ev` in `state.events` with targetId, call `fx.burst` and `fx.floatText` at the target unit position with text `'-' + ev.damage` color '#ff8080' (use `state.units.find(u => u.id === ev.targetId)`), then `fx.chantMarker` is refreshed by the refresh function.
-7) `attackUnit` results: after a successful attack call `fx.floatText(target.x, target.y, '-' + damage, '#ffffff')`.
-8) Enemy phase: before the normal `decideAction`, `const c = decideCast(state, u)`; if `c` then `useSkill(state, u, c.skillId, c.tx, c.ty)` and skip the move/attack for this unit (still call `waitUnit(u)`).
-Done when `npm run build` and `npm test` pass.
+3) After the scene/grid is created add `const fx = createEffects(scene, grid)`. In `frame()` compute dt with `performance.now()` and call `fx.update(dt)` before `scene.render()`.
+Done when `npm run build` and `npm test` pass. Stop after that; do not implement anything else.
