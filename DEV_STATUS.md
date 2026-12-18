@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M6
-- Loop state: verifying 073-balance-tune
-- Session ID: ses_d7576c99cffeqSAe0nvsSDQzCo
-- Done (last 3): 070-main-camera-wire,071-responsive-screen,072-balance-report
+- Loop state: verifying 074-balance-pressure
+- Session ID: ses_d757017c6ffekODF5iwCVzkQ28
+- Done (last 3): 071-responsive-screen,072-balance-report,073-balance-tune
 - Known Bugs: none
-- Next Task: tasks/073-balance-tune.md
+- Next Task: tasks/074-balance-pressure.md
