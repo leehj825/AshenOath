@@ -7,6 +7,12 @@ import { makeRng } from './core/rng.js';
 import { saveCampaign, loadCampaign, clearSave } from './core/save.js';
 import { STORY, getZoneIntro, getBossIntro } from './entities/story.js';
 import { PROLOGUE, OATH_CHOICE } from './story/prologue.js';
+import { ZONE1 } from './story/zone1.js';
+import { ZONE2 } from './story/zone2.js';
+import { ZONE3 } from './story/zone3.js';
+import { ZONE4 } from './story/zone4.js';
+import { ZONE5 } from './story/zone5.js';
+const ZONE_STORY = [ZONE1, ZONE2, ZONE3, ZONE4, ZONE5];
 import { createWorldMap } from './map/worldMap.js';
 import { createBattle } from './core/battleController.js';
 import { showDialogue, showChoice } from './ui/dialogue.js';
@@ -28,6 +34,7 @@ let campaign = null;
 let battle = null;
 let curState = null;
 let lastPhase = null;
+let curNode = null;
 
 function cameraTick() {
   const s = curState;
@@ -66,9 +73,12 @@ function startBattle() {
   let lines = [];
   if (!campaign.endless) {
     const node = getCurrentNode(campaign);
+    curNode = node;
+    const zs = ZONE_STORY[node.zoneIndex];
     lines = [
-      ...(node.nodeIndex === 0 ? getZoneIntro(node.zoneIndex) : []),
+      ...(node.nodeIndex === 0 ? (zs?.intro ?? getZoneIntro(node.zoneIndex)) : []),
       ...(node.nodeType === 'boss' ? getBossIntro(node.zoneIndex) : []),
+      ...(node.nodeType !== 'boss' && zs ? (zs.preBattle[node.nodeIndex] ?? []) : []),
     ];
   }
   // 대사 뒤에 빈 화면이 보이지 않도록 전장을 먼저 만든다 (대사 중 클릭은 컨트롤러가 무시)
@@ -114,11 +124,13 @@ function onEnd(winner) {
         buttons: [{ label: '월드맵', onClick: enterWorld }],
       }));
     } else {
-      showResult({
+      const post = curNode && curNode.nodeType !== 'boss' ? ZONE_STORY[curNode.zoneIndex]?.postBattle[curNode.nodeIndex] : undefined;
+      const proceed = () => showResult({
         title: '승리',
         lines: [r.zoneCleared ? '권역을 돌파했다.' : '다음 노드로 진군한다.'],
         buttons: [{ label: '월드맵', onClick: enterWorld }],
       });
+      if (post && post.length) showDialogue(post, proceed); else proceed();
     }
   } else {
     showDialogue(STORY.defeat, () => showResult({
