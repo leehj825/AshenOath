@@ -1,0 +1,65 @@
+// 배틀 씬 세업/리프레시 로직 (three 렌더)
+import { buildMap, disposeMap } from '../map/mapRenderer.js';
+import { createHighlighter } from '../map/highlights.js';
+import { createPicker } from '../map/picking.js';
+import { createUnitMesh, placeUnitMesh, setUnitMeshState } from '../entities/unitMesh.js';
+import { createFog } from '../map/fogRenderer.js';
+import { createEffects } from '../combat/effects.js';
+import { createHud } from '../ui/hud.js';
+
+export function createBattleView({ scene, state, hudRoot }) {
+  const grid = state.grid;
+  const mapGroup = buildMap(grid);
+  scene.scene.add(mapGroup);
+
+  const fx = createEffects(scene.scene, grid);
+  const hi = createHighlighter(scene.scene, grid);
+  const pick = createPicker(scene.camera, scene.renderer.domElement, mapGroup);
+
+  const meshes = new Map();
+  for (const u of state.units) {
+    const m = createUnitMesh(u);
+    scene.scene.add(m);
+    placeUnitMesh(m, grid, u);
+    setUnitMeshState(m, u);
+    meshes.set(u.id, m);
+  }
+
+  const fog = createFog(scene.scene, grid);
+  const hud = createHud(hudRoot);
+
+  function refresh(selected) {
+    for (const u of state.units) {
+      let m = meshes.get(u.id);
+      if (!m) {
+        m = createUnitMesh(u);
+        scene.scene.add(m);
+        meshes.set(u.id, m);
+      }
+      placeUnitMesh(m, grid, u);
+      setUnitMeshState(m, u);
+      fx.chantMarker(u, !!u.chant && u.alive);
+    }
+    fog.update(state, meshes);
+    hud.update(state, selected);
+  }
+
+  function update(dt) {
+    fx.update(dt);
+  }
+
+  function dispose() {
+    hi.clear();
+    for (const m of meshes.values()) scene.scene.remove(m);
+    meshes.clear();
+    scene.scene.remove(mapGroup);
+    fog.dispose();
+    fx.clear();
+    disposeMap(mapGroup);
+    hudRoot.innerHTML = '';
+  }
+
+  return { grid, meshes, hi, fx, fog, hud, pick, refresh, update, dispose };
+}
+
+export default createBattleView;
