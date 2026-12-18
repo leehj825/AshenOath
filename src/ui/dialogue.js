@@ -1,7 +1,25 @@
-// 스토리 대사창 & 야영/전직 선택 UI
+// 스토리 대사창 & 야영/전직 선택 UI (SRPG 비주얼노블 스타일)
+
+const SPEAKER_COLORS = {
+  '알드릭': '#4a7fb5', '보린': '#e08a3c', '리라': '#5fae5f',
+  '미라': '#a05fc0', '세렌': '#e0c04a', '카엘': '#3caea0',
+  '내레이션': '#9a9a9a', '카스파르': '#8a2a2a', '하이른': '#8a2a2a',
+};
+const PORTRAITS = {}; // speaker -> optional image url (비어 있음, 이후 이미지 추가)
+const TYPE_SPEED = 35; // chars/sec
 
 let overlay = null;
 let keydown = null;
+let typeTimer = null;
+let styleInjected = false;
+
+function ensureStyle() {
+  if (styleInjected) return;
+  styleInjected = true;
+  const s = document.createElement('style');
+  s.textContent = '@keyframes aoBlink{0%,49%{opacity:1}50%,100%{opacity:0}}';
+  document.head.appendChild(s);
+}
 
 function makeOverlay(vertical) {
   const el = document.createElement('div');
@@ -26,6 +44,10 @@ function makeOverlay(vertical) {
 }
 
 function finishSilently() {
+  if (typeTimer) {
+    clearInterval(typeTimer);
+    typeTimer = null;
+  }
   if (keydown) {
     window.removeEventListener('keydown', keydown);
     keydown = null;
@@ -36,49 +58,130 @@ function finishSilently() {
   }
 }
 
+function speakerColor(name) {
+  return SPEAKER_COLORS[name] || '#888';
+}
+
+function updatePortrait(portrait, name) {
+  portrait.style.backgroundColor = speakerColor(name);
+  const img = PORTRAITS[name];
+  if (img) {
+    portrait.style.backgroundImage = `url(${img})`;
+    portrait.textContent = '';
+  } else {
+    portrait.style.backgroundImage = 'none';
+    portrait.textContent = name ? name[0] : '?';
+  }
+}
+
 export function showDialogue(lines, onDone) {
   finishSilently();
   if (!lines || lines.length === 0) {
     if (onDone) onDone();
     return;
   }
+  ensureStyle();
   const el = makeOverlay(false);
-  const speaker = document.createElement('div');
-  speaker.style.fontWeight = 'bold';
-  speaker.style.color = '#ffd84a';
+  el.style.display = 'flex';
+  el.style.gap = '12px';
+
+  const portrait = document.createElement('div');
+  Object.assign(portrait.style, {
+    width: '88px', height: '88px', flex: '0 0 88px',
+    borderRadius: '6px', display: 'flex', alignItems: 'center',
+    justifyContent: 'center', fontSize: '48px', fontWeight: 'bold',
+    color: 'rgba(255,255,255,.92)', fontFamily: 'sans-serif',
+    backgroundSize: 'cover', backgroundPosition: 'center',
+    border: '1px solid rgba(255,255,255,.15)',
+  });
+
+  const col = document.createElement('div');
+  col.style.flex = '1';
+  col.style.display = 'flex';
+  col.style.flexDirection = 'column';
+
+  const plate = document.createElement('div');
+  Object.assign(plate.style, {
+    alignSelf: 'flex-start', padding: '2px 10px', fontSize: '13px',
+    fontWeight: 'bold', color: '#0a0a10', borderRadius: '4px',
+    marginBottom: '6px',
+  });
+
   const text = document.createElement('div');
-  const hint = document.createElement('div');
-  hint.textContent = '클릭하거나 Enter';
-  hint.style.fontSize = '12px';
-  hint.style.color = '#888';
-  el.appendChild(speaker);
-  el.appendChild(text);
-  el.appendChild(hint);
+  text.style.flex = '1';
+  text.style.fontSize = '16px';
+  text.style.lineHeight = '1.5';
+  text.style.minHeight = '48px';
+
+  const marker = document.createElement('div');
+  marker.textContent = '▼';
+  Object.assign(marker.style, {
+    fontSize: '12px', color: '#ffd84a', marginTop: '4px',
+    textAlign: 'right', opacity: '0',
+  });
+
+  col.appendChild(plate);
+  col.appendChild(text);
+  col.appendChild(marker);
+  el.appendChild(portrait);
+  el.appendChild(col);
   document.body.appendChild(el);
   overlay = el;
 
   let index = 0;
-  function render() {
-    speaker.textContent = lines[index].speaker;
-    text.textContent = lines[index].text;
+  let typing = false;
+
+  function setLine(i) {
+    const line = lines[i];
+    const name = line.speaker || '';
+    plate.style.background = speakerColor(name);
+    plate.textContent = name;
+    updatePortrait(portrait, name);
+    marker.style.animation = 'none';
+    marker.style.opacity = '0';
+    const full = line.text || '';
+    text.textContent = '';
+    typing = true;
+    let n = 0;
+    typeTimer = setInterval(() => {
+      n++;
+      text.textContent = full.slice(0, n);
+      if (n >= full.length) {
+        clearInterval(typeTimer);
+        typeTimer = null;
+        typing = false;
+        marker.style.animation = 'aoBlink .8s steps(1) infinite';
+      }
+    }, 1000 / TYPE_SPEED);
   }
-  render();
 
   function advance() {
+    if (typing) {
+      clearInterval(typeTimer);
+      typeTimer = null;
+      typing = false;
+      text.textContent = lines[index].text || '';
+      marker.style.animation = 'aoBlink .8s steps(1) infinite';
+      return;
+    }
     index++;
     if (index >= lines.length) {
       finishSilently();
       if (onDone) onDone();
     } else {
-      render();
+      setLine(index);
     }
   }
 
   el.addEventListener('click', advance);
-  keydown = function (e) {
-    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') advance();
+  keydown = (e) => {
+    if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
+      e.preventDefault();
+      advance();
+    }
   };
   window.addEventListener('keydown', keydown);
+  setLine(0);
 }
 
 export function showChoice(prompt, options, onPick) {

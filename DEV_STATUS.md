@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
-- Current Milestone: M6
-- Loop state: verifying 074-balance-pressure
-- Session ID: ses_d757017c6ffekODF5iwCVzkQ28
-- Done (last 3): 071-responsive-screen,072-balance-report,073-balance-tune
+- Current Milestone: M7
+- Loop state: verifying 077-dialogue-ui
+- Session ID: ses_d75392bccffey5ufD2XN3ELrKf
+- Done (last 3): 073-balance-tune,074-balance-pressure,076-HUMAN_GATE-m6-check
 - Known Bugs: none
-- Next Task: tasks/074-balance-pressure.md
+- Next Task: tasks/077-dialogue-ui.md
