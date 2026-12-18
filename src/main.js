@@ -7,6 +7,7 @@ import { createPicker } from './map/picking.js';
 import { tileToWorld } from './map/grid.js';
 import { createState, unitAt, aliveUnits, createUnit } from './core/state.js';
 import { getMoveTiles, moveUnit, getAttackTargets, attackUnit, waitUnit } from './combat/actions.js';
+import { useSkill, getSkillTargets } from './combat/skills.js';
 import { startPhase, endPhase, isPhaseOver, checkWinner } from './core/turnManager.js';
 import { decideAction } from './entities/enemyAI.js';
 import { createUnitMesh, placeUnitMesh, setUnitMeshState } from './entities/unitMesh.js';
@@ -17,7 +18,7 @@ const scene = createScene(canvas);
 const grid = createDemoMap();
 const mapGroup = buildMap(grid);
 scene.scene.add(mapGroup);
-const fx = createEffects(scene, grid);
+const fx = createEffects(scene.scene, grid);
 const hi = createHighlighter(scene.scene, grid);
 const pick = createPicker(scene.camera, canvas, mapGroup);
 const c = tileToWorld(grid.w / 2, grid.h / 2, 0);
@@ -34,6 +35,7 @@ const meshes = new Map();
 for (const u of units) { const m = createUnitMesh(u); scene.scene.add(m); placeUnitMesh(m, grid, u); setUnitMeshState(m, u); meshes.set(u.id, m); }
 const hud = createHud(document.getElementById('hud'));
 let selected = null;
+let skillMode = null;
 function refreshMeshes() {
   for (const u of state.units) { const m = meshes.get(u.id); if (m) { placeUnitMesh(m, grid, u); setUnitMeshState(m, u); } }
 }
@@ -43,6 +45,7 @@ function afterAction() {
 }
 function selectUnit(unit) {
   selected = unit;
+  skillMode = null;
   const moveTiles = getMoveTiles(state, unit), targets = getAttackTargets(state, unit);
   if (moveTiles.length) hi.show(moveTiles, 'move');
   else if (targets.length) hi.show(targets, 'attack');
@@ -53,6 +56,16 @@ canvas.addEventListener('pointerdown', (e) => {
   if (state.phase !== 'player' || state.winner) return;
   const t = pick(e.clientX, e.clientY);
   if (!t) return;
+  if (skillMode) {
+    const sk = getSkillTargets(state, selected, skillMode);
+    if (sk.some((s) => s.x === t.x && s.y === t.y)) {
+      const r = useSkill(state, selected, skillMode, t.x, t.y);
+      if (r) {
+        fx.floatText(t.x, t.y, r.amount ? '+' + r.amount : '영창!', r.amount ? '#7CFC7C' : '#c090ff');
+        skillMode = null; selected = null; hi.clear(); afterAction(); return;
+      }
+    } else { skillMode = null; }
+  }
   const clicked = unitAt(state, t.x, t.y);
   if (clicked && clicked.team === 'player' && !clicked.acted) { selectUnit(clicked); return; }
   if (!selected) return;
@@ -75,6 +88,10 @@ hud.onAction((action) => {
   } else if (action === 'end') {
     for (const u of aliveUnits(state, 'player')) u.acted = true;
     selected = null; hi.clear(); endPhase(state); runEnemyPhase();
+  } else if (action.startsWith('skill:')) {
+    if (!selected) return;
+    skillMode = action.slice(6);
+    hi.show(getSkillTargets(state, selected, skillMode), 'attack');
   }
 });
 function runEnemyPhase() {
