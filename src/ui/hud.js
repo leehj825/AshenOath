@@ -6,7 +6,7 @@ import { canCamp } from '../core/camp.js';
 
 export function createHud(root) {
   root.style.cssText =
-    'position:fixed;left:8px;top:8px;font-size:14px;color:#ddd;background:rgba(0,0,0,.55);padding:8px;border-radius:6px;pointer-events:auto;min-width:200px';
+    'position:fixed;left:8px;top:8px;font-size:14px;color:#ddd;background:rgba(0,0,0,.55);padding:8px;border-radius:6px;pointer-events:auto;max-width:calc(100vw - 16px)';
 
   const info = document.createElement('div');
   info.className = 'hud-info';
@@ -14,6 +14,7 @@ export function createHud(root) {
 
   const buttons = document.createElement('div');
   buttons.className = 'hud-buttons';
+  buttons.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-top:6px';
   const waitBtn = document.createElement('button');
   waitBtn.textContent = '대기';
   waitBtn.dataset.action = 'wait';
@@ -23,12 +24,16 @@ export function createHud(root) {
   const campBtn = document.createElement('button');
   campBtn.textContent = '야영';
   campBtn.dataset.action = 'camp';
+  for (const b of [waitBtn, endBtn, campBtn]) {
+    b.style.cssText = 'min-height:44px;padding:6px 10px;font-size:14px;cursor:pointer;border-radius:4px';
+  }
   buttons.appendChild(waitBtn);
   buttons.appendChild(endBtn);
   buttons.appendChild(campBtn);
 
   const skillBar = document.createElement('div');
   skillBar.className = 'hud-skills';
+  skillBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;width:100%';
   buttons.appendChild(skillBar);
   root.appendChild(buttons);
 
@@ -62,6 +67,7 @@ export function createHud(root) {
         btn.textContent = skill.name + ' (' + skill.mp + ')';
         btn.dataset.action = 'skill:' + id;
         btn.disabled = !canUseSkill(selected, id);
+        btn.style.cssText = 'min-height:44px;padding:6px 10px;font-size:14px;cursor:pointer;border-radius:4px';
         skillBar.appendChild(btn);
       }
     }

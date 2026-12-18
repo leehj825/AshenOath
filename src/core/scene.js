@@ -2,6 +2,13 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 
+// 순수 헬퍼: 화면 크기·비율·픽셀비율(2로 상한) 계산
+export function computeViewport(w, h, dpr) {
+  const width = Math.max(1, w | 0);
+  const height = Math.max(1, h | 0);
+  return { w: width, h: height, dpr: Math.min(2, dpr), aspect: width / height };
+}
+
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -45,8 +52,10 @@ export function createScene(canvas) {
   }
 
   function resize() {
-    renderer.setSize(window.innerWidth, window.innerHeight, false);
-    camera.aspect = window.innerWidth / window.innerHeight;
+    const v = computeViewport(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
+    renderer.setPixelRatio(v.dpr);
+    renderer.setSize(v.w, v.h, false);
+    camera.aspect = v.aspect;
     camera.updateProjectionMatrix();
   }
 
@@ -57,6 +66,10 @@ export function createScene(canvas) {
   setZone('ashfield');
   setTarget(0, 0, 0);
   resize();
+
+  canvas.style.touchAction = 'none';
+  window.addEventListener('resize', resize);
+  window.addEventListener('orientationchange', resize);
 
   return { renderer, scene, camera, light, render, resize, setZone, setTarget, setZoom, getZoom };
 }

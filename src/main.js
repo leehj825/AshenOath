@@ -142,7 +142,6 @@ showTitle({
   },
 });
 
-window.addEventListener('resize', scene.resize);
 let last = performance.now();
 function frame() {
   const now = performance.now();
