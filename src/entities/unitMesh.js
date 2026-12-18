@@ -1,1 +1,70 @@
-// 로우폴리 캐릭터/몬스터 메쉬 생성기
+// 로우폴리 유닛 메쉬 생성/배치/상태 (three 렌더)
+import * as THREE from 'three';
+import { tileToWorld } from '../map/grid.js';
+import { tileTopY } from '../map/mapRenderer.js';
+
+const CLASS_COLORS = {
+  warrior: 0xb04040,
+  dwarf: 0x8a6a3a,
+  archer: 0x3f9a5a,
+  mage: 0x6a4ac0,
+  cleric: 0xe8e0c0,
+  rogue: 0x404a58,
+  goblin: 0x6aa83a,
+  orc: 0x4a7a2a,
+  goblin_archer: 0x8ab84a,
+};
+
+const geoCache = {};
+function getGeo(key, factory) {
+  if (!geoCache[key]) geoCache[key] = factory();
+  return geoCache[key];
+}
+
+const matCache = new Map();
+function getMat(color) {
+  let mat = matCache.get(color);
+  if (!mat) {
+    mat = new THREE.MeshStandardMaterial({ color, flatShading: true });
+    matCache.set(color, mat);
+  }
+  return mat;
+}
+
+export function createUnitMesh(unit) {
+  const group = new THREE.Group();
+  const color = CLASS_COLORS[unit.classId] ?? 0xcccccc;
+
+  const bodyGeo = getGeo('body', () => new THREE.CylinderGeometry(0.28, 0.32, 0.7, 6));
+  const headGeo = getGeo('head', () => new THREE.IcosahedronGeometry(0.2, 0));
+  const ringGeo = getGeo('ring', () => new THREE.TorusGeometry(0.38, 0.04, 6, 16));
+
+  const body = new THREE.Mesh(bodyGeo, getMat(color));
+  body.position.y = 0.35;
+  group.add(body);
+
+  const head = new THREE.Mesh(headGeo, getMat(color));
+  head.position.y = 0.85;
+  group.add(head);
+
+  const ringColor = unit.team === 'player' ? 0xffd84a : 0xff4a4a;
+  const ring = new THREE.Mesh(ringGeo, getMat(ringColor));
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.03;
+  group.add(ring);
+
+  group.userData.unitId = unit.id;
+  return group;
+}
+
+export function placeUnitMesh(mesh, grid, unit) {
+  const w = tileToWorld(unit.x, unit.y);
+  const tile = grid.tiles[unit.y * grid.w + unit.x];
+  mesh.position.set(w.x, tileTopY(tile), w.z);
+}
+
+export function setUnitMeshState(mesh, unit) {
+  mesh.visible = unit.alive;
+  const s = unit.acted ? 0.85 : 1;
+  mesh.scale.set(s, s, s);
+}
