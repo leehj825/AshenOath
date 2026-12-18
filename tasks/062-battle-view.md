@@ -1,8 +1,0 @@
-milestone: M5
-Create `src/core/battleView.js` (render file). This moves the battle SET-UP and REFRESH code out of `src/main.js`. First use Grep on `src/main.js` for: 'createMapRenderer|buildMap', 'createHighlighter', 'createUnitMesh', 'createFog', 'createEffects', 'createHud', 'function refresh', 'createPicker'; then read only the relevant line ranges with offset/limit (do not read the whole file). Do not edit `src/main.js` in this task.
-Export `createBattleView({ scene, state, hudRoot })` -> `{ grid, meshes, hi, fx, fog, hud, picker?, refresh(selected), update(dt), dispose() }` where:
-- It builds the map meshes, highlighter, unit meshes (Map id -> mesh), fog, effects and HUD exactly as main.js does today (same module functions, same arguments, using `state.grid`). Anything main.js creates for picking is created here too and exposed as `pick` (same signature main.js uses today).
-- `refresh(selected)`: the same logic as main.js's refresh function: create missing meshes (reinforcements), `placeUnitMesh` + `setUnitMeshState` for every unit, `fx.chantMarker`, `fog.update(state, meshes)` AFTER the mesh state calls, and `hud.update(state, selected)`.
-- `update(dt)`: calls `fx.update(dt)`.
-- `dispose()`: removes everything it added to the scene (map group, unit meshes, highlight meshes), calls `fog.dispose()`, `fx.clear()`, disposes geometries/materials it created (call the existing dispose functions of the modules if they exist), and empties the `hudRoot` (`hudRoot.innerHTML = ''`).
-Done when `npm run build` passes (no tests). It is fine that the file is unused until a later task; the build must still pass.
