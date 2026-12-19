@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M9
-- Loop state: verifying 109g-tile-decor
-- Session ID: ses_d6febf880ffeyE7MMBzhteKqw8
-- Done (last 3): 109e1-promo-a,109e2-promo-b,109f-terrain-textures
+- Loop state: verifying 110a-atmosphere
+- Session ID: ses_d6fd0799dffebMn1Yihf3bPPXd
+- Done (last 3): 109e2-promo-b,109f-terrain-textures,109g-tile-decor
 - Known Bugs: none
-- Next Task: tasks/109g-tile-decor.md
+- Next Task: tasks/110a-atmosphere.md
