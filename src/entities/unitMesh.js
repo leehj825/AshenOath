@@ -137,6 +137,7 @@ const BUILDS = {
 };
 
 Object.assign(BUILDS, PARTY_BUILDS);
+Object.assign(BUILDS, ENEMY_BUILDS);
 Object.assign(BUILDS, BOSS_BUILDS);
 
 function defaultBuilder(g, c) {
