@@ -35,7 +35,7 @@ export function doCamp(state) {
   state.turn += 1;
   drainTorch(state);
   const reinforcement = rollReinforcement(state, state.rng, CONFIG.camp.riskBonus);
-  state.log.push('The party rests at camp');
+  state.log.push('파티가 야영');
   return { ok: true, reinforcement };
 }
 

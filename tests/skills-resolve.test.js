@@ -95,7 +95,7 @@ describe('resolveChants', () => {
     const state = createState(grid, [m, g]);
     resolveChants(state, 'player');
     expect(g.chant).toBeNull();
-    expect(state.log).toContain('고블린 주술사 chant interrupted');
+    expect(state.log).toContain('고블린 주술사 영창 인터럽트');
   });
 
   it('clears a dead unit leftover chant and skips it', () => {

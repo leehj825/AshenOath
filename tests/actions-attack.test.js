@@ -80,7 +80,7 @@ describe('attackUnit', () => {
     expect(g.alive).toBe(false);
     expect(g.hp).toBe(0);
     expect(w.acted).toBe(true);
-    expect(state.log.some((s) => /for 8/.test(s))).toBe(true);
+    expect(state.log.some((s) => /8 피해/.test(s))).toBe(true);
   });
 
   it('second attack by same unit returns "already acted"', () => {

@@ -67,7 +67,7 @@ describe('doCamp', () => {
     expect(s.torch).toBe(7);
     expect(s.turn).toBe(6);
     expect(s.campsLeft).toBe(1);
-    expect(s.log[s.log.length - 1]).toBe('The party rests at camp');
+    expect(s.log[s.log.length - 1]).toBe('파티가 야영');
   });
 
   it('hp never exceeds maxHp', () => {

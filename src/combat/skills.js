@@ -70,7 +70,7 @@ export function useSkill(state, unit, skillId, tx, ty) {
   unit.cooldowns[skillId] = skill.cd;
   if (skill.chant) {
     unit.chant = { skillId, tx, ty };
-    state.log.push(unit.name + ' begins chanting ' + skill.name);
+    state.log.push(unit.name + '가 ' + skill.name + ' 영창 시작');
     return { ok: true, chanting: true };
   }
   if (skill.kind === 'damage') {
@@ -82,7 +82,7 @@ export function useSkill(state, unit, skillId, tx, ty) {
       if (bonus) target.hp = Math.max(0, target.hp - bonus);
     }
     const killed = !target.alive;
-    state.log.push(unit.name + ' casts ' + skill.name + ' on ' + target.name + ' for ' + damage);
+    state.log.push(unit.name + '가 ' + target.name + '에게 ' + skill.name + ' 사용, ' + damage + ' 피해');
     if (unit.team === 'player') {
       const gained = grantExp(unit, CONFIG.growth.perTurn + (killed ? CONFIG.growth.perKill : 0));
       if (gained > 0) state.log.push(unit.name + ' 레벨 업');
@@ -91,7 +91,7 @@ export function useSkill(state, unit, skillId, tx, ty) {
   }
   const amount = Math.min(target.maxHp - target.hp, unit.mag + skill.power);
   target.hp += amount;
-  state.log.push(unit.name + ' heals ' + target.name + ' for ' + amount);
+  state.log.push(unit.name + '가 ' + target.name + '에게 ' + amount + ' 회복');
   if (unit.team === 'player') {
     const gained = grantExp(unit, CONFIG.growth.perTurn);
     if (gained > 0) state.log.push(unit.name + ' 레벨 업');
@@ -114,7 +114,7 @@ export function resolveChants(state, team) {
     );
     if (victims.length === 0) {
       events.push({ casterId: unit.id, targetId: null, skillId: unit.chant.skillId, damage: null, killed: false });
-      state.log.push(unit.name + "'s " + skill.name + ' fizzles');
+      state.log.push(unit.name + '의 ' + skill.name + ' 실패');
     } else {
       for (const target of victims) {
         const event = { casterId: unit.id, targetId: target.id, skillId: unit.chant.skillId, damage: null, killed: false };
@@ -127,9 +127,9 @@ export function resolveChants(state, team) {
           event.killed = true;
         } else if (target.chant !== null) {
           target.chant = null;
-          state.log.push(target.name + ' chant interrupted');
+          state.log.push(target.name + ' 영창 인터럽트');
         }
-        state.log.push(unit.name + ' casts ' + skill.name + ' on ' + target.name + ' for ' + damage);
+        state.log.push(unit.name + '가 ' + target.name + '에게 ' + skill.name + ' 사용, ' + damage + ' 피해');
         events.push(event);
         if (unit.team === 'player') {
           const gained = grantExp(unit, CONFIG.growth.perTurn + (event.killed ? CONFIG.growth.perKill : 0));
@@ -146,7 +146,7 @@ export function resolveChants(state, team) {
 export function cancelChant(state, unit) {
   if (unit.chant === null) return false;
   unit.chant = null;
-  state.log.push(unit.name + ' chant interrupted');
+  state.log.push(unit.name + ' 영창 인터럽트');
   return true;
 }
 

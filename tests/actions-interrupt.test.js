@@ -14,7 +14,7 @@ describe('attackUnit chant interrupt', () => {
     const r = attackUnit(state, g, m);
     expect(r.ok).toBe(true);
     expect(m.chant).toBeNull();
-    expect(state.log.some((s) => /interrupted/.test(s))).toBe(true);
+    expect(state.log.some((s) => /인터럽트/.test(s))).toBe(true);
   });
 
   it('attack on a mage without chant works as before', () => {

@@ -143,7 +143,7 @@ export function attackUnit(state, attacker, target) {
     }
   }
   attacker.acted = true;
-  state.log.push(`${attacker.name} hits ${target.name} for ${damage}`);
+  state.log.push(`${attacker.name}가 ${target.name}에게 ${damage} 피해`);
   if (attacker.team === 'player') {
     const gained = grantExp(attacker, CONFIG.growth.perTurn + (killed ? CONFIG.growth.perKill : 0));
     if (gained > 0) state.log.push(`${attacker.name} 레벨 업`);

@@ -23,6 +23,6 @@ export function rollReinforcement(state, rng, extra = 0) {
   const unit = createUnit('r' + state.reinforced, r.classId, s.x, s.y);
   state.units.push(unit);
   state.reinforced += 1;
-  state.log.push('Reinforcement: ' + unit.name + ' appears');
+  state.log.push('증원: ' + unit.name + ' 등장');
   return unit;
 }
