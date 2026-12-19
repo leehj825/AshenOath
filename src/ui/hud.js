@@ -3,6 +3,7 @@ import { getSkill, getUnlockedSkills } from '../entities/skills.js';
 import { canUseSkill } from '../combat/skills.js';
 import { sightRadius } from '../core/torch.js';
 import { canCamp } from '../core/camp.js';
+import { describeObjective } from '../core/objectives.js';
 
 export function createHud(root) {
   root.style.cssText =
@@ -42,6 +43,31 @@ export function createHud(root) {
   hint.style.cssText = 'margin-top:4px;font-size:12px;color:#aaa';
   root.appendChild(hint);
 
+  const banner = document.createElement('div');
+  banner.className = 'hud-objective';
+  banner.style.cssText =
+    'position:fixed;top:8px;left:50%;transform:translateX(-50%);font-size:15px;color:#ffd97a;background:rgba(0,0,0,.65);padding:6px 14px;border-radius:6px;pointer-events:none;text-align:center;z-index:5';
+  banner.hidden = true;
+  root.appendChild(banner);
+
+  const enemyCount = document.createElement('div');
+  enemyCount.className = 'hud-enemies';
+  enemyCount.style.cssText =
+    'position:fixed;top:8px;right:8px;font-size:14px;color:#ff8f8f;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:6px;pointer-events:none;z-index:5';
+  root.appendChild(enemyCount);
+
+  let captionShown = false;
+
+  function showCaption(objective) {
+    const cap = document.createElement('div');
+    cap.style.cssText =
+      'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff;text-shadow:0 2px 8px #000;background:rgba(0,0,0,.55);z-index:20;transition:opacity .5s;pointer-events:none';
+    cap.textContent = '목표 — ' + describeObjective(objective);
+    root.appendChild(cap);
+    requestAnimationFrame(() => { cap.style.opacity = '0'; });
+    setTimeout(() => cap.remove(), 2000);
+  }
+
   function update(state, selected) {
     const lines = ['Turn ' + state.turn + ' — ' + state.phase + ' phase'];
     lines.push('Torch ' + state.torch + '/10  Sight ' + sightRadius(state));
@@ -58,6 +84,23 @@ export function createHud(root) {
       for (const entry of state.log.slice(-3)) lines.push(String(entry));
     }
     info.innerText = lines.join('\n');
+
+    const enemies = state.units.filter((u) => u.team === 'enemy' && u.alive);
+    enemyCount.textContent = '적 ' + enemies.length;
+
+    const obj = state.objective;
+    if (obj) {
+      let text = describeObjective(obj);
+      if (obj.type === 'survive') text += ' (' + state.turn + '/' + obj.turns + ')';
+      banner.textContent = '목표: ' + text;
+      banner.hidden = false;
+      if (!captionShown) {
+        captionShown = true;
+        showCaption(obj);
+      }
+    } else {
+      banner.hidden = true;
+    }
 
     const camp = canCamp(state);
     campBtn.disabled = !camp.ok;
