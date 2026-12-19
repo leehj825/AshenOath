@@ -1,10 +1,75 @@
-// 로우폴리 타일 메쉬 빌더/디스포저 (three 렌더)
+// 로우폴리 타일 메쉬 빌더/디스포저 (three 렌더, 타일 텍스처 적용)
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { tileToWorld } from './grid.js';
+import grassUrl from '../assets/textures/grass.png';
+import floorUrl from '../assets/textures/floor.png';
+import stoneUrl from '../assets/textures/stone.png';
+import waterUrl from '../assets/textures/water.png';
+import wallUrl from '../assets/textures/wall.png';
 
 export function tileTopY(tile) {
   return tile.h * CONFIG.HEIGHT_STEP + CONFIG.HEIGHT_STEP;
+}
+
+// canonical texture URL per tile type
+const TEX_URL = { grass: grassUrl, floor: floorUrl, stone: stoneUrl, water: waterUrl, wall: wallUrl };
+
+// brightness/rotation variants so repetition is less visible (deterministic pick)
+const VARIANTS = [
+  { bright: 1.18, rot: 0 },
+  { bright: 1.34, rot: Math.PI / 2 },
+  { bright: 1.06, rot: Math.PI },
+];
+
+let baseTex = null; // module-level cached base textures (loaded once, guarded for node)
+
+function loadBaseTextures() {
+  if (baseTex) return baseTex;
+  baseTex = {};
+  if (typeof document === 'undefined' || typeof Image === 'undefined') return baseTex; // node
+  const loader = new THREE.TextureLoader();
+  for (const key of Object.keys(TEX_URL)) {
+    const t = loader.load(TEX_URL[key]);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.NearestFilter;
+    baseTex[key] = t;
+  }
+  baseTex.forest = baseTex.grass; // forest->grass, ruin->stone
+  baseTex.ruin = baseTex.stone;
+  return baseTex;
+}
+
+function rotTex(base, rot, disposables) {
+  if (!base) return null;
+  const t = base.clone();
+  t.rotation = rot;
+  t.center.set(0.5, 0.5);
+  t.needsUpdate = true;
+  disposables.push(t);
+  return t;
+}
+
+// builds the 6-material array for a BoxGeometry (top=type tex, sides/bottom=wall)
+function buildMatArray(type, variant, tex, disposables) {
+  const spec = VARIANTS[variant % VARIANTS.length];
+  const topTex = rotTex(tex?.[type], spec.rot, disposables);
+  const sideTex = rotTex(tex?.wall, spec.rot, disposables);
+  const top = new THREE.MeshStandardMaterial({
+    map: topTex,
+    color: new THREE.Color(spec.bright, spec.bright, spec.bright),
+    flatShading: true,
+    transparent: type === 'water',
+    opacity: type === 'water' ? CONFIG.shallowWaterOpacity : 1,
+  });
+  const side = new THREE.MeshStandardMaterial({
+    map: sideTex,
+    color: new THREE.Color(spec.bright * 0.88, spec.bright * 0.88, spec.bright * 0.88),
+    flatShading: true,
+  });
+  disposables.push(top, side);
+  return [side, side, top, side, side, side];
 }
 
 export function buildMap(grid) {
@@ -12,7 +77,8 @@ export function buildMap(grid) {
   const geoCache = new Map();
   const matCache = new Map();
   const geometries = [];
-  const materials = [];
+  const disposables = [];
+  const tex = loadBaseTextures();
 
   for (let y = 0; y < grid.h; y++) {
     for (let x = 0; x < grid.w; x++) {
@@ -26,18 +92,12 @@ export function buildMap(grid) {
         geometries.push(geo);
       }
 
-      const shallow = tile.type === 'water' && !tile.blocked;
-      const matKey = shallow ? 'shallow' : tile.type;
+      const variant = (x * 3 + y * 5) % VARIANTS.length;
+      const matKey = tile.type + '#' + variant;
       let mat = matCache.get(matKey);
       if (!mat) {
-        mat = new THREE.MeshStandardMaterial({
-          color: CONFIG.tileColors[tile.type] ?? 0x888888,
-          flatShading: true,
-          transparent: shallow,
-          opacity: shallow ? CONFIG.shallowWaterOpacity : 1,
-        });
+        mat = buildMatArray(tile.type, variant, tex, disposables);
         matCache.set(matKey, mat);
-        materials.push(mat);
       }
 
       const mesh = new THREE.Mesh(geo, mat);
@@ -49,7 +109,7 @@ export function buildMap(grid) {
     }
   }
 
-  group.userData.disposables = [...geometries, ...materials];
+  group.userData.disposables = [...geometries, ...disposables];
   return group;
 }
 
