@@ -1,5 +1,5 @@
 // 6인 파티 영웅 전용 로우폴리 모델 (전사/드워프/궁수, 큰 무기·머리장식으로 실루엣 구분)
-import { add, cone, cylinder, box, torus, shade } from './unitParts.js';
+import { add, cone, cylinder, box, sphere, torus, shade } from './unitParts.js';
 
 // 공통 몸통 + 머리
 function core(g, c) {
