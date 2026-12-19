@@ -32,6 +32,29 @@ export function getRelic(id) {
   return RELICS.find((r) => r.id === id);
 }
 
+const STAT_KEYS = ['atk', 'def', 'mag', 'res', 'mov'];
+
+// 파티 유닛에게 스탯 보정 적용, 나머지 효과는 state.modifiers 플래그로 설정.
+export function applyRelics(state, relicIds = []) {
+  if (!state.modifiers) state.modifiers = {};
+  const players = state.units.filter((u) => u.team === 'player');
+  for (const id of relicIds) {
+    const relic = getRelic(id);
+    if (!relic) continue;
+    const eff = relic.effect || {};
+    for (const key of STAT_KEYS) {
+      if (eff[key]) for (const u of players) u[key] = (u[key] || 0) + eff[key];
+    }
+    for (const key of Object.keys(eff)) {
+      if (!STAT_KEYS.includes(key)) {
+        const v = eff[key];
+        state.modifiers[key] = v === true ? 1 : (state.modifiers[key] || 0) + v;
+      }
+    }
+  }
+  return state;
+}
+
 // owned(소유 id 배열)를 제외한 유물 id를 무작위로 n개(기본 3) 반환.
 export function rollRelicChoices(rng, owned = [], n = 3) {
   const ownedSet = new Set(owned);
