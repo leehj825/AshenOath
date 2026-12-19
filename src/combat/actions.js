@@ -95,6 +95,19 @@ export function calcDamage(state, attacker, target) {
   return Math.max(1, Math.round((atk - def) * mult * facingMultiplier(attacker, target)));
 }
 
+export function previewAttack(state, attacker, target) {
+  const damage = calcDamage(state, attacker, target);
+  const killed = target.hp - damage <= 0;
+  let counterDamage = 0;
+  if (!killed && target.chant === null) {
+    const dist = manhattan(attacker.x, attacker.y, target.x, target.y);
+    if (dist <= CONFIG.counter.range && dist >= target.rangeMin && dist <= target.rangeMax) {
+      counterDamage = Math.max(1, Math.round(calcDamage(state, target, attacker) * CONFIG.counter.damageMult));
+    }
+  }
+  return { damage, counterDamage, killed };
+}
+
 export function getAttackTargets(state, unit) {
   if (unit.acted || !unit.alive) return [];
   return state.units.filter(
