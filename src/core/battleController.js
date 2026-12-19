@@ -2,8 +2,9 @@
 import { createBattleView } from './battleView.js';
 import { runEnemyPhase } from './enemyRunner.js';
 import { getMoveTiles, getAttackTargets, moveUnit, attackUnit, waitUnit } from '../combat/actions.js';
-import { getSkill } from '../entities/skills.js';
-import { getSkillTargets, useSkill } from '../combat/skills.js';
+import { getSkill, getUnlockedSkills } from '../entities/skills.js';
+import { showActionMenu, isActionMenuOpen } from '../ui/actionMenu.js';
+import { getSkillTargets, useSkill, canUseSkill } from '../combat/skills.js';
 import { endPhase, isPhaseOver, checkWinner } from './turnManager.js';
 import { checkObjective } from './objectives.js';
 import { doCamp } from './camp.js';
@@ -96,7 +97,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   function onClick(e) {
-    if (isDialogueOpen()) return;
+    if (isDialogueOpen() || isActionMenuOpen()) return;
     if (state.phase !== 'player' || state.winner) return;
     const t = view.pick(e.clientX, e.clientY);
     if (!t) return;
@@ -122,10 +123,37 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     if (!selected) return;
     if (getMoveTiles(state, selected).some((m) => m.x === t.x && m.y === t.y)) {
       moveUnit(state, selected, t.x, t.y);
-      const targets = getAttackTargets(state, selected);
-      targets.length ? view.hi.show(targets, 'attack') : view.hi.clear();
+      view.refresh(null);
       afterAction();
+      showMoveMenu(e, selected);
       return;
+    }
+
+    function showMoveMenu(e, unit) {
+      const skills = getUnlockedSkills(unit);
+      const items = [
+        { id: 'attack', label: '공격', enabled: getAttackTargets(state, unit).length > 0 },
+        { id: 'skill', label: '스킬', enabled: skills.length > 0 },
+        { id: 'wait', label: '대기' },
+      ];
+      showActionMenu({
+        x: e.clientX, y: e.clientY,
+        onPick(id) {
+          if (id === 'wait') { waitUnit(unit); selected = null; view.hi.clear(); afterAction(); return; }
+          if (id === 'attack') {
+            const targets = getAttackTargets(state, unit);
+            targets.length ? view.hi.show(targets, 'attack') : view.hi.clear();
+            return;
+          }
+          showActionMenu({
+            x: e.clientX, y: e.clientY,
+            items: skills.map((sid) => ({ id: sid, label: getSkill(sid).name, enabled: canUseSkill(unit, sid) })),
+            onPick(sid) { skillMode = sid; view.hi.show(getSkillTargets(state, unit, sid), 'attack'); },
+            onCancel() { view.hi.clear(); },
+          });
+        },
+        onCancel() { view.hi.clear(); },
+      });
     }
     if (clicked && clicked.team === 'enemy' && getAttackTargets(state, selected).includes(clicked)) {
       const r = attackUnit(state, selected, clicked);
