@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M8
-- Loop state: verifying 096c-dialogue-skip
-- Session ID: ses_d736c5140ffevaArvfcGZc9alX
-- Done (last 3): 095-terrain,096a-counter,096b-backstab
+- Loop state: verifying 096d-story-trim-a
+- Session ID: ses_d736a0de5ffeY889xgGUNEW4Ud
+- Done (last 3): 096a-counter,096b-backstab,096c-dialogue-skip
 - Known Bugs: none
-- Next Task: tasks/096c-dialogue-skip.md
+- Next Task: tasks/096d-story-trim-a.md
