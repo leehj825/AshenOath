@@ -37,7 +37,25 @@ export function createEffects(scene, grid) {
     }
   }
 
-  function floatText(x, y, text, color) {
+  const KIND = {
+    crit: { color: '#ffd24a', scale: 1.5 },
+    back: { color: '#ffd24a', scale: 1.5 },
+    heal: { color: '#7CFC7C', scale: 1.0 },
+    mp: { color: '#5aa0ff', scale: 1.0 },
+    miss: { color: '#b0b0b0', scale: 0.9 },
+  };
+
+  function styleFor(opts) {
+    if (opts && typeof opts === 'object') {
+      const k = KIND[opts.kind];
+      if (k) return k;
+      return { color: opts.color || '#ffffff', scale: 1.0 };
+    }
+    return { color: opts || '#ffffff', scale: 1.0 };
+  }
+
+  function floatText(x, y, text, opts) {
+    const style = styleFor(opts);
     const canvas = document.createElement('canvas');
     canvas.width = 64; canvas.height = 32;
     const ctx = canvas.getContext('2d');
@@ -45,17 +63,23 @@ export function createEffects(scene, grid) {
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 4; ctx.strokeStyle = 'black';
     ctx.strokeText(text, 32, 16);
-    ctx.fillStyle = color;
+    ctx.fillStyle = style.color;
     ctx.fillText(text, 32, 16);
     const tex = new THREE.CanvasTexture(canvas);
     const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
     const sprite = new THREE.Sprite(mat);
-    sprite.scale.set(1.2, 0.6, 1);
+    sprite.scale.set(1.2 * style.scale, 0.6 * style.scale, 1);
     const w = tileToWorld(x, y);
     sprite.position.set(w.x, tileTopY(tileOf(x, y)) + 1.2, w.z);
     scene.add(sprite);
     floaters.push({ obj: sprite, t: 0 });
   }
+
+  const critText = (x, y, text) => floatText(x, y, text, { kind: 'crit' });
+  const backText = (x, y, text) => floatText(x, y, text, { kind: 'back' });
+  const healText = (x, y, text) => floatText(x, y, text, { kind: 'heal' });
+  const mpText = (x, y, text) => floatText(x, y, text, { kind: 'mp' });
+  const missText = (x, y) => floatText(x, y, 'MISS', { kind: 'miss' });
 
   function burst(x, y, color) {
     const geo = new THREE.IcosahedronGeometry(0.3, 0);
@@ -73,6 +97,7 @@ export function createEffects(scene, grid) {
       const f = floaters[i];
       f.t += dt;
       f.obj.position.y += dt / 0.9;
+      f.obj.material.opacity = Math.max(0, 1 - f.t / 0.9);
       if (f.t >= 0.9) { dispose(f.obj); floaters.splice(i, 1); }
     }
     for (let i = bursts.length - 1; i >= 0; i--) {
@@ -95,5 +120,5 @@ export function createEffects(scene, grid) {
     bursts.length = 0;
   }
 
-  return { update, chantMarker, floatText, burst, clear };
+  return { update, chantMarker, floatText, burst, clear, critText, backText, healText, mpText, missText };
 }
