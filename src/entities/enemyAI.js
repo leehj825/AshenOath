@@ -42,6 +42,20 @@ function selectTarget(state, unit, list) {
   return pickTarget(list);
 }
 
+const HEAL_THRESHOLD = 0.7;
+
+function findHealTarget(state, unit) {
+  let best = null;
+  for (const u of state.units) {
+    if (!u.alive || u.team !== unit.team || u === unit) continue;
+    if (u.hp >= u.maxHp * HEAL_THRESHOLD) continue;
+    const d = manhattan(unit.x, unit.y, u.x, u.y);
+    if (d < unit.rangeMin || d > unit.rangeMax) continue;
+    if (best === null || u.hp < best.hp) best = u;
+  }
+  return best;
+}
+
 function guardAction(state, unit) {
   const foes = state.units.filter((u) => u.alive && u.team !== unit.team);
   if (foes.length === 0) return { moveTo: null, attack: null };

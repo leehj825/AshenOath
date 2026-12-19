@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M8
-- Loop state: verifying 099o-bond-bonus
-- Session ID: ses_d721d409effeT5THMITXxpcXDI
-- Done (last 3): 099m-roster-save,099n-party-button,100a-ai-wolf-guard
+- Loop state: verifying 100b-ai-priest
+- Session ID: ses_d721ac179ffeJdQ17je4E0EUyx
+- Done (last 3): 099n-party-button,099o-bond-bonus,100a-ai-wolf-guard
 - Known Bugs: none
-- Next Task: tasks/099o-bond-bonus.md
+- Next Task: tasks/100b-ai-priest.md
