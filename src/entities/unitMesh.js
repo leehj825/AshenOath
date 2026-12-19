@@ -4,6 +4,7 @@ import { tileToWorld } from '../map/grid.js';
 import { tileTopY } from '../map/mapRenderer.js';
 import { CONFIG } from '../config.js';
 import { add, addTeamRing, cone, cylinder, box, sphere, torus, shade } from './unitParts.js';
+import { PARTY_BUILDS } from './modelsParty.js';
 
 const CLASS_COLORS = {
   warrior: 0xb04040,
@@ -173,6 +174,8 @@ const BUILDS = {
     add(g, torus(0.1, 0.025, 6, 12), p.l, 0.3, 0.9, 0.05, 0, 0, 0.4);
   },
 };
+
+Object.assign(BUILDS, PARTY_BUILDS);
 
 function defaultBuilder(g, c) {
   core(g, c);
