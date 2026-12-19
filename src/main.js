@@ -6,6 +6,7 @@ import { collectRoster, applyRoster } from './core/roster.js';
 import { createUnit } from './core/state.js';
 import { showPartyScreen } from './ui/partyScreen.js';
 import { ITEMS } from './entities/items.js';
+import { rollRelicChoices, getRelic } from './entities/relics.js';
 import { setupBattle } from './core/battleSetup.js';
 import { makeRng } from './core/rng.js';
 import { saveCampaign, loadCampaign, clearSave } from './core/save.js';
@@ -22,6 +23,7 @@ import { createWorldMap } from './map/worldMap.js';
 import { createBattle } from './core/battleController.js';
 import { showDialogue, showChoice } from './ui/dialogue.js';
 import { showTitle, showResult } from './ui/screens.js';
+import { showRelicChoice } from './ui/relicScreen.js';
 import { createCameraControls } from './core/cameraControls.js';
 import { CONFIG } from './config.js';
 
@@ -142,12 +144,13 @@ function onEnd(winner) {
       campaign.inventory.push(lootId);
       campaign.roster = collectRoster(curState.units);
       completeEndless(campaign);
+      campaign.relics = campaign.relics || [];
       saveCampaign(localStorage, campaign);
-      showResult({
-        title: '회랑 ' + campaign.depth + '층 돌파',
-        lines: ['더 깊이 내려간다.'],
-        loot: [lootId],
-        buttons: [{ label: '다음 층', onClick: startBattle }, { label: '월드맵', onClick: enterWorld }],
+      const choices = rollRelicChoices(curState.rng, campaign.relics).map(getRelic);
+      showRelicChoice(choices, (relic) => {
+        campaign.relics.push(relic.id);
+        saveCampaign(localStorage, campaign);
+        startBattle();
       });
     } else {
       showResult({
