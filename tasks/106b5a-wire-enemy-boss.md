@@ -1,0 +1,4 @@
+milestone: M9
+check: grep -q 'Object.assign(BUILDS, ENEMY_BUILDS)' src/entities/unitMesh.js && grep -q 'Object.assign(BUILDS, BOSS_BUILDS)' src/entities/unitMesh.js && node tools/check_units.mjs goblin goblin_archer goblin_shaman orc ogre ash_knight ash_lord
+Wiring only. Do NOT write new tests and do NOT rewrite any model. Do not read whole model files.
+In src/entities/unitMesh.js, ENEMY_BUILDS is imported but never used, so enemies still show the old models. Grep for `PARTY_BUILDS`, then right after `Object.assign(BUILDS, PARTY_BUILDS);` make sure both lines exist: `Object.assign(BUILDS, ENEMY_BUILDS);` and `Object.assign(BUILDS, BOSS_BUILDS);` (BOSS_BUILDS is imported from './modelsBoss.js'; check its export name with Grep and use the same name BOSS_BUILDS, renaming the export if needed).

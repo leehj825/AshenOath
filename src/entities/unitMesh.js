@@ -6,6 +6,7 @@ import { CONFIG } from '../config.js';
 import { add, addTeamRing, cone, cylinder, box, sphere, torus, shade } from './unitParts.js';
 import { PARTY_BUILDS } from './modelsParty.js';
 import { ENEMY_BUILDS } from './modelsEnemy.js';
+import { BOSS_BUILDS } from './modelsBoss.js';
 
 const CLASS_COLORS = {
   warrior: 0xb04040,
@@ -136,6 +137,7 @@ const BUILDS = {
 };
 
 Object.assign(BUILDS, PARTY_BUILDS);
+Object.assign(BUILDS, BOSS_BUILDS);
 
 function defaultBuilder(g, c) {
   core(g, c);
