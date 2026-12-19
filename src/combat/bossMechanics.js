@@ -1,5 +1,7 @@
-// 보스 전용 적 턴 개시 메커닉: 오거 분노 / 잿빛 기사 방호 / 잿빛 군주 회복 (순수)
+// 보스 전용 적 턴 개시 메커닉: 오거 분노 / 잿빛 기사 방호 / 잿빛 군주 회복·가드 소환 (순수)
 import CONFIG from '../config.js';
+import { createUnit, unitAt } from '../core/state.js';
+import { getTile } from '../map/grid.js';
 
 function event(message) {
   return { kind: 'boss', message };
@@ -34,6 +36,26 @@ function runAshKnight(state, u, out) {
   }
 }
 
+function freeSpawn(state, rng) {
+  const free = state.spawns.filter((s) => {
+    const t = getTile(state.grid, s.x, s.y);
+    return !!t && !t.blocked && !unitAt(state, s.x, s.y);
+  });
+  if (free.length === 0) return null;
+  return free[Math.floor(rng() * free.length)];
+}
+
+function summonGuard(state, u, out, c) {
+  const rng = state.rng ?? Math.random;
+  const spot = freeSpawn(state, rng);
+  if (!spot) return;
+  const classId = c.guardClassId ?? 'goblin';
+  const unit = createUnit('g' + state.reinforced, classId, spot.x, spot.y);
+  state.units.push(unit);
+  state.reinforced += 1;
+  out.push(event(`${u.name}이(가) ${unit.name}을(를) 소환했다.`));
+}
+
 function runAshLord(state, u, out) {
   const c = CONFIG.boss.ashLord;
   u._lordHeals ??= c.thresholds.map(() => false);
@@ -43,6 +65,7 @@ function runAshLord(state, u, out) {
       u._lordHeals[i] = true;
       u.hp = Math.min(u.maxHp, u.hp + Math.round(u.maxHp * c.recoverRatio));
       out.push(event(`${u.name}이(가) 재의 힘을 흡수했다.`));
+      summonGuard(state, u, out, c);
     }
   });
 }
