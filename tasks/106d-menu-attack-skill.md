@@ -1,0 +1,3 @@
+milestone: M9
+OVERRIDE of the test rule: do NOT write new tests. Existing tests must still pass. Large files: Grep for the target spot, then Read only that range with offset/limit. Keep the diff under 40 lines. Done when `npm run build` and `npm test` pass.
+Bug hunt in the action menu. In `src/core/battleController.js` (Grep for showActionMenu) and `src/ui/actionMenu.js`, trace every menu item after moving: attack, each skill, wait, and Esc/cancel. For each one confirm that picking it either acts at once or enters a target-selection state where clicking an enemy/ally/tile performs the action and ends that unit's turn; cancel must return to a controllable state. The menu must never open with zero items. Fix every branch that leaves the player unable to continue.
