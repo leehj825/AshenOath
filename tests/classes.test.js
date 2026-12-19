@@ -3,8 +3,8 @@ import { describe, it, expect } from 'vitest';
 import { CLASSES, getClass } from '../src/entities/classes.js';
 
 describe('CLASSES', () => {
-  it('has 13 classes', () => {
-    expect(Object.keys(CLASSES)).toHaveLength(13);
+  it('has 18 classes', () => {
+    expect(Object.keys(CLASSES)).toHaveLength(18);
   });
 
   it('dwarf def is 10', () => {
