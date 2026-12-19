@@ -1,5 +1,5 @@
 // 적 턴 시퀀스 실행기: 타이머 기반 순차 행동 (three/DOM 없음, 렌더 측 헬퍼)
-import { decideAction, decideCast } from '../entities/enemyAI.js';
+import { decideAction, decideCast, trySummon } from '../entities/enemyAI.js';
 import { moveUnit, attackUnit, waitUnit } from '../combat/actions.js';
 import { useSkill } from '../combat/skills.js';
 import { endPhase, checkWinner } from './turnManager.js';
@@ -25,6 +25,9 @@ export function runEnemyPhase(state, { delay = 350, onStep, onDone } = {}) {
       return;
     }
     if (i >= units.length) {
+      for (const u of state.units.slice()) {
+        trySummon(state, u);
+      }
       endPhase(state);
       onDone?.();
       return;

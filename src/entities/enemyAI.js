@@ -2,7 +2,8 @@
 import { getMoveTiles, getAttackTargets } from '../combat/actions.js';
 import { getSkill } from './skills.js';
 import { canUseSkill, getSkillTargets } from '../combat/skills.js';
-import { manhattan } from '../map/grid.js';
+import { manhattan, neighbors4, getTile } from '../map/grid.js';
+import { createUnit, unitAt } from '../core/state.js';
 
 function pickTarget(list) {
   let chant = null;
@@ -74,8 +75,26 @@ function guardAction(state, unit) {
   return { moveTo: best, attack: null };
 }
 
+function kiteAction(state, unit) {
+  const foes = state.units.filter((u) => u.alive && u.team !== unit.team);
+  if (foes.length === 0) return { moveTo: null, attack: null };
+  const tiles = getMoveTiles(state, unit);
+  let best = null;
+  let bestDist = -Infinity;
+  for (const tile of tiles) {
+    let d = Infinity;
+    for (const f of foes) {
+      const dist = manhattan(tile.x, tile.y, f.x, f.y);
+      if (dist < d) d = dist;
+    }
+    if (d > bestDist) { bestDist = d; best = { x: tile.x, y: tile.y }; }
+  }
+  return { moveTo: best, attack: null };
+}
+
 export function decideAction(state, unit) {
   if (unit.classId === 'shield_guard') return guardAction(state, unit);
+  if (unit.classId === 'necromancer') return kiteAction(state, unit);
 
   const foes = state.units.filter((u) => u.alive && u.team !== unit.team);
   if (foes.length === 0) return { moveTo: null, attack: null };
@@ -121,4 +140,23 @@ export function decideCast(state, unit) {
     return { skillId: id, tx: t.x, ty: t.y };
   }
   return null;
+}
+
+export function trySummon(state, necromancer) {
+  if (necromancer.classId !== 'necromancer' || !necromancer.alive) return null;
+  if (state.turn % 3 !== 0) return null;
+  let spot = null;
+  for (const n of neighbors4(state.grid, necromancer.x, necromancer.y)) {
+    const tile = getTile(state.grid, n.x, n.y);
+    if (!tile || tile.blocked) continue;
+    if (unitAt(state, n.x, n.y)) continue;
+    spot = n;
+    break;
+  }
+  if (!spot) return null;
+  const unit = createUnit('s' + state.reinforced, 'skeleton', spot.x, spot.y);
+  state.units.push(unit);
+  state.reinforced += 1;
+  state.log.push('Summon: ' + unit.name + ' rises');
+  return unit;
 }
