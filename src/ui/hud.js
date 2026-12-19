@@ -5,6 +5,7 @@ import { sightRadius } from '../core/torch.js';
 import { canCamp } from '../core/camp.js';
 import { describeObjective } from '../core/objectives.js';
 import { getClass } from '../entities/classes.js';
+import { showSettings } from './settings.js';
 
 export function createHud(root) {
   root.style.cssText =
@@ -56,6 +57,15 @@ export function createHud(root) {
   enemyCount.style.cssText =
     'position:fixed;top:8px;right:8px;font-size:14px;color:#ff8f8f;background:rgba(0,0,0,.55);padding:6px 10px;border-radius:6px;pointer-events:none;z-index:5';
   root.appendChild(enemyCount);
+
+  const gearBtn = document.createElement('button');
+  gearBtn.textContent = '⚙';
+  gearBtn.title = '설정';
+  gearBtn.style.cssText =
+    'position:fixed;bottom:8px;right:8px;z-index:6;width:40px;height:40px;font-size:20px;cursor:pointer;' +
+    'border-radius:50%;border:1px solid #888;background:#222;color:#eee';
+  gearBtn.addEventListener('click', () => showSettings({ onClose: () => { /* resume battle */ } }));
+  root.appendChild(gearBtn);
 
   let captionShown = false;
 

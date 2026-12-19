@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M10
-- Loop state: verifying 119a-settings-ui
-- Session ID: ses_d6f5ec747ffeKWG4VOdWyR177i
-- Done (last 3): 118a-curses,118b-curse-wire,118c-curse-rules
+- Loop state: working 119b-settings-wire
+- Session ID: none
+- Done (last 3): 118b-curse-wire,118c-curse-rules,119a-settings-ui
 - Known Bugs: none
-- Next Task: tasks/119a-settings-ui.md
+- Next Task: tasks/119b-settings-wire.md
