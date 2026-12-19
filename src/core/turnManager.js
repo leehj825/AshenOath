@@ -1,6 +1,7 @@
 // 턴 진행, 영창 예약 발동, 승패 판정 (three/DOM 없음)
 import { aliveUnits } from './state.js';
 import { resolveChants } from '../combat/skills.js';
+import { onEnemyPhaseStart } from '../combat/bossMechanics.js';
 import { drainTorch } from './torch.js';
 import { rollReinforcement } from './reinforce.js';
 
@@ -28,6 +29,9 @@ export function startPhase(state, team) {
     }
   }
   state.events = resolveChants(state, team);
+  if (team === 'enemy') {
+    for (const ev of onEnemyPhaseStart(state)) state.events.push(ev);
+  }
   checkWinner(state);
 }
 
