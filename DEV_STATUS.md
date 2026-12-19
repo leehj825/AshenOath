@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M8
-- Loop state: verifying 098b-bond-save
-- Session ID: ses_d73436e69ffeSLV5ena3RQjnEU
-- Done (last 3): 097b-skill-data,097c-skill-unlock,098a-bond-core
+- Loop state: verifying 098c-bond-wire
+- Session ID: ses_d734167edffernlUEM8FPAdJOP
+- Done (last 3): 097c-skill-unlock,098a-bond-core,098b-bond-save
 - Known Bugs: none
-- Next Task: tasks/098b-bond-save.md
+- Next Task: tasks/098c-bond-wire.md

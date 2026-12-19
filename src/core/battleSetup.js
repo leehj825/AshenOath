@@ -41,6 +41,13 @@ export function setupBattle(campaign, rng, seed) {
     rng,
   });
   state.zoneIndex = zoneIndex;
+  state.bonds = campaign.bonds || {};
+  for (const u of state.units) {
+    if (u.team === 'player') {
+      u.baseAtk = u.atk;
+      u.baseDef = u.def;
+    }
+  }
   startPhase(state, 'player');
   return state;
 }
