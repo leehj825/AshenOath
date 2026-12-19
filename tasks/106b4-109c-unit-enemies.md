@@ -1,6 +1,7 @@
 milestone: M9
+check: test -f src/entities/modelsEnemy.js && grep -q modelsEnemy src/entities/unitMesh.js
 OVERRIDE of the test rule: do NOT write new tests; this task is about visuals. Existing tests must still pass. Large files: Grep for the target spot, then Read only that range with offset/limit. Keep each created file under 120 lines. Do ALL items listed below before you stop. Done when `npm run build` and `npm test` pass.
 
 Rules for unit models: build from three.js primitives, flatShading, low poly. Every part mesh must be a DIRECT child of the group returned by createUnitMesh (click picking relies on this; no nested groups). Keep group.userData.unitId/baseScale, the team ring, and the existing animateAttack/animateHit/animateKO exports working (if a hit flash or fade changes materials, clone materials per unit so other units are not affected). Share geometries via a cache. The silhouette alone (ignoring colour) must tell the classes apart from the fixed diagonal battle camera: make weapons and headgear oversized. Each unit uses at least 2-3 colours (cloth, skin, metal/leather). The model faces +Z.
-Add to `src/entities/modelsParty.js` (split into `modelsCaster.js` if it would exceed 120 lines) and register them in unitMesh.js:
-mage (flared robe cone, very tall wide-brim pointed hat, staff with glowing emissive orb, purple), cleric (white robe, gold trim, halo ring or mitre, mace and holy book), rogue (crouched forward lean, dark hood and mask, two daggers in reverse grip, short ragged cloak). Use helpers from unitParts.js.
+Create `src/entities/modelsEnemy.js` and register in unitMesh.js. Ash-grey/red palette, clearly unlike the party.
+goblin (small, hunched, huge pointed ears, crude cleaver), goblin_archer (goblin with short bow and quiver), goblin_shaman (goblin with skull mask, feather headdress, staff with glowing green/violet orb), orc (large, forward jaw with two tusks, spiked shoulder pads, big axe).
