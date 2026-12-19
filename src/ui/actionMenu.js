@@ -15,8 +15,9 @@ function pick(index) {
   const items = menu._items;
   const item = items[index];
   if (!item || item.enabled === false) return;
+  const cb = onPickCb;
   hideActionMenu();
-  if (onPickCb) onPickCb(item.id, item);
+  if (cb) cb(item.id, item);
 }
 
 export function hideActionMenu() {
@@ -65,8 +66,9 @@ export function showActionMenu({ x, y, items, onPick, onCancel }) {
   keydown = (e) => {
     if (e.key === 'Escape') {
       e.preventDefault();
+      const cb = onCancelCb;
       hideActionMenu();
-      if (onCancelCb) onCancelCb();
+      if (cb) cb();
     } else if (e.key >= '1' && e.key <= String(MAX_KEYS)) {
       e.preventDefault();
       pick(Number(e.key) - 1);

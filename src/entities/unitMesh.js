@@ -50,47 +50,6 @@ function B(c) {
 }
 
 const BUILDS = {
-  warrior(g, c) {
-    const p = B(c);
-    core(g, c);
-    add(g, cone(0.05, 0.6, 4), p.l, 0.32, 0.5, 0.06, 0, 0, 0.25);
-    add(g, cylinder(0.1, 0.1, 0.1, 6), p.d, 0.32, 0.22, 0.06);
-    add(g, cone(0.2, 0.16, 6), p.d, 0, 0.96, 0);
-  },
-  dwarf(g, c) {
-    const p = B(c);
-    core(g, c);
-    add(g, cone(0.2, 0.26, 4), p.l, 0.34, 0.55, 0, 0, 0, -0.5);
-    add(g, cylinder(0.03, 0.03, 0.6, 5), p.d, 0.3, 0.45, 0, 0, 0, -0.5);
-    add(g, box(0.3, 0.34, 0.08), p.d, 0, 0.3, 0.28);
-  },
-  archer(g, c) {
-    const p = B(c);
-    core(g, c);
-    add(g, torus(0.26, 0.03, 6, 12, Math.PI), p.l, 0.3, 0.55, 0.1, 0, 0, 0.2);
-    add(g, cone(0.03, 0.4, 4), p.d, 0.3, 0.55, 0.1, 0, 0, Math.PI / 2);
-  },
-  mage(g, c) {
-    const p = B(c);
-    core(g, c);
-    add(g, cylinder(0.03, 0.03, 1.0, 6), p.d, 0.3, 0.5, 0.05);
-    add(g, sphere(0.1, 0), p.l, 0.3, 1.0, 0.05);
-    add(g, cone(0.2, 0.3, 6), p.c, 0, 0.86, 0);
-  },
-  cleric(g, c) {
-    const p = B(c);
-    core(g, c);
-    add(g, cylinder(0.03, 0.03, 0.9, 6), p.d, 0.3, 0.5, 0.05);
-    add(g, torus(0.13, 0.03, 6, 12), p.l, 0, 1.06, 0, -Math.PI / 2);
-    add(g, box(0.05, 0.22, 0.05), p.l, 0.3, 0.98, 0.05);
-  },
-  rogue(g, c) {
-    const p = B(c);
-    core(g, c);
-    add(g, cone(0.03, 0.3, 4), p.l, 0.28, 0.5, 0.1, 0, 0, 0.4);
-    add(g, cone(0.03, 0.3, 4), p.l, -0.28, 0.5, 0.1, 0, 0, -0.4);
-    add(g, cone(0.18, 0.18, 4), p.d, 0, 0.95, 0, 0, 0, 0);
-  },
   goblin(g, c) {
     const p = B(c);
     core(g, c);
@@ -214,7 +173,7 @@ export function animateAttack(mesh, targetPos, done) {
   const clock = new THREE.Clock();
   const dur = CONFIG.attack.lunge;
   function frame() {
-    const t = Math.min(clock.getDelta() / dur, 1);
+    const t = Math.min(clock.getElapsedTime() / dur, 1);
     const k = Math.sin(t * Math.PI);
     mesh.position.set(start.x + dir.x * k, start.y, start.z + dir.z * k);
     if (t < 1) requestAnimationFrame(frame);
@@ -241,7 +200,7 @@ export function animateHit(mesh, fromPos, done) {
   });
   const clock = new THREE.Clock();
   function frame() {
-    const t = Math.min(clock.getDelta() / dur, 1);
+    const t = Math.min(clock.getElapsedTime() / dur, 1);
     const k = Math.sin(t * Math.PI);
     parts.forEach((p) => p.mesh.material.color.copy(p.color).lerp(white, k));
     mesh.position.set(
@@ -274,7 +233,7 @@ export function animateKO(mesh, done) {
   });
   const clock = new THREE.Clock();
   function frame() {
-    const t = Math.min(clock.getDelta() / dur, 1);
+    const t = Math.min(clock.getElapsedTime() / dur, 1);
     mesh.rotation.x = (Math.PI / 2) * t;
     parts.forEach((p) => {
       p.mesh.material.opacity = 1 - t;

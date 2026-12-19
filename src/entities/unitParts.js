@@ -27,7 +27,7 @@ const matCache = new Map();
 function mat(color) {
   let m = matCache.get(color);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({ color, flatShading: true });
+    m = new THREE.MeshStandardMaterial({ color, flatShading: true, emissive: color, emissiveIntensity: 0.28 });
     matCache.set(color, m);
   }
   return m;
@@ -52,3 +52,11 @@ export function addTeamRing(group, team) {
 export function shade(color, f) {
   return new THREE.Color(color).multiplyScalar(f).getHex();
 }
+
+// 부위별 고정 색 (팀/직업 색과 별개로 쓰는 재질 팔레트)
+export const PAL = Object.freeze({
+  skin: 0xf0c29a, skinTan: 0xc98d62, eye: 0x1c1a22,
+  hairBrown: 0x5a3820, hairRed: 0xb4501e, hairBlond: 0xe6c25a, hairWhite: 0xe8e6e0, hairBlack: 0x26222a,
+  steel: 0xc4ccd6, iron: 0x6c7480, gold: 0xe8b62c, bone: 0xe4d8b4,
+  leather: 0x7a4a28, wood: 0x9a6a3a, white: 0xf4f0e4, red: 0xc0302c, gem: 0x40e0ff,
+});

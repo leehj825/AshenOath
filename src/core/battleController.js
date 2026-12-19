@@ -3,7 +3,7 @@ import { createBattleView } from './battleView.js';
 import { runEnemyPhase } from './enemyRunner.js';
 import { getMoveTiles, getAttackTargets, moveUnit, attackUnit, waitUnit } from '../combat/actions.js';
 import { getSkill, getUnlockedSkills } from '../entities/skills.js';
-import { showActionMenu, isActionMenuOpen } from '../ui/actionMenu.js';
+import { showActionMenu, hideActionMenu, isActionMenuOpen } from '../ui/actionMenu.js';
 import { getSkillTargets, useSkill, canUseSkill } from '../combat/skills.js';
 import { endPhase, isPhaseOver, checkWinner } from './turnManager.js';
 import { checkObjective } from './objectives.js';
@@ -140,6 +140,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       ];
       showActionMenu({
         x: e.clientX, y: e.clientY,
+        items,
         onPick(id) {
           if (id === 'wait') { waitUnit(unit); selected = null; view.hi.clear(); afterAction(); return; }
           if (id === 'attack') {
@@ -230,6 +231,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   function dispose() {
+    hideActionMenu();
     canvas.removeEventListener('click', onClick);
     window.removeEventListener('keydown', onThreatKey);
     canvas.removeEventListener('contextmenu', onContextMenu);
