@@ -26,4 +26,13 @@ export function getSkill(id) {
   return SKILLS[id];
 }
 
+export function getUnlockedSkills(unit) {
+  const level = unit.level ?? 1;
+  return (unit.skills ?? []).filter((id) => {
+    const skill = SKILLS[id];
+    if (!skill) return false;
+    return skill.level == null ? true : level >= skill.level;
+  });
+}
+
 export default SKILLS;

@@ -1,5 +1,5 @@
 // 턴 순서 바, 유닛 스탯, 액션 버튼, 스킬 바 (DOM only)
-import { getSkill } from '../entities/skills.js';
+import { getSkill, getUnlockedSkills } from '../entities/skills.js';
 import { canUseSkill } from '../combat/skills.js';
 import { sightRadius } from '../core/torch.js';
 import { canCamp } from '../core/camp.js';
@@ -59,8 +59,8 @@ export function createHud(root) {
     campBtn.title = camp.ok ? '' : (camp.reason || '');
 
     skillBar.innerHTML = '';
-    if (selected && selected.team === 'player' && Array.isArray(selected.skills)) {
-      for (const id of selected.skills) {
+    if (selected && selected.team === 'player') {
+      for (const id of getUnlockedSkills(selected)) {
         const skill = getSkill(id);
         if (!skill) continue;
         const btn = document.createElement('button');
