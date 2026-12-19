@@ -14,6 +14,7 @@ import { pickCampTalk } from '../entities/campTalks.js';
 import { showDialogue, isDialogueOpen } from '../ui/dialogue.js';
 import { unitAt, aliveUnits } from './state.js';
 import { BATTLE_EVENTS } from '../story/battleEvents.js';
+import { showBanner } from '../ui/banner.js';
 
 export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1 }) {
   const view = createBattleView({ scene, state, hudRoot });
