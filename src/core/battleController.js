@@ -7,6 +7,7 @@ import { getSkillTargets, useSkill } from '../combat/skills.js';
 import { endPhase, isPhaseOver, checkWinner } from './turnManager.js';
 import { doCamp } from './camp.js';
 import { checkEvents } from './battleEvents.js';
+import { threatTiles } from './threat.js';
 import { pickCampTalk } from '../entities/campTalks.js';
 import { showDialogue, isDialogueOpen } from '../ui/dialogue.js';
 import { unitAt, aliveUnits } from './state.js';
@@ -18,6 +19,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
 
   let selected = null;
   let skillMode = null;
+  let threatOn = false;
   let runner = null;
   let endTimer = null;
   let ended = false;
@@ -130,6 +132,21 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
 
   canvas.addEventListener('click', onClick);
 
+  function onThreatKey(e) {
+    if (e.key !== 't' && e.key !== 'T') return;
+    threatOn = !threatOn;
+    if (threatOn) {
+      const tiles = [...threatTiles(state)].map((k) => {
+        const [x, y] = k.split(',').map(Number);
+        return { x, y };
+      });
+      view.hi.show(tiles, 'attack');
+    } else {
+      view.hi.clear();
+    }
+  }
+  window.addEventListener('keydown', onThreatKey);
+
   view.hud.onAction((action) => {
     if (state.phase !== 'player' || state.winner) return;
     if (action === 'wait') {
@@ -161,6 +178,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
 
   function dispose() {
     canvas.removeEventListener('click', onClick);
+    window.removeEventListener('keydown', onThreatKey);
     if (endTimer) { clearTimeout(endTimer); endTimer = null; }
     if (runner) runner.cancel();
     view.dispose();

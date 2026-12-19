@@ -37,6 +37,11 @@ export function createHud(root) {
   buttons.appendChild(skillBar);
   root.appendChild(buttons);
 
+  const hint = document.createElement('div');
+  hint.textContent = '[T] 적 위험 범위';
+  hint.style.cssText = 'margin-top:4px;font-size:12px;color:#aaa';
+  root.appendChild(hint);
+
   function update(state, selected) {
     const lines = ['Turn ' + state.turn + ' — ' + state.phase + ' phase'];
     lines.push('Torch ' + state.torch + '/10  Sight ' + sightRadius(state));
