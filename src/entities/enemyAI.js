@@ -84,11 +84,12 @@ export function decideAction(state, unit) {
   }
 
   const nearest = pickFoe(state, unit, foes);
-  const bestDist = manhattan(unit.x, unit.y, nearest.x, nearest.y);
+  let bestDist = manhattan(unit.x, unit.y, nearest.x, nearest.y);
   let best = null;
   for (const tile of tiles) {
     const d = manhattan(tile.x, tile.y, nearest.x, nearest.y);
     if (d < bestDist) {
+      bestDist = d;
       best = { x: tile.x, y: tile.y };
     }
   }
