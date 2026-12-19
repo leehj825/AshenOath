@@ -78,6 +78,11 @@ export const CONFIG = Object.freeze({
   }),
   facing: Object.freeze({ rear: 1.3, side: 1.15 }),
   attack: Object.freeze({ lunge: 0.25, flash: 0.15, ko: 0.5 }),
+  shake: Object.freeze({
+    dur: 0.15,
+    amount: 0.2,
+    threshold: 0.3,
+  }),
   campaign: Object.freeze({
     mapW: 12,
     mapH: 12,
