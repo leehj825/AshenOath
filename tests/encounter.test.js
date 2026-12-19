@@ -24,7 +24,7 @@ describe('buildEncounter battle', () => {
     const r = buildEncounter({ zoneIndex: 0, nodeIndex: 0, nodeType: 'battle' }, makeRng(1));
     expect(r.enemies).toHaveLength(3);
     for (const e of r.enemies) {
-      expect(['goblin', 'goblin_archer']).toContain(e.classId);
+      expect(['goblin', 'goblin_archer', 'ash_wolf']).toContain(e.classId);
     }
     expect(r.scale).toBe(1);
     noDupTiles(r.enemies);

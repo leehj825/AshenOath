@@ -17,12 +17,22 @@ const CLASS_COLORS = {
   ogre: 0x7a5a3a,
   ash_knight: 0x55555f,
   ash_lord: 0x2a1a30,
+  ash_wolf: 0x6a5a4a,
+  shield_guard: 0x8a8a5a,
+  necromancer: 0x3a3a5a,
+  skeleton: 0xd0c8b8,
+  ash_priest: 0xb8a8d0,
 };
 
 const CLASS_SIZES = {
   ogre: 1.5,
   ash_knight: 1.4,
   ash_lord: 1.6,
+  ash_wolf: 0.9,
+  shield_guard: 1.3,
+  necromancer: 1.1,
+  skeleton: 0.85,
+  ash_priest: 1.0,
 };
 
 const geoCache = {};

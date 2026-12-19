@@ -30,7 +30,7 @@ describe('setupBattle campaign', () => {
 
     const enemies = s.units.filter((u) => u.team === 'enemy');
     expect(enemies).toHaveLength(3);
-    for (const e of enemies) expect(['goblin', 'goblin_archer']).toContain(e.classId);
+    for (const e of enemies) expect(['goblin', 'goblin_archer', 'ash_wolf']).toContain(e.classId);
 
     expect(s.phase).toBe('player');
     expect(s.turn).toBe(1);
