@@ -1,0 +1,5 @@
+milestone: M8
+check: node tools/accept.mjs skills
+OVERRIDE of the test rule: do NOT write new tests. Existing tests must still pass (fix an old test minimally only if this intended change breaks it). All in-game text is Korean. Touch only the files named below; small targeted Edits. Start editing quickly.
+Done ONLY when `npm test`, `npm run build` and the `check:` command above all pass. Run the check yourself. Never edit tools/.
+Edit `src/entities/skills.js`, `src/entities/classes.js`, `src/combat/skills.js`. Add a `stat` field to skills ('atk' for physical skills, 'mag' default). powerStrike, shieldBash, piercingShot, daggerThrow get level 1 and stat 'atk'. Class skills: warrior [powerStrike,crushBlow], dwarf [shieldBash,rally], archer [piercingShot,rainArrow], rogue [daggerThrow,assassinate], mage [fireball,frostShot,inferno], cleric [heal,blessing,greatHeal] (level gating already exists in getUnlockedSkills). For stat 'atk' damage = max(1, atk + power - target.def - terrain def). Also make enemy AI decideCast unaffected (enemy skill lists unchanged).

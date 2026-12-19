@@ -19,7 +19,7 @@ import time
 SETTLE_SEC = int(os.environ.get("SETTLE_SEC", "180"))
 POLL_SEC = int(os.environ.get("POLL_SEC", "15"))
 VERIFY_TIMEOUT = 300
-VERIFY_CMD = "npm test --silent && npm run build --silent"
+VERIFY_CMD = os.environ.get("VERIFY_CMD", "npm test --silent && npm run build --silent")
 IGNORED = ["DEV_STATUS.md", "PROMPT.md", "ARCHITECTURE.md", "tasks", "tools", "status.json", "logs", ".loop"]
 
 

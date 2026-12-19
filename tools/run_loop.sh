@@ -78,6 +78,8 @@ verify() { # echoes failure output; returns nonzero on failure
   [ -d node_modules ] || npm install --silent >/dev/null 2>&1
   out=$(npm test --silent 2>&1) || rc=1
   if [ $rc -eq 0 ]; then out=$(npm run build --silent 2>&1) || rc=1; fi
+  if [ $rc -eq 0 ] && [ -n "${CHECK:-}" ]; then out=$(bash -c "$CHECK" 2>&1) || { rc=1; out="check failed: $CHECK
+$out"; }; fi
   [ $rc -ne 0 ] && printf '%s\n' "$out" | tail -60
   return $rc
 }
@@ -138,6 +140,8 @@ do_task() { # taskfile ; returns 0 done, 1 blocked
   esac
 
   snapshot "wip: snapshot before $TASKNAME"
+  CHECK=$(sed -n 's/^check:[[:space:]]*//p' "$tf" | head -1)
+  export VERIFY_CMD="npm test --silent && npm run build --silent${CHECK:+ && { $CHECK; \}}"
   ATTEMPT=1
   prompt=$(build_prompt "$tf")
   while :; do
