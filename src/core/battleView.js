@@ -6,6 +6,7 @@ import { createUnitMesh, placeUnitMesh, setUnitMeshState, animateAttack, animate
 import { createFog } from '../map/fogRenderer.js';
 import { createEffects } from '../combat/effects.js';
 import { createHud } from '../ui/hud.js';
+import { createAtmosphere } from './atmosphere.js';
 
 export function createBattleView({ scene, state, hudRoot }) {
   const grid = state.grid;
@@ -28,6 +29,7 @@ export function createBattleView({ scene, state, hudRoot }) {
 
   const fog = createFog(scene.scene, grid);
   const hud = createHud(hudRoot);
+  const atmo = createAtmosphere(scene.scene, state.zoneIndex);
 
   function refresh(selected) {
     for (const u of state.units) {
@@ -47,6 +49,7 @@ export function createBattleView({ scene, state, hudRoot }) {
 
   function update(dt) {
     fx.update(dt);
+    atmo.update(dt, state.torch);
   }
 
   function dispose() {
@@ -56,6 +59,7 @@ export function createBattleView({ scene, state, hudRoot }) {
     scene.scene.remove(mapGroup);
     fog.dispose();
     fx.clear();
+    atmo.dispose();
     disposeMap(mapGroup);
     hudRoot.innerHTML = '';
   }
