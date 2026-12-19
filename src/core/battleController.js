@@ -5,6 +5,7 @@ import { getMoveTiles, getAttackTargets, moveUnit, attackUnit, waitUnit } from '
 import { getSkill } from '../entities/skills.js';
 import { getSkillTargets, useSkill } from '../combat/skills.js';
 import { endPhase, isPhaseOver, checkWinner } from './turnManager.js';
+import { checkObjective } from './objectives.js';
 import { doCamp } from './camp.js';
 import { checkEvents } from './battleEvents.js';
 import { threatTiles } from './threat.js';
@@ -46,7 +47,10 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   function afterAction() {
-    checkWinner(state);
+    state.winner = state.objective ? checkObjective(state.objective, state) : checkWinner(state);
+    if (state.winner) {
+      view.render();
+    }
     view.refresh(null);
     if (state.phase === 'player' && isPhaseOver(state)) {
       endPhase(state);
