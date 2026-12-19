@@ -1,6 +1,6 @@
 // 순수 스킬 검증·타깃 계산: canUseSkill, getSkillTargets (three/DOM 없음)
 import { getSkill } from '../entities/skills.js';
-import { manhattan, terrainAt } from '../map/grid.js';
+import { manhattan, terrainAt, inBounds, getTile } from '../map/grid.js';
 import { unitAt } from '../core/state.js';
 
 export function canUseSkill(unit, skillId) {
@@ -34,6 +34,29 @@ export function getSkillTargets(state, unit, skillId) {
   return targets;
 }
 
+function computeDamage(unit, target, skill, grid) {
+  const t = terrainAt(grid, target.x, target.y);
+  const def = skill.ignoreDef ? 0 : target.def;
+  const tdef = skill.ignoreDef ? 0 : t.def;
+  return skill.stat === 'atk'
+    ? Math.max(1, unit.atk + skill.power - def - tdef)
+    : Math.max(1, unit.mag + skill.power - target.res - t.res);
+}
+
+function pushTarget(state, caster, target, dist) {
+  let dx = 0, dy = 0;
+  if (target.x !== caster.x) dx = Math.sign(target.x - caster.x);
+  else if (target.y !== caster.y) dy = Math.sign(target.y - caster.y);
+  let px = target.x, py = target.y, moved = 0;
+  for (let i = 0; i < dist; i++) {
+    const nx = px + dx, ny = py + dy;
+    if (!inBounds(state.grid, nx, ny) || getTile(state.grid, nx, ny).blocked || unitAt(state, nx, ny)) break;
+    px = nx; py = ny; moved++;
+  }
+  target.x = px; target.y = py;
+  return moved < dist ? 4 : 0;
+}
+
 export function useSkill(state, unit, skillId, tx, ty) {
   if (!canUseSkill(unit, skillId)) return { ok: false, reason: 'cannot use' };
   const skill = getSkill(skillId);
@@ -49,12 +72,13 @@ export function useSkill(state, unit, skillId, tx, ty) {
     return { ok: true, chanting: true };
   }
   if (skill.kind === 'damage') {
-    const t = terrainAt(state.grid, target.x, target.y);
-    const damage = skill.stat === 'atk'
-      ? Math.max(1, unit.atk + skill.power - target.def - t.def)
-      : Math.max(1, unit.mag + skill.power - target.res - t.res);
+    const damage = computeDamage(unit, target, skill, state.grid);
     target.hp = Math.max(0, target.hp - damage);
     if (target.hp === 0) target.alive = false;
+    if (skill.push && target.alive) {
+      const bonus = pushTarget(state, unit, target, skill.push);
+      if (bonus) target.hp = Math.max(0, target.hp - bonus);
+    }
     state.log.push(unit.name + ' casts ' + skill.name + ' on ' + target.name + ' for ' + damage);
     return { ok: true, chanting: false, damage };
   }
@@ -73,31 +97,33 @@ export function resolveChants(state, team) {
       continue;
     }
     const skill = getSkill(unit.chant.skillId);
-    const target = unitAt(state, unit.chant.tx, unit.chant.ty);
-    const event = { casterId: unit.id, targetId: null, skillId: unit.chant.skillId, damage: null, killed: false };
-    if (target && target.team !== unit.team) {
-      const t = terrainAt(state.grid, target.x, target.y);
-      const damage = skill.stat === 'atk'
-        ? Math.max(1, unit.atk + skill.power - target.def - t.def)
-        : Math.max(1, unit.mag + skill.power - target.res - t.res);
-      target.hp = Math.max(0, target.hp - damage);
-      event.damage = damage;
-      event.targetId = target.id;
-      if (target.hp === 0) {
-        target.alive = false;
-        target.chant = null;
-        event.killed = true;
-      } else if (target.chant !== null) {
-        target.chant = null;
-        state.log.push(target.name + ' chant interrupted');
-      }
-      state.log.push(unit.name + ' casts ' + skill.name + ' on ' + target.name + ' for ' + damage);
-    } else {
+    const tx = unit.chant.tx, ty = unit.chant.ty;
+    const victims = state.units.filter((u) =>
+      u.alive && u.team !== team && manhattan(tx, ty, u.x, u.y) <= (skill.radius ?? 0)
+    );
+    if (victims.length === 0) {
+      events.push({ casterId: unit.id, targetId: null, skillId: unit.chant.skillId, damage: null, killed: false });
       state.log.push(unit.name + "'s " + skill.name + ' fizzles');
+    } else {
+      for (const target of victims) {
+        const event = { casterId: unit.id, targetId: target.id, skillId: unit.chant.skillId, damage: null, killed: false };
+        const damage = computeDamage(unit, target, skill, state.grid);
+        target.hp = Math.max(0, target.hp - damage);
+        event.damage = damage;
+        if (target.hp === 0) {
+          target.alive = false;
+          target.chant = null;
+          event.killed = true;
+        } else if (target.chant !== null) {
+          target.chant = null;
+          state.log.push(target.name + ' chant interrupted');
+        }
+        state.log.push(unit.name + ' casts ' + skill.name + ' on ' + target.name + ' for ' + damage);
+        events.push(event);
+      }
     }
     unit.chant = null;
     unit.acted = true;
-    events.push(event);
   }
   return events;
 }
