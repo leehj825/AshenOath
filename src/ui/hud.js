@@ -63,8 +63,10 @@ export function createHud(root) {
       for (const id of getUnlockedSkills(selected)) {
         const skill = getSkill(id);
         if (!skill) continue;
+        const cd = selected.cooldowns ? (selected.cooldowns[id] || 0) : 0;
         const btn = document.createElement('button');
-        btn.textContent = skill.name + ' (' + skill.mp + ')';
+        btn.textContent = cd > 0 ? skill.name + ' (대기 ' + cd + ')' : skill.name + ' (' + skill.mp + ')';
+        btn.title = skill.description;
         btn.dataset.action = 'skill:' + id;
         btn.disabled = !canUseSkill(selected, id);
         btn.style.cssText = 'min-height:44px;padding:6px 10px;font-size:14px;cursor:pointer;border-radius:4px';

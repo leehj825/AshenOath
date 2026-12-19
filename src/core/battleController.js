@@ -98,8 +98,15 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       const sk = getSkillTargets(state, selected, skillMode);
       if (sk.some((s) => s.x === t.x && s.y === t.y)) {
         const r = useSkill(state, selected, skillMode, t.x, t.y);
-        if (r) {
-          view.fx.floatText(t.x, t.y, r.amount ? '+' + r.amount : '영창!', r.amount ? '#7CFC7C' : '#c090ff');
+        if (r && r.ok) {
+          if (r.chanting) {
+            view.fx.floatText(t.x, t.y, '영창!', '#c090ff');
+          } else if (r.damage) {
+            view.fx.floatText(t.x, t.y, '-' + r.damage, '#ff8080');
+            view.refresh(null);
+          } else if (r.amount) {
+            view.fx.floatText(t.x, t.y, '+' + r.amount, '#7CFC7C');
+          }
           skillMode = null; selected = null; view.hi.clear(); afterAction(); return;
         }
       } else { skillMode = null; }
