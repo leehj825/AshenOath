@@ -51,6 +51,9 @@ export function endPhase(state) {
     state.turn += 1;
     drainTorch(state);
     rollReinforcement(state, state.rng);
+    if (state.modifiers?.hpDrain) {
+      for (const u of aliveUnits(state)) u.hp = Math.max(1, u.hp - state.modifiers.hpDrain);
+    }
     startPhase(state, 'player');
   }
 }

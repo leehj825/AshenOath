@@ -6,6 +6,7 @@ import { refillTorch, drainTorch } from './torch.js';
 import { rollReinforcement } from './reinforce.js';
 
 export function canCamp(state) {
+  if (state.modifiers?.noCamp) return { ok: false, reason: 'camp disabled' };
   if (state.winner) return { ok: false, reason: 'game over' };
   if (state.phase !== 'player') return { ok: false, reason: 'not player phase' };
   if (state.campsLeft <= 0) return { ok: false, reason: 'no camps left' };
