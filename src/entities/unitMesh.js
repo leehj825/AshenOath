@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { tileToWorld } from '../map/grid.js';
 import { tileTopY } from '../map/mapRenderer.js';
 import { CONFIG } from '../config.js';
+import { add, addTeamRing, cone, cylinder, box, sphere, torus, shade } from './unitParts.js';
 
 const CLASS_COLORS = {
   warrior: 0xb04040,
@@ -36,43 +37,153 @@ const CLASS_SIZES = {
   ash_priest: 1.0,
 };
 
-const geoCache = {};
-function getGeo(key, factory) {
-  if (!geoCache[key]) geoCache[key] = factory();
-  return geoCache[key];
+// 공통 몸통 + 머리 (모든 클래스 기반)
+function core(g, c) {
+  add(g, cylinder(0.24, 0.28, 0.6, 6), c, 0, 0.35, 0);
+  add(g, sphere(0.18, 0), shade(c, 1.08), 0, 0.78, 0);
 }
 
-const matCache = new Map();
-function getMat(color) {
-  let mat = matCache.get(color);
-  if (!mat) {
-    mat = new THREE.MeshStandardMaterial({ color, flatShading: true });
-    matCache.set(color, mat);
-  }
-  return mat;
+const D = 0.5; // weapon/prop 주 색상 어둡게
+function B(c) {
+  return { c, d: shade(c, D), l: shade(c, 1.25) };
+}
+
+const BUILDS = {
+  warrior(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, cone(0.05, 0.6, 4), p.l, 0.32, 0.5, 0.06, 0, 0, 0.25);
+    add(g, cylinder(0.1, 0.1, 0.1, 6), p.d, 0.32, 0.22, 0.06);
+    add(g, cone(0.2, 0.16, 6), p.d, 0, 0.96, 0);
+  },
+  dwarf(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, cone(0.2, 0.26, 4), p.l, 0.34, 0.55, 0, 0, 0, -0.5);
+    add(g, cylinder(0.03, 0.03, 0.6, 5), p.d, 0.3, 0.45, 0, 0, 0, -0.5);
+    add(g, box(0.3, 0.34, 0.08), p.d, 0, 0.3, 0.28);
+  },
+  archer(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, torus(0.26, 0.03, 6, 12, Math.PI), p.l, 0.3, 0.55, 0.1, 0, 0, 0.2);
+    add(g, cone(0.03, 0.4, 4), p.d, 0.3, 0.55, 0.1, 0, 0, Math.PI / 2);
+  },
+  mage(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, cylinder(0.03, 0.03, 1.0, 6), p.d, 0.3, 0.5, 0.05);
+    add(g, sphere(0.1, 0), p.l, 0.3, 1.0, 0.05);
+    add(g, cone(0.2, 0.3, 6), p.c, 0, 0.86, 0);
+  },
+  cleric(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, cylinder(0.03, 0.03, 0.9, 6), p.d, 0.3, 0.5, 0.05);
+    add(g, torus(0.13, 0.03, 6, 12), p.l, 0, 1.06, 0, -Math.PI / 2);
+    add(g, box(0.05, 0.22, 0.05), p.l, 0.3, 0.98, 0.05);
+  },
+  rogue(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, cone(0.03, 0.3, 4), p.l, 0.28, 0.5, 0.1, 0, 0, 0.4);
+    add(g, cone(0.03, 0.3, 4), p.l, -0.28, 0.5, 0.1, 0, 0, -0.4);
+    add(g, cone(0.18, 0.18, 4), p.d, 0, 0.95, 0, 0, 0, 0);
+  },
+  goblin(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, cone(0.08, 0.16, 3), p.l, 0.12, 0.82, 0.12, 0, 0, 0.4);
+    add(g, cone(0.08, 0.16, 3), p.l, -0.12, 0.82, 0.12, 0, 0, -0.4);
+    add(g, cylinder(0.06, 0.08, 0.4, 5), p.d, 0.3, 0.45, 0.1, 0, 0, 0.3);
+  },
+  orc(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, cone(0.05, 0.12, 4), p.l, 0.08, 0.7, 0.18, 0, 0, 1.2);
+    add(g, cone(0.05, 0.12, 4), p.l, -0.08, 0.7, 0.18, 0, 0, -1.2);
+    add(g, cylinder(0.07, 0.09, 0.5, 6), p.d, 0.32, 0.5, 0.05, 0, 0, 0.3);
+    add(g, sphere(0.12, 0), p.d, 0.32, 0.78, 0.05);
+  },
+  goblin_archer(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, torus(0.22, 0.03, 6, 12, Math.PI), p.l, 0.3, 0.55, 0.1, 0, 0, 0.2);
+    add(g, cone(0.08, 0.14, 3), p.d, 0.1, 0.8, 0.1, 0, 0, 0.4);
+  },
+  goblin_shaman(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, cone(0.24, 0.34, 6), p.d, 0, 0.92, 0);
+    add(g, cylinder(0.02, 0.02, 0.7, 5), p.l, 0.3, 0.5, 0.05);
+    add(g, sphere(0.08, 0), p.l, 0.3, 0.85, 0.05);
+  },
+  ogre(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, cylinder(0.08, 0.1, 0.6, 6), p.d, 0.34, 0.5, 0.05, 0, 0, 0.25);
+    add(g, sphere(0.16, 0), p.d, 0.34, 0.85, 0.05);
+    add(g, cone(0.1, 0.2, 5), p.l, 0, 0.96, 0);
+  },
+  ash_knight(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, box(0.36, 0.5, 0.1), p.d, 0, 0.4, 0.26);
+    add(g, cone(0.05, 0.8, 4), p.l, 0.34, 0.6, 0.1, 0, 0, 0.15);
+    add(g, cone(0.2, 0.2, 4), p.d, 0, 0.98, 0);
+  },
+  ash_lord(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, box(0.4, 0.7, 0.06), p.d, 0, 0.45, -0.2);
+    add(g, cone(0.22, 0.28, 5), p.l, 0, 1.0, 0);
+    add(g, cone(0.04, 0.3, 4), p.l, 0.26, 0.5, 0.12, 0, 0, 0.3);
+  },
+  ash_wolf(g, c) {
+    add(g, box(0.26, 0.3, 0.6), c, 0, 0.28, 0);
+    add(g, cone(0.1, 0.3, 4), shade(c, 1.1), 0, 0.34, 0.4, Math.PI / 2, 0, 0);
+    add(g, cone(0.07, 0.16, 3), shade(c, 0.5), 0.08, 0.5, 0.05, 0, 0, 0.3);
+    add(g, cone(0.07, 0.16, 3), shade(c, 0.5), -0.08, 0.5, 0.05, 0, 0, -0.3);
+  },
+  shield_guard(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, box(0.3, 0.5, 0.08), p.d, -0.3, 0.5, 0.18);
+    add(g, cylinder(0.03, 0.03, 0.9, 5), p.l, 0.3, 0.6, 0.05);
+    add(g, cone(0.05, 0.18, 4), p.l, 0.3, 1.08, 0.05);
+  },
+  necromancer(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, cone(0.24, 0.4, 6), p.d, 0, 0.98, 0);
+    add(g, cylinder(0.03, 0.03, 0.8, 5), p.l, 0.3, 0.5, 0.05);
+    add(g, cone(0.14, 0.2, 4), p.l, 0.3, 0.9, 0.05, 0, 0, 0.7);
+  },
+  skeleton(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, sphere(0.18, 0), p.l, 0, 0.82, 0);
+    add(g, cone(0.04, 0.6, 4), p.l, 0.3, 0.5, 0.08, 0, 0, 0.2);
+  },
+  ash_priest(g, c) {
+    const p = B(c);
+    core(g, c);
+    add(g, cone(0.24, 0.4, 6), p.d, 0, 0.98, 0);
+    add(g, cylinder(0.03, 0.03, 0.8, 5), p.l, 0.3, 0.5, 0.05);
+    add(g, torus(0.1, 0.025, 6, 12), p.l, 0.3, 0.9, 0.05, 0, 0, 0.4);
+  },
+};
+
+function defaultBuilder(g, c) {
+  core(g, c);
 }
 
 export function createUnitMesh(unit) {
   const group = new THREE.Group();
   const color = CLASS_COLORS[unit.classId] ?? 0xcccccc;
 
-  const bodyGeo = getGeo('body', () => new THREE.CylinderGeometry(0.28, 0.32, 0.7, 6));
-  const headGeo = getGeo('head', () => new THREE.IcosahedronGeometry(0.2, 0));
-  const ringGeo = getGeo('ring', () => new THREE.TorusGeometry(0.38, 0.04, 6, 16));
-
-  const body = new THREE.Mesh(bodyGeo, getMat(color));
-  body.position.y = 0.35;
-  group.add(body);
-
-  const head = new THREE.Mesh(headGeo, getMat(color));
-  head.position.y = 0.85;
-  group.add(head);
-
-  const ringColor = unit.team === 'player' ? 0xffd84a : 0xff4a4a;
-  const ring = new THREE.Mesh(ringGeo, getMat(ringColor));
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.03;
-  group.add(ring);
+  (BUILDS[unit.classId] ?? defaultBuilder)(group, color);
+  addTeamRing(group, unit.team);
 
   group.userData.unitId = unit.id;
   const baseScale = CLASS_SIZES[unit.classId] ?? 1;
