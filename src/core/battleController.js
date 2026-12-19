@@ -132,7 +132,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     }
 
     function showMoveMenu(e, unit) {
-      const skills = getUnlockedSkills(unit);
+      const skills = getUnlockedSkills(unit).filter((sid) => canUseSkill(unit, sid));
       const items = [
         { id: 'attack', label: '공격', enabled: getAttackTargets(state, unit).length > 0 },
         { id: 'skill', label: '스킬', enabled: skills.length > 0 },
@@ -150,8 +150,13 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
           }
           showActionMenu({
             x: e.clientX, y: e.clientY,
-            items: skills.map((sid) => ({ id: sid, label: getSkill(sid).name, enabled: canUseSkill(unit, sid) })),
-            onPick(sid) { skillMode = sid; view.hi.show(getSkillTargets(state, unit, sid), 'attack'); },
+            items: skills.map((sid) => ({ id: sid, label: getSkill(sid).name, enabled: true })),
+            onPick(sid) {
+              const targets = getSkillTargets(state, unit, sid);
+              if (targets.length === 0) { view.hi.clear(); return; }
+              skillMode = sid;
+              view.hi.show(targets, 'attack');
+            },
             onCancel() { view.hi.clear(); },
           });
         },
