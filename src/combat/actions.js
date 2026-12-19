@@ -5,6 +5,7 @@ import { getTile, manhattan, terrainAt } from '../map/grid.js';
 import { cancelChant } from './skills.js';
 import { CONFIG } from '../config.js';
 import { grantExp } from '../core/growth.js';
+import { getBondBonus } from '../core/bond.js';
 
 const FACING_VECTORS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
@@ -74,8 +75,24 @@ export function calcDamage(state, attacker, target) {
   const dh = defTile ? defTile.h : 0;
   const { up, down, min } = CONFIG.heightAdv;
   const mult = ah - dh >= min ? up : dh - ah >= min ? down : 1;
-  const def = target.def + terrainAt(state.grid, target.x, target.y).def;
-  return Math.max(1, Math.round((attacker.atk - def) * mult * facingMultiplier(attacker, target)));
+  const defBase = target.def + terrainAt(state.grid, target.x, target.y).def;
+  const atk = attacker.atk;
+  const def = defBase;
+  const bonds = state.bonds;
+  if (bonds) {
+    if (attacker.team === 'player') {
+      const allies = state.units.filter((u) => u.alive && u.team === attacker.team);
+      const bonus = getBondBonus(bonds, attacker, allies);
+      const withAtk = atk + bonus.atk;
+      return Math.max(1, Math.round((withAtk - def) * mult * facingMultiplier(attacker, target)));
+    }
+    if (target.team === 'player') {
+      const allies = state.units.filter((u) => u.alive && u.team === target.team);
+      const bonus = getBondBonus(bonds, target, allies);
+      return Math.max(1, Math.round((atk - (def + bonus.def)) * mult * facingMultiplier(attacker, target)));
+    }
+  }
+  return Math.max(1, Math.round((atk - def) * mult * facingMultiplier(attacker, target)));
 }
 
 export function getAttackTargets(state, unit) {
