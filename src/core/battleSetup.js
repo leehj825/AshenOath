@@ -7,6 +7,7 @@ import { generateMap } from '../map/mapgen.js';
 import { buildEncounter, buildEndlessEncounter } from './encounter.js';
 import { getCurrentNode } from './campaign.js';
 import { getZone } from '../entities/zones.js';
+import { applyRoster } from './roster.js';
 
 const PLAYER_CLASSES = ['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue'];
 
@@ -42,6 +43,7 @@ export function setupBattle(campaign, rng, seed) {
   });
   state.zoneIndex = zoneIndex;
   state.bonds = campaign.bonds || {};
+  applyRoster(state.units, campaign.roster);
   for (const u of state.units) {
     if (u.team === 'player') {
       u.baseAtk = u.atk;

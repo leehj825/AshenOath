@@ -69,6 +69,7 @@ export function promote(unit, branchId) {
   }
   if (!unit.skills.includes(branch.skill)) unit.skills.push(branch.skill);
   unit.classId = branch.id;
+  unit.branch = branchId;
   unit.promoted = true;
   return true;
 }
