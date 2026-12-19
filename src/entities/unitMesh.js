@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { tileToWorld } from '../map/grid.js';
 import { tileTopY } from '../map/mapRenderer.js';
+import { CONFIG } from '../config.js';
 
 const CLASS_COLORS = {
   warrior: 0xb04040,
@@ -91,4 +92,19 @@ export function setUnitMeshState(mesh, unit) {
   const base = mesh.userData.baseScale ?? 1;
   const s = unit.acted ? base * 0.85 : base;
   mesh.scale.set(s, s, s);
+}
+
+export function animateAttack(mesh, targetPos, done) {
+  const start = mesh.position.clone();
+  const dir = new THREE.Vector3().subVectors(targetPos, start);
+  const clock = new THREE.Clock();
+  const dur = CONFIG.attack.lunge;
+  function frame() {
+    const t = Math.min(clock.getDelta() / dur, 1);
+    const k = Math.sin(t * Math.PI);
+    mesh.position.set(start.x + dir.x * k, start.y, start.z + dir.z * k);
+    if (t < 1) requestAnimationFrame(frame);
+    else done();
+  }
+  requestAnimationFrame(frame);
 }
