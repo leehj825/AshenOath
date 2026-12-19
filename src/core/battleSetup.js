@@ -7,6 +7,7 @@ import { generateMap } from '../map/mapgen.js';
 import { buildEncounter, buildEndlessEncounter } from './encounter.js';
 import { getCurrentNode } from './campaign.js';
 import { getZone } from '../entities/zones.js';
+import { pickCurse } from './curses.js';
 import { applyRoster } from './roster.js';
 import { createObjective } from './objectives.js';
 import { applyRelics } from '../entities/relics.js';
@@ -24,9 +25,11 @@ function pickObjective(zoneIndex, nodeIndex, nodeType) {
 export function setupBattle(campaign, rng, seed) {
   let zoneIndex;
   let enc;
+  let curse = null;
   if (campaign.endless) {
     zoneIndex = campaign.depth % 5;
     enc = buildEndlessEncounter(campaign.depth, rng);
+    curse = pickCurse(rng, campaign.depth);
   } else {
     const node = getCurrentNode(campaign);
     zoneIndex = node.zoneIndex;
@@ -61,6 +64,10 @@ export function setupBattle(campaign, rng, seed) {
     }
   }
   applyRelics(state, campaign.relics || []);
+  if (curse) {
+    state.modifiers = { ...state.modifiers, ...curse.flag };
+    state.curse = curse;
+  }
   startPhase(state, 'player');
   return state;
 }

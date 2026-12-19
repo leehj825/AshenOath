@@ -116,6 +116,8 @@ function startBattle() {
       ...(node.nodeType === 'boss' ? (zs?.bossIntro ?? getBossIntro(node.zoneIndex)) : []),
       ...(node.nodeType !== 'boss' && zs ? (zs.preBattle[node.nodeIndex] ?? []) : []),
     ];
+  } else if (state.curse) {
+    lines = [{ speaker: '내레이션', text: state.curse.name }, { text: state.curse.desc }];
   }
   // 대사 뒤에 빈 화면이 보이지 않도록 전장을 먼저 만든다 (대사 중 클릭은 컨트롤러가 무시)
   scene.setView(CONFIG.camera.offset);
