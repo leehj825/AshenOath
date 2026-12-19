@@ -108,3 +108,73 @@ export function animateAttack(mesh, targetPos, done) {
   }
   requestAnimationFrame(frame);
 }
+
+const HIT_KNOCKBACK = 0.3;
+
+export function animateHit(mesh, fromPos, done) {
+  const dur = CONFIG.attack.flash;
+  const base = mesh.position.clone();
+  const away = new THREE.Vector3().subVectors(base, fromPos).setY(0);
+  if (away.lengthSq() === 0) away.set(0, 0, 1);
+  away.normalize();
+  const white = new THREE.Color(0xffffff);
+  const parts = [];
+  mesh.children.forEach((c) => {
+    if (c.isMesh) {
+      parts.push({ mesh: c, original: c.material, color: c.material.color.clone() });
+      c.material = c.material.clone();
+    }
+  });
+  const clock = new THREE.Clock();
+  function frame() {
+    const t = Math.min(clock.getDelta() / dur, 1);
+    const k = Math.sin(t * Math.PI);
+    parts.forEach((p) => p.mesh.material.color.copy(p.color).lerp(white, k));
+    mesh.position.set(
+      base.x + away.x * HIT_KNOCKBACK * k,
+      base.y,
+      base.z + away.z * HIT_KNOCKBACK * k
+    );
+    if (t < 1) requestAnimationFrame(frame);
+    else {
+      mesh.position.copy(base);
+      parts.forEach((p) => {
+        p.mesh.material.dispose();
+        p.mesh.material = p.original;
+      });
+      done();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+export function animateKO(mesh, done) {
+  const dur = CONFIG.attack.ko;
+  const parts = [];
+  mesh.children.forEach((c) => {
+    if (c.isMesh) {
+      parts.push({ mesh: c, original: c.material });
+      c.material = c.material.clone();
+      c.material.transparent = true;
+    }
+  });
+  const clock = new THREE.Clock();
+  function frame() {
+    const t = Math.min(clock.getDelta() / dur, 1);
+    mesh.rotation.x = (Math.PI / 2) * t;
+    parts.forEach((p) => {
+      p.mesh.material.opacity = 1 - t;
+    });
+    if (t < 1) requestAnimationFrame(frame);
+    else {
+      mesh.rotation.x = 0;
+      parts.forEach((p) => {
+        p.mesh.material.dispose();
+        p.mesh.material = p.original;
+      });
+      mesh.visible = false;
+      done();
+    }
+  }
+  requestAnimationFrame(frame);
+}
