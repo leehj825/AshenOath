@@ -34,6 +34,7 @@ export function loadCampaign(storage) {
   }
   if (!isValid(parsed)) return null;
   if (!Array.isArray(parsed.inventory)) parsed.inventory = [];
+  if (!parsed.bonds || typeof parsed.bonds !== 'object') parsed.bonds = {};
   return parsed;
 }
 
