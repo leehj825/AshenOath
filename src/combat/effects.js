@@ -9,6 +9,7 @@ export function createEffects(scene, grid) {
   const bursts = [];
   const projectiles = [];
   const particles = [];
+  const slashes = [];
 
   const tileOf = (x, y) => grid.tiles[y * grid.w + x];
 
@@ -25,16 +26,16 @@ export function createEffects(scene, grid) {
     const id = unit.id;
     if (on) {
       if (markers.has(id)) return;
-      const geo = new THREE.TorusGeometry(0.5, 0.05, 6, 20);
+      const geo = new THREE.TorusGeometry(0.5, 0.05, 6, 24);
       geo.rotateX(-Math.PI / 2);
       const mat = new THREE.MeshBasicMaterial({ color: 0xb070ff, transparent: true, opacity: 0.9 });
       const mesh = new THREE.Mesh(geo, mat);
       const w = tileToWorld(unit.x, unit.y);
-      mesh.position.set(w.x, tileTopY(tileOf(unit.x, unit.y)) + 0.9, w.z);
+      mesh.position.set(w.x, tileTopY(tileOf(unit.x, unit.y)) + 0.15, w.z);
       scene.add(mesh);
-      markers.set(id, mesh);
+      markers.set(id, { mesh, t: 0 });
     } else if (markers.has(id)) {
-      dispose(markers.get(id));
+      dispose(markers.get(id).mesh);
       markers.delete(id);
     }
   }
@@ -93,8 +94,27 @@ export function createEffects(scene, grid) {
     bursts.push({ obj: mesh, t: 0 });
   }
 
+  function slash(fromX, fromY, toX, toY) {
+    const wa = tileToWorld(fromX, fromY);
+    const wb = tileToWorld(toX, toY);
+    const ya = tileTopY(tileOf(fromX, fromY)) + 0.7;
+    const yb = tileTopY(tileOf(toX, toY)) + 0.7;
+    const pts = [new THREE.Vector3(wa.x, ya, wa.z), new THREE.Vector3(wb.x, yb, wb.z)];
+    const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.07, 6, false);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
+    const mesh = new THREE.Mesh(geo, mat);
+    scene.add(mesh);
+    slashes.push({ obj: mesh, t: 0 });
+  }
+
   function update(dt) {
-    markers.forEach((m) => { m.rotation.y += dt * 2; });
+    markers.forEach((m) => {
+      m.t += dt;
+      m.mesh.rotation.y += dt * 2;
+      const s = 1 + 0.25 * Math.sin(m.t * 6);
+      m.mesh.scale.set(s, s, 1);
+      m.mesh.material.opacity = 0.55 + 0.35 * (0.5 + 0.5 * Math.sin(m.t * 6));
+    });
     for (let i = floaters.length - 1; i >= 0; i--) {
       const f = floaters[i];
       f.t += dt;
@@ -111,16 +131,26 @@ export function createEffects(scene, grid) {
       b.obj.material.opacity = 1 - k;
       if (b.t >= 0.5) { dispose(b.obj); bursts.splice(i, 1); }
     }
+    for (let i = slashes.length - 1; i >= 0; i--) {
+      const s = slashes[i];
+      s.t += dt;
+      const k = Math.min(s.t / 0.35, 1);
+      s.obj.material.opacity = 1 - k;
+      s.obj.scale.set(1 + 0.4 * k, 1, 1 + 0.4 * k);
+      if (k >= 1) { dispose(s.obj); slashes.splice(i, 1); }
+    }
   }
 
   function clear() {
-    markers.forEach((m) => dispose(m));
+    markers.forEach((m) => dispose(m.mesh));
     markers.clear();
     floaters.forEach((f) => dispose(f.obj));
     floaters.length = 0;
     bursts.forEach((b) => dispose(b.obj));
     bursts.length = 0;
+    slashes.forEach((s) => dispose(s.obj));
+    slashes.length = 0;
   }
 
-  return { update, chantMarker, floatText, burst, clear, critText, backText, healText, mpText, missText };
+  return { update, chantMarker, floatText, burst, slash, clear, critText, backText, healText, mpText, missText };
 }
