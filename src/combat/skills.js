@@ -10,6 +10,7 @@ export function canUseSkill(unit, skillId) {
   if (!skill) return false;
   if (unit.mp < skill.mp) return false;
   if (unit.chant !== null) return false;
+  if (unit.cooldowns && unit.cooldowns[skillId] > 0) return false;
   return true;
 }
 
@@ -40,6 +41,8 @@ export function useSkill(state, unit, skillId, tx, ty) {
   if (!target) return { ok: false, reason: 'invalid target' };
   unit.mp -= skill.mp;
   unit.acted = true;
+  if (!unit.cooldowns) unit.cooldowns = {};
+  unit.cooldowns[skillId] = skill.cd;
   if (skill.chant) {
     unit.chant = { skillId, tx, ty };
     state.log.push(unit.name + ' begins chanting ' + skill.name);

@@ -21,6 +21,11 @@ export function startPhase(state, team) {
   for (const u of aliveUnits(state, team)) {
     u.acted = false;
     u.moved = false;
+    if (u.cooldowns) {
+      for (const k of Object.keys(u.cooldowns)) {
+        if (u.cooldowns[k] > 0) u.cooldowns[k] -= 1;
+      }
+    }
   }
   state.events = resolveChants(state, team);
   checkWinner(state);
