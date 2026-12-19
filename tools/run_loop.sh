@@ -8,7 +8,7 @@
 #   STOP             exit cleanly after current task
 #   APPROVE          approves the pending HUMAN_GATE task
 # Task files: tasks/NNN-name.md, first line "milestone: M1". Filename containing HUMAN_GATE = wait for you.
-# A task that fails MAX_FIX times is renamed *.blocked and the loop waits; rename it back to retry.
+# A task that fails MAX_FIX times is renamed *.blocked and skipped (changes stashed); rename it back to retry.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 ROOT="$PWD"
@@ -181,7 +181,6 @@ log "loop started (pid $$)"
 kill_workers
 while :; do
   wait_controls
-  while ls tasks/*.blocked >/dev/null 2>&1; do write_status blocked "$(ls tasks/*.blocked | head -1)"; wait_controls; sleep 15; done
   next=$(ls tasks/*.md 2>/dev/null | sort | head -1)
   if [ -z "$next" ]; then write_status idle ""; sleep 20; continue; fi
   do_task "$next"

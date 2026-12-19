@@ -1,0 +1,4 @@
+milestone: M8
+Read WORLD_LORE.md and CHARACTERS.md first if the task involves story or dialogue text (all in-game text is Korean). OVERRIDE of the test rule: do NOT write new tests. Existing tests must still pass (fix an old test minimally only if an intended change breaks it). Large files: Grep for the target spot, then Read only that range with offset/limit. Keep each NEW file under 120 lines. Done when `npm run build` and `npm test` pass.
+This is ONE SMALL STEP of a split feature: touch only the file(s) named below and do not do work that belongs to the other steps. Start editing quickly.
+Edit ONLY `src/entities/skills.js` (and `src/entities/classes.js` only if skills are listed per class there). Add 2 new skills for each of warrior, dwarf, archer (6 total) using ONLY effect types that `src/combat/skills.js` already supports, one unlocked at level 3 and one at level 6 (field `level`). Korean name and one-line description each.

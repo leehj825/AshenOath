@@ -1,2 +1,0 @@
-milestone: M8
-The battle log shown in the HUD mixes English and Korean (for example "고블린 궁수 hits 도적 for 1", "Turn 1 — player phase", "Torch", "Sight", "Camps left"). Find the log and HUD strings with Grep and change only the player-visible text to natural Korean. Targeted Edits only, no logic changes. If an existing test asserts an English string, update just that assertion. Done when `npm test` and `npm run build` pass.
