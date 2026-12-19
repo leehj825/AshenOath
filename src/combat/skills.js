@@ -2,6 +2,8 @@
 import { getSkill } from '../entities/skills.js';
 import { manhattan, terrainAt, inBounds, getTile } from '../map/grid.js';
 import { unitAt } from '../core/state.js';
+import { grantExp } from '../core/growth.js';
+import { CONFIG } from '../config.js';
 
 export function canUseSkill(unit, skillId) {
   if (!unit || !unit.alive || unit.acted) return false;
@@ -79,12 +81,21 @@ export function useSkill(state, unit, skillId, tx, ty) {
       const bonus = pushTarget(state, unit, target, skill.push);
       if (bonus) target.hp = Math.max(0, target.hp - bonus);
     }
+    const killed = !target.alive;
     state.log.push(unit.name + ' casts ' + skill.name + ' on ' + target.name + ' for ' + damage);
+    if (unit.team === 'player') {
+      const gained = grantExp(unit, CONFIG.growth.perTurn + (killed ? CONFIG.growth.perKill : 0));
+      if (gained > 0) state.log.push(unit.name + ' 레벨 업');
+    }
     return { ok: true, chanting: false, damage };
   }
   const amount = Math.min(target.maxHp - target.hp, unit.mag + skill.power);
   target.hp += amount;
   state.log.push(unit.name + ' heals ' + target.name + ' for ' + amount);
+  if (unit.team === 'player') {
+    const gained = grantExp(unit, CONFIG.growth.perTurn);
+    if (gained > 0) state.log.push(unit.name + ' 레벨 업');
+  }
   return { ok: true, chanting: false, amount };
 }
 
@@ -120,6 +131,10 @@ export function resolveChants(state, team) {
         }
         state.log.push(unit.name + ' casts ' + skill.name + ' on ' + target.name + ' for ' + damage);
         events.push(event);
+        if (unit.team === 'player') {
+          const gained = grantExp(unit, CONFIG.growth.perTurn + (event.killed ? CONFIG.growth.perKill : 0));
+          if (gained > 0) state.log.push(unit.name + ' 레벨 업');
+        }
       }
     }
     unit.chant = null;

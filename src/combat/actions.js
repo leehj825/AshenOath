@@ -4,6 +4,7 @@ import { unitAt } from '../core/state.js';
 import { getTile, manhattan, terrainAt } from '../map/grid.js';
 import { cancelChant } from './skills.js';
 import { CONFIG } from '../config.js';
+import { grantExp } from '../core/growth.js';
 
 const FACING_VECTORS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
@@ -113,6 +114,10 @@ export function attackUnit(state, attacker, target) {
   }
   attacker.acted = true;
   state.log.push(`${attacker.name} hits ${target.name} for ${damage}`);
+  if (attacker.team === 'player') {
+    const gained = grantExp(attacker, CONFIG.growth.perTurn + (killed ? CONFIG.growth.perKill : 0));
+    if (gained > 0) state.log.push(`${attacker.name} 레벨 업`);
+  }
   let counterDamage = 0;
   if (!killed && !targetWasChanting) {
     const dist = manhattan(attacker.x, attacker.y, target.x, target.y);
