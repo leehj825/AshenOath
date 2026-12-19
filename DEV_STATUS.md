@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M8
-- Loop state: working 096-facing-counter
-- Session ID: none
+- Loop state: verifying 096a-counter
+- Session ID: ses_d739981aaffePfSEArupQ270nd
 - Done (last 3): 093-loot-inventory,094-party-screen,095-terrain
 - Known Bugs: none
-- Next Task: tasks/096-facing-counter.md
+- Next Task: tasks/096a-counter.md

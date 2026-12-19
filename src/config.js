@@ -72,6 +72,10 @@ export const CONFIG = Object.freeze({
     healRatio: 0.3,
     riskBonus: 0.2,
   }),
+  counter: Object.freeze({
+    range: 1,
+    damageMult: 0.6,
+  }),
   campaign: Object.freeze({
     mapW: 12,
     mapH: 12,
