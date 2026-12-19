@@ -7,6 +7,8 @@ export function createEffects(scene, grid) {
   const markers = new Map();
   const floaters = [];
   const bursts = [];
+  const projectiles = [];
+  const particles = [];
 
   const tileOf = (x, y) => grid.tiles[y * grid.w + x];
 
