@@ -4,6 +4,7 @@ import { canUseSkill } from '../combat/skills.js';
 import { sightRadius } from '../core/torch.js';
 import { canCamp } from '../core/camp.js';
 import { describeObjective } from '../core/objectives.js';
+import { getClass } from '../entities/classes.js';
 
 export function createHud(root) {
   root.style.cssText =
@@ -69,15 +70,16 @@ export function createHud(root) {
   }
 
   function update(state, selected) {
-    const lines = ['Turn ' + state.turn + ' — ' + state.phase + ' phase'];
-    lines.push('Torch ' + state.torch + '/10  Sight ' + sightRadius(state));
-    lines.push('Camps left: ' + state.campsLeft);
-    if (state.winner) lines.push('WINNER: ' + state.winner);
+    const phaseLabel = state.phase === 'enemy' ? '적' : '플레이어';
+    const lines = ['턴 ' + state.turn + ' — ' + phaseLabel];
+    lines.push('횃불 ' + state.torch + '/10  시야 ' + sightRadius(state));
+    lines.push('남은 야영: ' + state.campsLeft);
+    if (state.winner) lines.push('승자: ' + (state.winner === 'enemy' ? '적' : '플레이어'));
     if (selected) {
-      lines.push(selected.name + ' (' + selected.classId + ')');
-      lines.push('HP ' + selected.hp + '/' + selected.maxHp);
-      lines.push('MOV ' + selected.mov + '  ATK ' + selected.atk + '  DEF ' + selected.def);
-      if (selected.maxMp > 0) lines.push('MP ' + selected.mp + '/' + selected.maxMp);
+      lines.push(selected.name + ' (' + (getClass(selected.classId)?.name || selected.classId) + ')');
+      lines.push('체력 ' + selected.hp + '/' + selected.maxHp);
+      lines.push('이동 ' + selected.mov + '  공격 ' + selected.atk + '  방어 ' + selected.def);
+      if (selected.maxMp > 0) lines.push('기력 ' + selected.mp + '/' + selected.maxMp);
       if (selected.chant) lines.push('영창 중: ' + getSkill(selected.chant.skillId).name);
     }
     if (Array.isArray(state.log)) {
