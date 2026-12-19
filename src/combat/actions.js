@@ -61,6 +61,7 @@ export function attackUnit(state, attacker, target) {
   if (!getAttackTargets(state, attacker).includes(target)) {
     return { ok: false, reason: 'out of range' };
   }
+  const targetWasChanting = target.chant !== null;
   const damage = calcDamage(state, attacker, target);
   target.hp = Math.max(0, target.hp - damage);
   let killed = false;
@@ -75,7 +76,17 @@ export function attackUnit(state, attacker, target) {
   }
   attacker.acted = true;
   state.log.push(`${attacker.name} hits ${target.name} for ${damage}`);
-  return { ok: true, damage, killed };
+  let counterDamage = 0;
+  if (!killed && !targetWasChanting) {
+    const dist = manhattan(attacker.x, attacker.y, target.x, target.y);
+    if (dist <= CONFIG.counter.range && dist >= target.rangeMin && dist <= target.rangeMax) {
+      counterDamage = Math.max(1, Math.round(calcDamage(state, target, attacker) * CONFIG.counter.damageMult));
+      attacker.hp = Math.max(0, attacker.hp - counterDamage);
+      if (attacker.hp <= 0) attacker.alive = false;
+      state.log.push(`${target.name} 반격! ${attacker.name}에게 ${counterDamage} 피해`);
+    }
+  }
+  return { ok: true, damage, killed, counterDamage };
 }
 
 export function waitUnit(unit) {
