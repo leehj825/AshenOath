@@ -25,6 +25,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   let runner = null;
   let endTimer = null;
   let ended = false;
+  let lastMoved = null;
   const events = zoneIndex >= 0 ? BATTLE_EVENTS[zoneIndex] : null;
   const fired = new Set();
 
@@ -122,6 +123,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     if (clicked && clicked.team === 'player' && !clicked.acted) { selectUnit(clicked); return; }
     if (!selected) return;
     if (getMoveTiles(state, selected).some((m) => m.x === t.x && m.y === t.y)) {
+      lastMoved = { unit: selected, x: selected.x, y: selected.y };
       moveUnit(state, selected, t.x, t.y);
       view.refresh(null);
       afterAction();
@@ -179,6 +181,25 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
   window.addEventListener('keydown', onThreatKey);
 
+  function cancelMove() {
+    if (!lastMoved || lastMoved.unit.acted) return;
+    const u = lastMoved.unit; u.x = lastMoved.x; u.y = lastMoved.y; u.moved = false;
+    lastMoved = null; skillMode = null; view.hi.clear(); selectUnit(u); view.refresh(null);
+  }
+
+  function onContextMenu(e) {
+    if (state.phase !== 'player' || state.winner) return;
+    e.preventDefault(); cancelMove();
+  }
+  canvas.addEventListener('contextmenu', onContextMenu);
+
+  function onEscape(e) {
+    if (e.key !== 'Escape') return;
+    if (state.phase !== 'player' || state.winner) return;
+    cancelMove();
+  }
+  window.addEventListener('keydown', onEscape);
+
   view.hud.onAction((action) => {
     if (state.phase !== 'player' || state.winner) return;
     if (action === 'wait') {
@@ -211,6 +232,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   function dispose() {
     canvas.removeEventListener('click', onClick);
     window.removeEventListener('keydown', onThreatKey);
+    canvas.removeEventListener('contextmenu', onContextMenu);
+    window.removeEventListener('keydown', onEscape);
     if (endTimer) { clearTimeout(endTimer); endTimer = null; }
     if (runner) runner.cancel();
     view.dispose();
