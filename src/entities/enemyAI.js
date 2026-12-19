@@ -19,12 +19,55 @@ function pickTarget(list) {
   return best;
 }
 
+const BACKLINE = new Set(['mage', 'cleric', 'archer']);
+
+function pickFoe(state, unit, foes) {
+  let pool = foes;
+  if (unit.classId === 'ash_wolf') {
+    const back = foes.filter((f) => BACKLINE.has(f.classId));
+    if (back.length > 0) pool = back;
+  }
+  let nearest = pool[0];
+  for (const f of pool) {
+    if (manhattan(unit.x, unit.y, f.x, f.y) < manhattan(unit.x, unit.y, nearest.x, nearest.y)) nearest = f;
+  }
+  return nearest;
+}
+
+function selectTarget(state, unit, list) {
+  if (unit.classId === 'ash_wolf') {
+    const back = list.filter((t) => BACKLINE.has(t.classId));
+    return pickTarget(back.length > 0 ? back : list);
+  }
+  return pickTarget(list);
+}
+
+function guardAction(state, unit) {
+  const foes = state.units.filter((u) => u.alive && u.team !== unit.team);
+  if (foes.length === 0) return { moveTo: null, attack: null };
+  const here = getAttackTargets(state, unit);
+  if (here.length > 0) return { moveTo: null, attack: pickTarget(here) };
+  const allies = state.units.filter((u) => u.alive && u.team === unit.team && u !== unit);
+  const pool = allies.length > 0 ? allies : foes;
+  let weak = pool[0];
+  for (const a of pool) if (a.hp < weak.hp) weak = a;
+  let best = null;
+  let bestDist = Infinity;
+  for (const tile of getMoveTiles(state, unit)) {
+    const d = manhattan(tile.x, tile.y, weak.x, weak.y);
+    if (d < bestDist) { bestDist = d; best = { x: tile.x, y: tile.y }; }
+  }
+  return { moveTo: best, attack: null };
+}
+
 export function decideAction(state, unit) {
+  if (unit.classId === 'shield_guard') return guardAction(state, unit);
+
   const foes = state.units.filter((u) => u.alive && u.team !== unit.team);
   if (foes.length === 0) return { moveTo: null, attack: null };
 
   const here = getAttackTargets(state, unit);
-  if (here.length > 0) return { moveTo: null, attack: pickTarget(here) };
+  if (here.length > 0) return { moveTo: null, attack: selectTarget(state, unit, here) };
 
   const tiles = getMoveTiles(state, unit);
   const ox = unit.x;
@@ -36,16 +79,11 @@ export function decideAction(state, unit) {
     unit.x = ox;
     unit.y = oy;
     if (targets.length > 0) {
-      return { moveTo: { x: tile.x, y: tile.y }, attack: pickTarget(targets) };
+      return { moveTo: { x: tile.x, y: tile.y }, attack: selectTarget(state, unit, targets) };
     }
   }
 
-  let nearest = foes[0];
-  for (const f of foes) {
-    if (manhattan(unit.x, unit.y, f.x, f.y) < manhattan(unit.x, unit.y, nearest.x, nearest.y)) {
-      nearest = f;
-    }
-  }
+  const nearest = pickFoe(state, unit, foes);
   const bestDist = manhattan(unit.x, unit.y, nearest.x, nearest.y);
   let best = null;
   for (const tile of tiles) {
