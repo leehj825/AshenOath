@@ -3,8 +3,9 @@ import { CONFIG } from '../config.js';
 import { tileKey, inBounds, manhattan } from '../map/grid.js';
 
 export function sightRadius(state) {
+  const mods = state.modifiers || {};
   const r = CONFIG.torch.sightMin + Math.ceil(state.torch * CONFIG.torch.sightPerTorch);
-  return Math.max(0, r - (state.modifiers?.sightPenalty || 0));
+  return Math.max(0, r - (mods.sightPenalty || 0));
 }
 
 export function visibleSet(state) {
@@ -29,7 +30,8 @@ export function isVisible(state, x, y) {
 }
 
 export function drainTorch(state) {
-  const amount = 1 + (state.modifiers?.torchDecay || 0);
+  const mods = state.modifiers || {};
+  const amount = 1 + (mods.torchDecay || 0);
   state.torch = Math.max(0, state.torch - amount);
   return state.torch;
 }
