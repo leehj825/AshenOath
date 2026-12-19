@@ -112,6 +112,21 @@ export const CONFIG = Object.freeze({
     maxLevel: 10,
     gains: Object.freeze({ maxHp: 6, atk: 2, def: 1, mp: 2, mov: 1 }),
   }),
+  boss: Object.freeze({
+    ogre: Object.freeze({
+      enrageThreshold: 0.5,
+      atkMult: 1.3,
+      movBonus: 1,
+    }),
+    ashKnight: Object.freeze({
+      everyTurns: 3,
+      defBonus: 8,
+    }),
+    ashLord: Object.freeze({
+      thresholds: Object.freeze([0.66, 0.33]),
+      recoverRatio: 0.1,
+    }),
+  }),
 });
 
 export default CONFIG;
