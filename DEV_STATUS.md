@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M8
-- Loop state: verifying 094-party-screen
-- Session ID: ses_d7419a0befferkfACgMU6WGwrX
-- Done (last 3): 091-items-data,092-items-equip,093-loot-inventory
+- Loop state: working 095-terrain
+- Session ID: ses_d73d81665fferBDzrxvBqifMNC
+- Done (last 3): 092-items-equip,093-loot-inventory,094-party-screen
 - Known Bugs: none
-- Next Task: tasks/094-party-screen.md
+- Next Task: tasks/095-terrain.md

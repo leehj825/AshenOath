@@ -1,8 +1,9 @@
 // 이동 범위 계산 및 유닛 이동 실행 (three/DOM 없음)
 import { reachable, standableTiles, pathTo } from '../map/pathfinding.js';
 import { unitAt } from '../core/state.js';
-import { getTile, manhattan } from '../map/grid.js';
+import { getTile, manhattan, terrainAt } from '../map/grid.js';
 import { cancelChant } from './skills.js';
+import { CONFIG } from '../config.js';
 
 function reachOf(state, unit) {
   const aliveUnitsList = state.units.filter((u) => u.alive && u !== unit);
@@ -37,8 +38,10 @@ export function calcDamage(state, attacker, target) {
   const defTile = getTile(state.grid, target.x, target.y);
   const ah = atkTile ? atkTile.h : 0;
   const dh = defTile ? defTile.h : 0;
-  const hd = ah > dh ? 1 : ah < dh ? -1 : 0;
-  return Math.max(1, attacker.atk - target.def + hd);
+  const { up, down, min } = CONFIG.heightAdv;
+  const mult = ah - dh >= min ? up : dh - ah >= min ? down : 1;
+  const def = target.def + terrainAt(state.grid, target.x, target.y).def;
+  return Math.max(1, Math.round((attacker.atk - def) * mult));
 }
 
 export function getAttackTargets(state, unit) {

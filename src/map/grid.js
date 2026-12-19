@@ -51,3 +51,8 @@ export function manhattan(ax, ay, bx, by) {
 export function tileToWorld(x, y, h = 0) {
   return { x: x * CONFIG.TILE, y: h * CONFIG.HEIGHT_STEP, z: y * CONFIG.TILE };
 }
+
+export function terrainAt(grid, x, y) {
+  const tile = getTile(grid, x, y);
+  return CONFIG.terrain[tile?.type] ?? CONFIG.terrain.floor;
+}

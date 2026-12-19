@@ -11,6 +11,15 @@ const THEMES = {
   throne: 'floor',
 };
 
+// 권역별 지형 패치: [타일 종류, 덩어리 수]
+const TERRAIN = {
+  ashfield: [['forest', 2], ['ruin', 2]],
+  thornwood: [['forest', 6], ['water', 1]],
+  crypt: [['water', 4], ['ruin', 2]],
+  fortress: [['ruin', 4]],
+  throne: [['ruin', 4]],
+};
+
 function baseType(themeId) {
   return THEMES[themeId] || 'floor';
 }
@@ -80,6 +89,17 @@ export function generateMap(seed, themeId) {
     const hy = randInt(rng, 0, h - 1);
     const t = getTile(grid, hx, hy);
     if (t && !t.blocked) setTile(grid, hx, hy, { type: 'stone', h: 1 });
+  }
+
+  for (const [type, patches] of TERRAIN[themeId] ?? []) {
+    for (let i = 0; i < patches; i++) {
+      const cx = randInt(rng, 0, w - 1);
+      const cy = randInt(rng, 0, h - 1);
+      for (const p of [{ x: cx, y: cy }, ...neighbors4(grid, cx, cy)]) {
+        const t = getTile(grid, p.x, p.y);
+        if (t && !t.blocked && t.h === 0) setTile(grid, p.x, p.y, { type });
+      }
+    }
   }
 
   for (let y = 0; y < h; y++) {

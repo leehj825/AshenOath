@@ -26,13 +26,17 @@ export function buildMap(grid) {
         geometries.push(geo);
       }
 
-      let mat = matCache.get(tile.type);
+      const shallow = tile.type === 'water' && !tile.blocked;
+      const matKey = shallow ? 'shallow' : tile.type;
+      let mat = matCache.get(matKey);
       if (!mat) {
         mat = new THREE.MeshStandardMaterial({
           color: CONFIG.tileColors[tile.type] ?? 0x888888,
           flatShading: true,
+          transparent: shallow,
+          opacity: shallow ? CONFIG.shallowWaterOpacity : 1,
         });
-        matCache.set(tile.type, mat);
+        matCache.set(matKey, mat);
         materials.push(mat);
       }
 

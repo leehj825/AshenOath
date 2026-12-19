@@ -1,5 +1,5 @@
 // BFS 이동 범위 계산 (blocked·jump·move·적 유닛·ZOC 차단 반영, three/DOM 없음)
-import { getTile, neighbors4, tileKey } from './grid.js';
+import { getTile, neighbors4, tileKey, terrainAt } from './grid.js';
 
 export function reachable(grid, start, move, jump, opts = {}) {
   const result = new Map();
@@ -17,6 +17,8 @@ export function reachable(grid, start, move, jump, opts = {}) {
   const queue = [{ x: start.x, y: start.y }];
 
   while (queue.length) {
+    // 지형 비용이 다르므로 누적 비용이 가장 낮은 칸부터 확장
+    queue.sort((m, n) => result.get(tileKey(m.x, m.y)).cost - result.get(tileKey(n.x, n.y)).cost);
     const a = queue.shift();
     const aEntry = result.get(tileKey(a.x, a.y));
     if (!aEntry) continue;
@@ -31,14 +33,15 @@ export function reachable(grid, start, move, jump, opts = {}) {
 
     for (const b of neighbors4(grid, a.x, a.y)) {
       const bKey = tileKey(b.x, b.y);
-      if (result.has(bKey)) continue;
       const bTile = getTile(grid, b.x, b.y);
       if (!bTile || bTile.blocked) continue;
       if (Math.abs(bTile.h - aTile.h) > jump) continue;
-      if (aCost + 1 > move) continue;
+      const cost = aCost + terrainAt(grid, b.x, b.y).moveCost;
+      if (cost > move) continue;
+      if (result.has(bKey) && result.get(bKey).cost <= cost) continue;
       if (enemyAt(b.x, b.y)) continue;
 
-      result.set(bKey, { x: b.x, y: b.y, cost: aCost + 1, from: tileKey(a.x, a.y) });
+      result.set(bKey, { x: b.x, y: b.y, cost, from: tileKey(a.x, a.y) });
       queue.push({ x: b.x, y: b.y });
     }
   }
