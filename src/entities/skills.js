@@ -14,6 +14,12 @@ export const SKILLS = Object.freeze({
   rally: makeSkill('rally', '격려', 'heal', 0, 1, 3, 5, false, 6, '동료의 체력을 회복한다'),
   piercingShot: makeSkill('piercingShot', '관통 화살', 'damage', 0, 2, 4, 4, false, 3, '방어에 강하게 관통한다'),
   rainArrow: makeSkill('rainArrow', '화살비', 'damage', 0, 2, 5, 6, false, 6, '먼 적에게 강력한 한 방'),
+  frostShot: makeSkill('frostShot', '서리 탄', 'damage', 6, 2, 3, 5, true, 3, '영창 후 서리로 적을 얼린다'),
+  inferno: makeSkill('inferno', '연화', 'damage', 12, 1, 4, 10, true, 6, '영창 후 화염으로 지역을 태운다'),
+  blessing: makeSkill('blessing', '축복', 'heal', 4, 1, 2, 6, false, 3, '동료에게 축복을 내려 회복한다'),
+  greatHeal: makeSkill('greatHeal', '대치유', 'heal', 10, 1, 3, 14, false, 6, '강력하게 동료의 체력을 회복한다'),
+  daggerThrow: makeSkill('daggerThrow', '단검 투척', 'damage', 0, 1, 2, 5, false, 3, '단검을 던져 적을 다치게 한다'),
+  assassinate: makeSkill('assassinate', '암살', 'damage', 0, 1, 1, 8, false, 6, '치명적인 암살 일격'),
 });
 
 export function getSkill(id) {
