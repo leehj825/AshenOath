@@ -121,7 +121,7 @@ const BUILDS = {
 Object.assign(BUILDS, PARTY_BUILDS);
 Object.assign(BUILDS, ENEMY_BUILDS);
 Object.assign(BUILDS, BOSS_BUILDS);
-// monster models: ash_wolf, skeleton, shield_guard
+// monster models: necromancer, ash_priest
 Object.assign(BUILDS, MONSTER_BUILDS);
 
 function defaultBuilder(g, c) {
