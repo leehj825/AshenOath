@@ -1,6 +1,10 @@
 // 화면 오버레이 (title/result) — DOM only, no three
 
+import { getItem } from '../entities/items.js';
+
 let overlay = null;
+
+const RARITY_COLOR = { common: '#9a9a9a', rare: '#4a9eff', epic: '#c04aff' };
 
 const BTN_STYLE = {
   padding: '10px 28px',
@@ -62,7 +66,30 @@ export function showTitle({ hasSave, onNew, onContinue }) {
   mount(el);
 }
 
-export function showResult({ title, lines, buttons }) {
+function makeLootChips(ids) {
+  const wrap = document.createElement('div');
+  wrap.style.display = 'flex';
+  wrap.style.flexWrap = 'wrap';
+  wrap.style.justifyContent = 'center';
+  wrap.style.gap = '8px';
+  for (const id of ids) {
+    const item = getItem(id);
+    if (!item) continue;
+    const chip = document.createElement('div');
+    chip.textContent = item.name;
+    chip.style.fontSize = '14px';
+    chip.style.padding = '4px 12px';
+    chip.style.borderRadius = '4px';
+    chip.style.border = '1px solid ' + (RARITY_COLOR[item.rarity] || '#888');
+    chip.style.color = RARITY_COLOR[item.rarity] || '#ccc';
+    chip.style.background = 'rgba(0,0,0,.35)';
+    chip.title = item.desc;
+    wrap.appendChild(chip);
+  }
+  return wrap;
+}
+
+export function showResult({ title, lines, buttons, loot }) {
   const el = makeOverlay();
   const t = document.createElement('div');
   t.textContent = title;
@@ -72,6 +99,14 @@ export function showResult({ title, lines, buttons }) {
     const d = document.createElement('div');
     d.textContent = line;
     el.appendChild(d);
+  }
+  if (loot && loot.length) {
+    const label = document.createElement('div');
+    label.textContent = '수확한 물품';
+    label.style.color = '#ffd84a';
+    label.style.marginTop = '6px';
+    el.appendChild(label);
+    el.appendChild(makeLootChips(loot));
   }
   for (const btn of (buttons || [])) {
     el.appendChild(makeButton(btn.label, btn.onClick));

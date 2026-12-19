@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M8
-- Loop state: verifying 092-items-equip
-- Session ID: ses_d7440b12effeKvL2MnbKmUcs3k
-- Done (last 3): 089-result-screen,090-promotions,091-items-data
+- Loop state: verifying 093-loot-inventory
+- Session ID: ses_d7427e2b2ffedfL2Mw50XkGusK
+- Done (last 3): 090-promotions,091-items-data,092-items-equip
 - Known Bugs: none
-- Next Task: tasks/092-items-equip.md
+- Next Task: tasks/093-loot-inventory.md

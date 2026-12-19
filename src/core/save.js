@@ -32,7 +32,9 @@ export function loadCampaign(storage) {
   } catch {
     return null;
   }
-  return isValid(parsed) ? parsed : null;
+  if (!isValid(parsed)) return null;
+  if (!Array.isArray(parsed.inventory)) parsed.inventory = [];
+  return parsed;
 }
 
 export function clearSave(storage) {
