@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M8
-- Loop state: verifying 096b-backstab
-- Session ID: ses_d7387d023ffeWB0yLqzDiHORDc
-- Done (last 3): 094-party-screen,095-terrain,096a-counter
+- Loop state: verifying 096c-dialogue-skip
+- Session ID: ses_d736c5140ffevaArvfcGZc9alX
+- Done (last 3): 095-terrain,096a-counter,096b-backstab
 - Known Bugs: none
-- Next Task: tasks/096b-backstab.md
+- Next Task: tasks/096c-dialogue-skip.md

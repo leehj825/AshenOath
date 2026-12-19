@@ -130,6 +130,14 @@ export function showDialogue(lines, onDone) {
 
   let index = 0;
   let typing = false;
+  let finished = false;
+
+  function finish() {
+    if (finished) return;
+    finished = true;
+    finishSilently();
+    if (onDone) onDone();
+  }
 
   function setLine(i) {
     const line = lines[i];
@@ -166,16 +174,29 @@ export function showDialogue(lines, onDone) {
     }
     index++;
     if (index >= lines.length) {
-      finishSilently();
-      if (onDone) onDone();
+      finish();
     } else {
       setLine(index);
     }
   }
 
+  const skip = document.createElement('button');
+  skip.textContent = '건너뛰기';
+  skip.style.margin = '6px 0 0';
+  skip.style.padding = '4px 12px';
+  skip.style.fontSize = '13px';
+  skip.addEventListener('click', (e) => {
+    e.stopPropagation();
+    finish();
+  });
+  col.appendChild(skip);
+
   el.addEventListener('click', advance);
   keydown = (e) => {
-    if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      finish();
+    } else if (e.key === ' ' || e.key === 'Spacebar' || e.key === 'Enter') {
       e.preventDefault();
       advance();
     }
