@@ -7,7 +7,7 @@ const ZONE_COUNT = CONFIG.campaign.zoneCount;
 const NODES_PER_ZONE = CONFIG.campaign.nodesPerZone;
 
 export function createCampaign() {
-  return { zoneIndex: 0, nodeIndex: 0, cleared: [], inventory: [], bonds: {}, finished: false, endlessUnlocked: false, endless: false, depth: 0, battles: 0, ending: null };
+  return { zoneIndex: 0, nodeIndex: 0, cleared: [], inventory: [], relics: [], bonds: {}, finished: false, endlessUnlocked: false, endless: false, depth: 0, battles: 0, ending: null };
 }
 
 export function nodeId(zoneIndex, nodeIndex) {

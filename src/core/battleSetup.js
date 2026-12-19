@@ -9,6 +9,7 @@ import { getCurrentNode } from './campaign.js';
 import { getZone } from '../entities/zones.js';
 import { applyRoster } from './roster.js';
 import { createObjective } from './objectives.js';
+import { applyRelics } from '../entities/relics.js';
 
 const PLAYER_CLASSES = ['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue'];
 
@@ -59,6 +60,7 @@ export function setupBattle(campaign, rng, seed) {
       u.baseDef = u.def;
     }
   }
+  applyRelics(state, campaign.relics || []);
   startPhase(state, 'player');
   return state;
 }
