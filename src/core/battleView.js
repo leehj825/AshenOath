@@ -2,7 +2,7 @@
 import { buildMap, disposeMap } from '../map/mapRenderer.js';
 import { createHighlighter } from '../map/highlights.js';
 import { createPicker } from '../map/picking.js';
-import { createUnitMesh, placeUnitMesh, setUnitMeshState } from '../entities/unitMesh.js';
+import { createUnitMesh, placeUnitMesh, setUnitMeshState, animateAttack, animateHit, animateKO } from '../entities/unitMesh.js';
 import { createFog } from '../map/fogRenderer.js';
 import { createEffects } from '../combat/effects.js';
 import { createHud } from '../ui/hud.js';
