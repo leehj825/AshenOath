@@ -76,6 +76,7 @@ export const CONFIG = Object.freeze({
     range: 1,
     damageMult: 0.6,
   }),
+  facing: Object.freeze({ rear: 1.3, side: 1.15 }),
   campaign: Object.freeze({
     mapW: 12,
     mapH: 12,

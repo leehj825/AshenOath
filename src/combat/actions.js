@@ -5,6 +5,30 @@ import { getTile, manhattan, terrainAt } from '../map/grid.js';
 import { cancelChant } from './skills.js';
 import { CONFIG } from '../config.js';
 
+const FACING_VECTORS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
+
+function dirToFacing(dx, dy) {
+  if (Math.abs(dx) >= Math.abs(dy)) return dx > 0 ? 1 : 3;
+  return dy > 0 ? 2 : 0;
+}
+
+function facingToward(fromX, fromY, toX, toY) {
+  return dirToFacing(toX - fromX, toY - fromY);
+}
+
+function turnToward(unit, target) {
+  unit.facing = facingToward(unit.x, unit.y, target.x, target.y);
+}
+
+function facingMultiplier(attacker, target) {
+  if (target.facing === undefined) return 1;
+  const dir = FACING_VECTORS[target.facing];
+  const dot = dir[0] * (attacker.x - target.x) + dir[1] * (attacker.y - target.y);
+  if (dot > 0) return 1;
+  if (dot < 0) return CONFIG.facing.rear;
+  return CONFIG.facing.side;
+}
+
 function reachOf(state, unit) {
   const aliveUnitsList = state.units.filter((u) => u.alive && u !== unit);
   return reachable(state.grid, unit, unit.mov, unit.jump, {
@@ -27,9 +51,18 @@ export function moveUnit(state, unit, x, y) {
   const reach = reachOf(state, unit);
   const path = pathTo(reach, x, y);
   if (path.length === 0) return { ok: false, reason: 'unreachable' };
+  const fromX = unit.x;
+  const fromY = unit.y;
   unit.x = x;
   unit.y = y;
   unit.moved = true;
+  if (path.length >= 2) {
+    const prev = path[path.length - 2];
+    const last = path[path.length - 1];
+    unit.facing = dirToFacing(last.x - prev.x, last.y - prev.y);
+  } else {
+    unit.facing = dirToFacing(x - fromX, y - fromY);
+  }
   return { ok: true, path };
 }
 
@@ -41,7 +74,7 @@ export function calcDamage(state, attacker, target) {
   const { up, down, min } = CONFIG.heightAdv;
   const mult = ah - dh >= min ? up : dh - ah >= min ? down : 1;
   const def = target.def + terrainAt(state.grid, target.x, target.y).def;
-  return Math.max(1, Math.round((attacker.atk - def) * mult));
+  return Math.max(1, Math.round((attacker.atk - def) * mult * facingMultiplier(attacker, target)));
 }
 
 export function getAttackTargets(state, unit) {
@@ -62,6 +95,7 @@ export function attackUnit(state, attacker, target) {
     return { ok: false, reason: 'out of range' };
   }
   const targetWasChanting = target.chant !== null;
+  turnToward(attacker, target);
   const damage = calcDamage(state, attacker, target);
   target.hp = Math.max(0, target.hp - damage);
   let killed = false;
@@ -71,8 +105,11 @@ export function attackUnit(state, attacker, target) {
   }
   if (killed) {
     target.chant = null;
-  } else if (damage >= 1 && target.chant !== null) {
-    cancelChant(state, target);
+  } else {
+    turnToward(target, attacker);
+    if (damage >= 1 && target.chant !== null) {
+      cancelChant(state, target);
+    }
   }
   attacker.acted = true;
   state.log.push(`${attacker.name} hits ${target.name} for ${damage}`);
