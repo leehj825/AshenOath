@@ -1,0 +1,122 @@
+// 파티 관리 화면 (DOM) — 6인 카드 + 3슬롯 장비 + 전직. dark theme
+import { equip, unequip, getTotalStats, SLOTS } from '../core/equipment.js';
+import { canPromote, promote, PROMOTIONS } from '../entities/promotions.js';
+import { getItem } from '../entities/items.js';
+
+const RARITY = { common: '#9a9a9a', rare: '#4a9eff', epic: '#c04aff' };
+const SLOT_NAME = { weapon: '무기', armor: '갑옷', charm: '부적' };
+const STAT = [
+  ['atk', '공'], ['def', '방'], ['mag', '마'], ['res', '내'],
+  ['mov', '이동'], ['maxHp', '체력'], ['maxMp', '기력'],
+];
+
+export function showPartyScreen({ party, inventory, onChange, onClose }) {
+  let selected = 0;
+  let slot = null;
+
+  const overlay = document.createElement('div');
+  overlay.style.cssText =
+    'position:fixed;inset:0;background:rgba(8,8,12,.92);color:#eee;z-index:30;' +
+    'font-family:sans-serif;display:flex;align-items:center;justify-content:center;';
+  document.body.appendChild(overlay);
+
+  function close() {
+    overlay.remove();
+    if (onClose) onClose();
+  }
+  function changed() {
+    slot = null;
+    if (onChange) onChange();
+    render();
+  }
+
+  const left = document.createElement('div');
+  left.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:8px;';
+  const right = document.createElement('div');
+  right.style.cssText = 'flex:1.3;display:flex;flex-direction:column;gap:10px;min-width:0;';
+  const wrap = document.createElement('div');
+  wrap.style.cssText = 'display:flex;gap:20px;width:780px;max-width:94vw;padding:16px;';
+  wrap.appendChild(left);
+  wrap.appendChild(right);
+  overlay.appendChild(wrap);
+
+  party.forEach((u, i) => {
+    const s = getTotalStats(u);
+    const card = btn(u.name + '  Lv.' + (u.level ?? 1), () => {
+      selected = i;
+      slot = null;
+      render();
+    });
+    card.style.cssText += 'text-align:left;font-size:13px;';
+    card.innerHTML =
+      '<b>' + u.name + '</b> Lv.' + (u.level ?? 1) +
+      ' <span style="color:#999">' + (u.exp ?? 0) + 'exp</span><br>' +
+      STAT.map(([k, l]) => l + s[k]).join(' ');
+    left.appendChild(card);
+  });
+
+  function render() {
+    right.innerHTML = '';
+    const u = party[selected];
+    const total = getTotalStats(u);
+
+    const head = document.createElement('div');
+    head.style.cssText = 'fontSize:22px;color:#ffd84a;';
+    head.textContent = u.name + ' (' + (u.level ?? 1) + 'Lv)';
+    right.appendChild(head);
+
+    const stats = document.createElement('div');
+    stats.style.cssText = 'font-size:13px;line-height:1.6;color:#ccc;';
+    stats.innerHTML = STAT.map(([k, l]) => l + ' ' + total[k]).join(' &nbsp; ');
+    right.appendChild(stats);
+
+    if (slot) {
+      right.appendChild(btn('← 뒤로', () => { slot = null; render(); }));
+      const cur = u.equipment ? u.equipment[slot] : null;
+      const ids = inventory.filter((id) => {
+        const it = getItem(id);
+        return it && it.slot === slot;
+      });
+      if (cur) right.appendChild(btn('장비 해제: ' + (getItem(cur)?.name ?? cur), () => { unequip(u, slot); changed(); }));
+      ids.forEach((id) => {
+        const it = getItem(id);
+        right.appendChild(btn(it.name, () => { equip(u, id); changed(); }));
+      });
+      if (!ids.length && !cur) right.appendChild(note('장비할 아이템 없음'));
+      return;
+    }
+
+    SLOTS.forEach((sl) => {
+      const id = u.equipment ? u.equipment[sl] : null;
+      right.appendChild(btn(SLOT_NAME[sl] + ': ' + (id ? getItem(id)?.name ?? id : '(없음)'), () => { slot = sl; render(); }));
+    });
+
+    if (canPromote(u)) {
+      right.appendChild(note('전직 가능:'));
+      PROMOTIONS[u.classId].forEach((br) =>
+        right.appendChild(btn('전직 → ' + br.name, () => { promote(u, br.id); changed(); })));
+    }
+
+    right.appendChild(btn('닫기', close));
+  }
+
+  function btn(label, onClick) {
+    const b = document.createElement('button');
+    b.textContent = label;
+    b.style.cssText =
+      'padding:8px 14px;font-size:14px;cursor:pointer;border-radius:6px;' +
+      'border:1px solid #888;background:#222;color:#eee;font-family:sans-serif;';
+    b.addEventListener('click', onClick);
+    return b;
+  }
+  function note(t) {
+    const d = document.createElement('div');
+    d.style.cssText = 'font-size:13px;color:#999;';
+    d.textContent = t;
+    return d;
+  }
+
+  render();
+}
+
+export default { showPartyScreen };
