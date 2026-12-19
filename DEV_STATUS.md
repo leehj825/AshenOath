@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M8
-- Loop state: verifying 099m-roster-save
-- Session ID: ses_d72437766ffeDH8NhgJDr1BdPT
-- Done (last 3): 099k-growth,099l-roster-core,100a-ai-wolf-guard
+- Loop state: verifying 099n-party-button
+- Session ID: ses_d7227f7d3ffevSdyLg4xwGfkdf
+- Done (last 3): 099l-roster-core,099m-roster-save,100a-ai-wolf-guard
 - Known Bugs: none
-- Next Task: tasks/099m-roster-save.md
+- Next Task: tasks/099n-party-button.md

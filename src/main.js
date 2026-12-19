@@ -2,7 +2,9 @@
 import { Raycaster } from 'three';
 import { createScene } from './core/scene.js';
 import { createCampaign, getCurrentNode, completeNode, isNodeAvailable, startEndless, completeEndless } from './core/campaign.js';
-import { collectRoster } from './core/roster.js';
+import { collectRoster, applyRoster } from './core/roster.js';
+import { createUnit } from './core/state.js';
+import { showPartyScreen } from './ui/partyScreen.js';
 import { ITEMS } from './entities/items.js';
 import { setupBattle } from './core/battleSetup.js';
 import { makeRng } from './core/rng.js';
@@ -31,6 +33,29 @@ const hudRoot = document.getElementById('hud');
 const worldMap = createWorldMap(scene.scene);
 const raycaster = new Raycaster();
 const camCtl = createCameraControls(scene, canvas, { minX: -12, maxX: 24, minZ: -12, maxZ: 24 });
+const PLAYER_CLASSES = ['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue'];
+
+const partyBtn = document.createElement('button');
+partyBtn.textContent = '파티 관리';
+partyBtn.style.cssText =
+  'position:fixed;top:12px;right:12px;z-index:40;display:none;' +
+  'padding:8px 14px;font-size:14px;cursor:pointer;border-radius:6px;' +
+  'border:1px solid #888;background:#222;color:#eee;font-family:sans-serif;';
+partyBtn.addEventListener('click', () => {
+  const party = PLAYER_CLASSES.map((classId, i) => createUnit('p' + (i + 1), classId, 0, 0));
+  applyRoster(party, campaign.roster);
+  partyBtn.style.display = 'none';
+  showPartyScreen({
+    party,
+    inventory: campaign.inventory || [],
+    onChange: () => {
+      campaign.roster = collectRoster(party);
+      saveCampaign(localStorage, campaign);
+    },
+    onClose: () => setPartyButton(),
+  });
+});
+document.body.appendChild(partyBtn);
 
 let mode = 'title';
 let campaign = null;
@@ -59,17 +84,23 @@ function playPrologue() {
   showDialogue(STORY.intro, enterWorld);
 }
 
+function setPartyButton() {
+  partyBtn.style.display = mode === 'world' ? 'block' : 'none';
+}
+
 function enterWorld() {
   mode = 'world';
   campaign.endless = false;
   worldMap.show(campaign);
   scene.setView(CONFIG.camera.worldOffset);
   camCtl.frame({ x: 1.5, z: -0.5 }, WORLD_POINTS, CONFIG.camera.worldOffset);
+  setPartyButton();
 }
 
 function startBattle() {
   mode = 'battle';
   worldMap.hide();
+  setPartyButton();
   const seed = Math.floor(Math.random() * 1e6);
   const rng = makeRng(seed);
   const state = setupBattle(campaign, rng, seed);

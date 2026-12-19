@@ -3,7 +3,7 @@
 
 import { getItem } from '../entities/items.js';
 
-const SLOTS = ['weapon', 'armor', 'charm'];
+export const SLOTS = ['weapon', 'armor', 'charm'];
 
 export function itemBonus(unit) {
   const b = { atk: 0, def: 0, mag: 0, res: 0, mov: 0, maxHp: 0, maxMp: 0 };
