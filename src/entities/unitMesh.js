@@ -5,6 +5,7 @@ import { tileTopY } from '../map/mapRenderer.js';
 import { CONFIG } from '../config.js';
 import { add, addTeamRing, cone, cylinder, box, sphere, torus, shade } from './unitParts.js';
 import { PARTY_BUILDS } from './modelsParty.js';
+import { ENEMY_BUILDS } from './modelsEnemy.js';
 
 const CLASS_COLORS = {
   warrior: 0xb04040,
