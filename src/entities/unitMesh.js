@@ -7,6 +7,7 @@ import { add, addTeamRing, cone, cylinder, box, sphere, torus, shade } from './u
 import { PARTY_BUILDS } from './modelsParty.js';
 import { ENEMY_BUILDS } from './modelsEnemy.js';
 import { BOSS_BUILDS } from './modelsBoss.js';
+import { MONSTER_BUILDS } from './modelsMonster.js';
 
 const CLASS_COLORS = {
   warrior: 0xb04040,
@@ -101,31 +102,12 @@ const BUILDS = {
     add(g, cone(0.22, 0.28, 5), p.l, 0, 1.0, 0);
     add(g, cone(0.04, 0.3, 4), p.l, 0.26, 0.5, 0.12, 0, 0, 0.3);
   },
-  ash_wolf(g, c) {
-    add(g, box(0.26, 0.3, 0.6), c, 0, 0.28, 0);
-    add(g, cone(0.1, 0.3, 4), shade(c, 1.1), 0, 0.34, 0.4, Math.PI / 2, 0, 0);
-    add(g, cone(0.07, 0.16, 3), shade(c, 0.5), 0.08, 0.5, 0.05, 0, 0, 0.3);
-    add(g, cone(0.07, 0.16, 3), shade(c, 0.5), -0.08, 0.5, 0.05, 0, 0, -0.3);
-  },
-  shield_guard(g, c) {
-    const p = B(c);
-    core(g, c);
-    add(g, box(0.3, 0.5, 0.08), p.d, -0.3, 0.5, 0.18);
-    add(g, cylinder(0.03, 0.03, 0.9, 5), p.l, 0.3, 0.6, 0.05);
-    add(g, cone(0.05, 0.18, 4), p.l, 0.3, 1.08, 0.05);
-  },
   necromancer(g, c) {
     const p = B(c);
     core(g, c);
     add(g, cone(0.24, 0.4, 6), p.d, 0, 0.98, 0);
     add(g, cylinder(0.03, 0.03, 0.8, 5), p.l, 0.3, 0.5, 0.05);
     add(g, cone(0.14, 0.2, 4), p.l, 0.3, 0.9, 0.05, 0, 0, 0.7);
-  },
-  skeleton(g, c) {
-    const p = B(c);
-    core(g, c);
-    add(g, sphere(0.18, 0), p.l, 0, 0.82, 0);
-    add(g, cone(0.04, 0.6, 4), p.l, 0.3, 0.5, 0.08, 0, 0, 0.2);
   },
   ash_priest(g, c) {
     const p = B(c);
@@ -139,6 +121,7 @@ const BUILDS = {
 Object.assign(BUILDS, PARTY_BUILDS);
 Object.assign(BUILDS, ENEMY_BUILDS);
 Object.assign(BUILDS, BOSS_BUILDS);
+Object.assign(BUILDS, MONSTER_BUILDS);
 
 function defaultBuilder(g, c) {
   core(g, c);
