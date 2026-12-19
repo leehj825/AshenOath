@@ -2,6 +2,8 @@
 import { Raycaster } from 'three';
 import { createScene } from './core/scene.js';
 import { createCampaign, getCurrentNode, completeNode, isNodeAvailable, startEndless, completeEndless } from './core/campaign.js';
+import { collectRoster } from './core/roster.js';
+import { ITEMS } from './entities/items.js';
 import { setupBattle } from './core/battleSetup.js';
 import { makeRng } from './core/rng.js';
 import { saveCampaign, loadCampaign, clearSave } from './core/save.js';
@@ -91,16 +93,29 @@ function startBattle() {
   showDialogue(lines, () => {});
 }
 
+function pickLoot(zoneIndex, isBoss, rng) {
+  const rarity = isBoss || zoneIndex >= 4 ? 'epic' : zoneIndex >= 3 ? 'rare' : 'common';
+  const pool = ITEMS.filter((it) => it.rarity === rarity);
+  return pool[Math.floor((rng || Math.random)() * pool.length)] ?? pool[0];
+}
+
 function onEnd(winner) {
   battle.dispose();
   battle = null;
   if (campaign.endless) {
     if (winner === 'player') {
+      const zoneIndex = campaign.depth % 5;
+      const isBoss = (campaign.depth + 1) % CONFIG.campaign.endless.bossEvery === 0;
+      const lootId = pickLoot(zoneIndex, isBoss, curState.rng);
+      campaign.inventory = campaign.inventory || [];
+      campaign.inventory.push(lootId);
+      campaign.roster = collectRoster(curState.units);
       completeEndless(campaign);
       saveCampaign(localStorage, campaign);
       showResult({
         title: '회랑 ' + campaign.depth + '층 돌파',
         lines: ['더 깊이 내려간다.'],
+        loot: [lootId],
         buttons: [{ label: '다음 층', onClick: startBattle }, { label: '월드맵', onClick: enterWorld }],
       });
     } else {
@@ -116,6 +131,12 @@ function onEnd(winner) {
     return;
   }
   if (winner === 'player') {
+    const isBoss = curNode?.nodeType === 'boss';
+    const lootId = pickLoot(curNode?.zoneIndex ?? 0, isBoss, curState.rng);
+    const loot = [lootId];
+    campaign.inventory = campaign.inventory || [];
+    campaign.inventory.push(lootId);
+    campaign.roster = collectRoster(curState.units);
     const r = completeNode(campaign);
     saveCampaign(localStorage, campaign);
     if (r.campaignCleared) {
@@ -127,6 +148,7 @@ function onEnd(winner) {
         showDialogue(ending, () => showDialogue(EPILOGUE[choice], () => showResult({
           title: '1차 엔딩',
           lines: [choice === 'relight' ? '불씨를 이었다. 잿빛 서약이 지켜졌다.' : '불꽃을 껐다. 기억이 돌아왔다.'],
+          loot,
           buttons: [{ label: '무한 회랑', onClick: enterWorld }],
         })));
       });
@@ -138,6 +160,7 @@ function onEnd(winner) {
       const proceed = () => showResult({
         title: '승리',
         lines: [r.zoneCleared ? '권역을 돌파했다.' : '다음 노드로 진군한다.'],
+        loot,
         buttons: [{ label: '월드맵', onClick: enterWorld }],
       });
       if (post && post.length) showDialogue(post, proceed); else proceed();
