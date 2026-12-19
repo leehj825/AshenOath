@@ -8,8 +8,17 @@ import { buildEncounter, buildEndlessEncounter } from './encounter.js';
 import { getCurrentNode } from './campaign.js';
 import { getZone } from '../entities/zones.js';
 import { applyRoster } from './roster.js';
+import { createObjective } from './objectives.js';
 
 const PLAYER_CLASSES = ['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue'];
+
+function pickObjective(zoneIndex, nodeIndex, nodeType) {
+  if (nodeType === 'boss') return 'commander';
+  if (zoneIndex === 0 && nodeIndex === 1) return 'survive';
+  if (zoneIndex === 1 && nodeIndex === 0) return 'escort';
+  if (zoneIndex === 2 && nodeIndex === 1) return 'commander';
+  return 'rout';
+}
 
 export function setupBattle(campaign, rng, seed) {
   let zoneIndex;
