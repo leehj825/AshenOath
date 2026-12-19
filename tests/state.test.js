@@ -25,9 +25,9 @@ describe('createUnit', () => {
 
   it('mage unit gets a fresh copy of class skills', () => {
     const u = createUnit('m', 'mage', 0, 0);
-    expect(u.skills).toEqual(['fireball']);
+    expect(u.skills).toEqual(['fireball', 'frostShot', 'inferno']);
     u.skills.push('x');
-    expect(createUnit('m2', 'mage', 0, 0).skills).toEqual(['fireball']);
+    expect(createUnit('m2', 'mage', 0, 0).skills).toEqual(['fireball', 'frostShot', 'inferno']);
   });
 });
 

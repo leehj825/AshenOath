@@ -41,12 +41,12 @@ describe('CLASSES', () => {
   });
 
   it('mage and cleric skills', () => {
-    expect(getClass('mage').skills).toEqual(['fireball']);
-    expect(getClass('cleric').skills).toEqual(['heal']);
+    expect(getClass('mage').skills).toEqual(['fireball', 'frostShot', 'inferno']);
+    expect(getClass('cleric').skills).toEqual(['heal', 'blessing', 'greatHeal']);
   });
 
-  it('warrior has empty skills', () => {
-    expect(getClass('warrior').skills).toEqual([]);
+  it('warrior has powerStrike and crushBlow', () => {
+    expect(getClass('warrior').skills).toEqual(['powerStrike', 'crushBlow']);
   });
 
   it('ogre maxHp is 80 and goblin_shaman is enemy', () => {

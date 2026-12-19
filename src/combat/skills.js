@@ -46,7 +46,10 @@ export function useSkill(state, unit, skillId, tx, ty) {
     return { ok: true, chanting: true };
   }
   if (skill.kind === 'damage') {
-    const damage = Math.max(1, unit.mag + skill.power - target.res - terrainAt(state.grid, target.x, target.y).res);
+    const t = terrainAt(state.grid, target.x, target.y);
+    const damage = skill.stat === 'atk'
+      ? Math.max(1, unit.atk + skill.power - target.def - t.def)
+      : Math.max(1, unit.mag + skill.power - target.res - t.res);
     target.hp = Math.max(0, target.hp - damage);
     if (target.hp === 0) target.alive = false;
     state.log.push(unit.name + ' casts ' + skill.name + ' on ' + target.name + ' for ' + damage);
@@ -70,7 +73,10 @@ export function resolveChants(state, team) {
     const target = unitAt(state, unit.chant.tx, unit.chant.ty);
     const event = { casterId: unit.id, targetId: null, skillId: unit.chant.skillId, damage: null, killed: false };
     if (target && target.team !== unit.team) {
-      const damage = Math.max(1, unit.mag + skill.power - target.res - terrainAt(state.grid, target.x, target.y).res);
+      const t = terrainAt(state.grid, target.x, target.y);
+      const damage = skill.stat === 'atk'
+        ? Math.max(1, unit.atk + skill.power - target.def - t.def)
+        : Math.max(1, unit.mag + skill.power - target.res - t.res);
       target.hp = Math.max(0, target.hp - damage);
       event.damage = damage;
       event.targetId = target.id;
