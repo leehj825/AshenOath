@@ -84,7 +84,7 @@ export function createEffects(scene, grid) {
   const mpText = (x, y, text) => floatText(x, y, text, { kind: 'mp' });
   const missText = (x, y) => floatText(x, y, 'MISS', { kind: 'miss' });
 
-  function burst(x, y, color) {
+  function burst(x, y, color = 0xffa040) {
     const geo = new THREE.IcosahedronGeometry(0.3, 0);
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
     const mesh = new THREE.Mesh(geo, mat);
