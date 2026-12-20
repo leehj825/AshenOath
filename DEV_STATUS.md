@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M14
-- Loop state: verifying 161b-shake-wire
-- Session ID: ses_d6b0faeefffe1EWqXBAnsDj06C
-- Done (last 3): 160g-preview-page,160h-promoted-look,161a-shake-core
+- Loop state: verifying 162a-particles
+- Session ID: ses_d6b093f7fffe42kGcf6fjzVFSh
+- Done (last 3): 160h-promoted-look,161a-shake-core,161b-shake-wire
 - Known Bugs: none
-- Next Task: tasks/161b-shake-wire.md
+- Next Task: tasks/162a-particles.md

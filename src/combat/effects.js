@@ -107,6 +107,42 @@ export function createEffects(scene, grid) {
     slashes.push({ obj: mesh, t: 0 });
   }
 
+  function sparks(x, y, color = 0xffd060) {
+    const w = tileToWorld(x, y);
+    const baseY = tileTopY(tileOf(x, y)) + 0.7;
+    for (let i = 0; i < 14; i++) {
+      const geo = new THREE.BoxGeometry(0.08, 0.08, 0.08);
+      const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(w.x, baseY, w.z);
+      scene.add(mesh);
+      const a = Math.random() * Math.PI * 2;
+      const speed = 1.5 + Math.random() * 1.5;
+      particles.push({
+        obj: mesh, t: 0, life: 0.45, type: 'spark',
+        vel: new THREE.Vector3(Math.cos(a) * speed, 2 + Math.random(), Math.sin(a) * speed),
+      });
+    }
+  }
+
+  function dust(x, y) {
+    const w = tileToWorld(x, y);
+    const baseY = tileTopY(tileOf(x, y)) + 0.1;
+    for (let i = 0; i < 8; i++) {
+      const geo = new THREE.CylinderGeometry(0.25, 0.25, 0.12, 8);
+      const mat = new THREE.MeshBasicMaterial({ color: 0x8a7a6a, transparent: true, opacity: 0.7 });
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(w.x, baseY, w.z);
+      scene.add(mesh);
+      const a = Math.random() * Math.PI * 2;
+      const speed = 0.6 + Math.random() * 0.8;
+      particles.push({
+        obj: mesh, t: 0, life: 0.4, type: 'dust',
+        vel: new THREE.Vector3(Math.cos(a) * speed, 0, Math.sin(a) * speed),
+      });
+    }
+  }
+
   function update(dt) {
     markers.forEach((m) => {
       m.t += dt;
@@ -139,6 +175,19 @@ export function createEffects(scene, grid) {
       s.obj.scale.set(1 + 0.4 * k, 1, 1 + 0.4 * k);
       if (k >= 1) { dispose(s.obj); slashes.splice(i, 1); }
     }
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.t += dt;
+      p.vel.y -= dt * 5;
+      p.obj.position.addScaledVector(p.vel, dt);
+      const k = Math.min(p.t / p.life, 1);
+      p.obj.material.opacity = 1 - k;
+      if (p.type === 'dust') {
+        const g = 1 + 3 * k;
+        p.obj.scale.set(g, 1, g);
+      }
+      if (k >= 1) { dispose(p.obj); particles.splice(i, 1); }
+    }
   }
 
   function clear() {
@@ -150,7 +199,9 @@ export function createEffects(scene, grid) {
     bursts.length = 0;
     slashes.forEach((s) => dispose(s.obj));
     slashes.length = 0;
+    particles.forEach((p) => dispose(p.obj));
+    particles.length = 0;
   }
 
-  return { update, chantMarker, floatText, burst, slash, clear, critText, backText, healText, mpText, missText };
+  return { update, chantMarker, floatText, burst, slash, sparks, dust, clear, critText, backText, healText, mpText, missText };
 }
