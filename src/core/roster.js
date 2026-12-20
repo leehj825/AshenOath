@@ -18,6 +18,7 @@ export function collectRoster(units) {
       scars: u.scars,
       together: u.together,
       learned: u.learned,
+      burned: u.burned,
     }));
 }
 
@@ -33,6 +34,10 @@ export function applyRoster(units, roster) {
     if (entry.equipment) {
       unit.equipment = entry.equipment;
       applyEquipmentStats(unit);
+    }
+    if (entry.burned) {
+      unit.burned = entry.burned;
+      unit.maxHp -= 3 * entry.burned;
     }
     unit.hp = unit.maxHp;
     unit.mp = unit.maxMp;
