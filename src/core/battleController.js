@@ -191,7 +191,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   window.addEventListener('keydown', onThreatKey);
 
   function cancelMove() {
-    if (!lastMoved || lastMoved.unit.acted) return;
+    if (!lastMoved || lastMoved.unit.acted || !lastMoved.unit.moved) return;
+    if (unitAt(state, lastMoved.x, lastMoved.y) && unitAt(state, lastMoved.x, lastMoved.y) !== lastMoved.unit) return;
     const u = lastMoved.unit; u.x = lastMoved.x; u.y = lastMoved.y; u.moved = false;
     lastMoved = null; skillMode = null; view.hi.clear(); selectUnit(u); view.refresh(null);
   }
