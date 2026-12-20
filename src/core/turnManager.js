@@ -4,6 +4,7 @@ import { resolveChants } from '../combat/skills.js';
 import { onEnemyPhaseStart } from '../combat/bossMechanics.js';
 import { drainTorch } from './torch.js';
 import { rollReinforcement } from './reinforce.js';
+import { recordTogether } from './learn.js';
 
 export function checkWinner(state) {
   const players = aliveUnits(state, 'player');
@@ -46,6 +47,7 @@ export function endPhase(state) {
   if (checkWinner(state) !== null) return;
 
   if (state.phase === 'player') {
+    recordTogether(state);
     startPhase(state, 'enemy');
   } else {
     state.turn += 1;
