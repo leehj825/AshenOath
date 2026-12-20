@@ -53,7 +53,15 @@ export function createMotion() {
     queue(mesh, {
       delay: delay || 0, dur, done: false, elapsed: 0,
       start() {
+        mesh.userData?.onTween?.('hop', to);
         const { x, y, z } = mesh.position, sy = mesh.scale.y;
+        if (mesh.userData?.rig) {
+          return (k) => {
+            mesh.position.x = x + (to.x - x) * k;
+            mesh.position.z = z + (to.z - z) * k;
+            mesh.position.y = y + (to.y - y) * k;
+          };
+        }
         return (k) => {
           const e = easeInOut(k);
           mesh.position.x = x + (to.x - x) * e;
@@ -73,6 +81,8 @@ export function createMotion() {
     queue(mesh, {
       delay: delay || 0, dur: 0.3, done: false, elapsed: 0,
       start() {
+        mesh.userData?.onTween?.('lunge', target);
+        if (mesh.userData?.ranged) return () => {};
         return (k) => {
           const f = lungeFactor(k) * dist;
           mesh.position.x = sx + nx * f;
@@ -89,6 +99,7 @@ export function createMotion() {
     queue(mesh, {
       delay: delay || 0, dur: 0.28, done: false, elapsed: 0,
       start() {
+        mesh.userData?.onTween?.('knock', from);
         return (k) => {
           const f = 0.35 * Math.sin(Math.PI * k);
           mesh.position.x = sx + nx * f;
@@ -100,11 +111,16 @@ export function createMotion() {
     });
   }
   function die(mesh, done, delay) {
+    const rig = mesh.userData?.rig;
     const rx = mesh.rotation.x, py = mesh.position.y;
     const sx = mesh.scale.x, sy = mesh.scale.y, sz = mesh.scale.z;
     queue(mesh, {
-      delay: delay || 0, dur: 0.6, done: false, elapsed: 0,
+      delay: delay || 0, dur: rig ? 0.9 : 0.6, done: false, elapsed: 0,
       start() {
+        mesh.userData?.onTween?.('die');
+        if (rig) {
+          return (k) => { if (k >= 1 && done) done(); };
+        }
         return (k) => {
           mesh.rotation.x = rx + (Math.PI / 2 - rx) * k;
           mesh.position.y = py + Math.sin(Math.PI * k) * 0.3;
