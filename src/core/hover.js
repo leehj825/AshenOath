@@ -1,6 +1,6 @@
 // 포인터 호버 시 공격 피해 미리보기 (forecast) + 유닛/타일 정보 패널 연결
 import { showForecast, hideForecast } from '../ui/forecast.js';
-import { getAttackTargets, previewAttack } from '../combat/actions.js';
+import { getAttackTargets, previewAttack, comboMult } from '../combat/actions.js';
 import { createInfoPanel } from '../ui/infoPanel.js';
 import { getTile, terrainAt } from '../map/grid.js';
 
@@ -35,7 +35,10 @@ export function createHover({ view, state, canvas, getSelected }) {
       );
       if (enemy) {
         info.hideInfo();
-        showForecast(e.clientX, e.clientY, previewAttack(state, selected, enemy));
+        const preview = previewAttack(state, selected, enemy);
+        preview.combo = comboMult(state, selected, enemy);
+        preview.flank = !enemy.chant;
+        showForecast(e.clientX, e.clientY, preview);
         return;
       }
     }

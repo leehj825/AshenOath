@@ -25,8 +25,10 @@ function ensure() {
 export function showForecast(x, y, preview) {
   if (!preview) return;
   const el = ensure();
-  el.textContent = `피해 ${preview.damage}  반격 ${preview.counterDamage}` +
+  let text = `피해 ${preview.damage}  반격 ${preview.counterDamage}` +
     (preview.killed ? '  처치!' : '');
+  if (preview.combo > 1) text += preview.flank ? '  협공!' : '  영창 약점!';
+  el.textContent = text;
   el.style.left = `${x + 12}px`;
   el.style.top = `${y + 12}px`;
   el.style.display = 'block';
