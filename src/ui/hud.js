@@ -3,6 +3,7 @@ import { getSkill, getUnlockedSkills } from '../entities/skills.js';
 import { canUseSkill } from '../combat/skills.js';
 import { getAttackTargets } from '../combat/actions.js';
 import { canCamp } from '../core/camp.js';
+import { canBurn } from '../core/memory.js';
 import { describeObjective } from '../core/objectives.js';
 import { getClass } from '../entities/classes.js';
 import { showSettings } from './settings.js';
@@ -27,6 +28,10 @@ export function createHud(root) {
   const waitBtn = document.createElement('button');
   waitBtn.textContent = '대기';
   waitBtn.dataset.action = 'wait';
+  const burnBtn = document.createElement('button');
+  burnBtn.textContent = '기억 태우기';
+  burnBtn.dataset.action = 'burn';
+  burnBtn.title = '주변 적 모두에게 피해. 최대 체력이 영구히 3 줄어든다';
   const cancelBtn = document.createElement('button');
   cancelBtn.textContent = '이동 취소';
   cancelBtn.dataset.action = 'cancel';
@@ -36,7 +41,7 @@ export function createHud(root) {
   const campBtn = document.createElement('button');
   campBtn.textContent = '야영';
   campBtn.dataset.action = 'camp';
-  for (const b of [attackBtn, waitBtn, cancelBtn, endBtn, campBtn]) {
+  for (const b of [attackBtn, waitBtn, burnBtn, cancelBtn, endBtn, campBtn]) {
     b.style.cssText = 'min-height:44px;padding:6px 10px;font-size:14px;cursor:pointer;border-radius:4px';
   }
   buttons.appendChild(attackBtn);
@@ -46,6 +51,7 @@ export function createHud(root) {
   skillBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px';
   buttons.appendChild(skillBar);
   buttons.appendChild(waitBtn);
+  buttons.appendChild(burnBtn);
   buttons.appendChild(cancelBtn);
   buttons.appendChild(endBtn);
   buttons.appendChild(campBtn);
@@ -127,6 +133,7 @@ export function createHud(root) {
 
     attackBtn.disabled = !(selected && getAttackTargets(state, selected).length > 0);
     waitBtn.disabled = !selected;
+    burnBtn.disabled = !(selected && canBurn(selected));
     cancelBtn.disabled = !(selected && selected.moved && !selected.acted);
 
     const camp = canCamp(state);

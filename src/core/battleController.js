@@ -7,6 +7,7 @@ import { getSkillTargets, useSkill } from '../combat/skills.js';
 import { endPhase, isPhaseOver, checkWinner } from './turnManager.js';
 import { checkObjective } from './objectives.js';
 import { doCamp } from './camp.js';
+import { burnMemory } from './memory.js';
 import { checkEvents } from './battleEvents.js';
 import { threatTiles } from './threat.js';
 import { pickCampTalk } from '../entities/campTalks.js';
@@ -212,6 +213,11 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       if (action === 'wait') {
         if (selected) waitUnit(selected);
         selected = null; view.hi.clear(); afterAction(); selectNext();
+      } else if (action === 'burn') {
+        if (selected && window.confirm('기억을 태울까요? 최대 체력이 영구히 줄어듭니다.')) {
+          burnMemory(state, selected);
+          selected = null; view.hi.clear(); afterAction(); selectNext();
+        }
       } else if (action === 'end') {
       for (const u of aliveUnits(state, 'player')) u.acted = true;
       selected = null; view.hi.clear(); endPhase(state); showEvents(); runEnemies();
