@@ -6,6 +6,7 @@ import { cancelChant } from './skills.js';
 import { CONFIG } from '../config.js';
 import { grantExp } from '../core/growth.js';
 import { getBondBonus } from '../core/bond.js';
+import { oathMult } from '../entities/oaths.js';
 
 const FACING_VECTORS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
@@ -68,7 +69,7 @@ export function moveUnit(state, unit, x, y) {
   return { ok: true, path };
 }
 
-export function calcDamage(state, attacker, target) {
+function baseDamage(state, attacker, target) {
   const atkTile = getTile(state.grid, attacker.x, attacker.y);
   const defTile = getTile(state.grid, target.x, target.y);
   const ah = atkTile ? atkTile.h : 0;
@@ -93,6 +94,10 @@ export function calcDamage(state, attacker, target) {
     }
   }
   return Math.max(1, Math.round((atk - def) * mult * facingMultiplier(attacker, target)));
+}
+
+export function calcDamage(state, attacker, target) {
+  return Math.max(1, Math.round(baseDamage(state, attacker, target) * oathMult(state, attacker, target)));
 }
 
 export function previewAttack(state, attacker, target) {
