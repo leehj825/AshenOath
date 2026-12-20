@@ -3,6 +3,7 @@ import { getSkill } from '../entities/skills.js';
 import { manhattan, terrainAt, inBounds, getTile } from '../map/grid.js';
 import { unitAt } from '../core/state.js';
 import { grantExp } from '../core/growth.js';
+import { healMult } from '../entities/scars.js';
 import { CONFIG } from '../config.js';
 
 export function canUseSkill(unit, skillId) {
@@ -89,7 +90,7 @@ export function useSkill(state, unit, skillId, tx, ty) {
     }
     return { ok: true, chanting: false, damage };
   }
-  const amount = Math.min(target.maxHp - target.hp, unit.mag + skill.power);
+  const amount = Math.min(target.maxHp - target.hp, Math.round((unit.mag + skill.power) * healMult(target)));
   target.hp += amount;
   state.log.push(unit.name + '가 ' + target.name + '에게 ' + amount + ' 회복');
   if (unit.team === 'player') {
@@ -120,6 +121,7 @@ export function resolveChants(state, team) {
         const event = { casterId: unit.id, targetId: target.id, skillId: unit.chant.skillId, damage: null, killed: false };
         const damage = computeDamage(unit, target, skill, state.grid);
         target.hp = Math.max(0, target.hp - damage);
+        target.lastHit = 'fire';
         event.damage = damage;
         if (target.hp === 0) {
           target.alive = false;

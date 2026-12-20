@@ -132,6 +132,7 @@ export function attackUnit(state, attacker, target) {
   turnToward(attacker, target);
   const damage = calcDamage(state, attacker, target);
   target.hp = Math.max(0, target.hp - damage);
+  target.lastHit = 'blade';
   let killed = false;
   if (target.hp <= 0) {
     target.alive = false;
@@ -157,6 +158,7 @@ export function attackUnit(state, attacker, target) {
     if (dist <= CONFIG.counter.range && dist >= target.rangeMin && dist <= target.rangeMax) {
       counterDamage = Math.max(1, Math.round(calcDamage(state, target, attacker) * CONFIG.counter.damageMult));
       attacker.hp = Math.max(0, attacker.hp - counterDamage);
+      attacker.lastHit = 'blade';
       if (attacker.hp <= 0) attacker.alive = false;
       state.log.push(`${target.name} 반격! ${attacker.name}에게 ${counterDamage} 피해`);
     }
