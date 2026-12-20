@@ -18,6 +18,8 @@ import { showBanner } from '../ui/banner.js';
 import { getSettings } from '../ui/settings.js';
 import { playSfx } from './audio.js';
 import { awardScars } from '../entities/scars.js';
+import { rateBattle } from './rating.js';
+import { grantExp } from './growth.js';
 
 export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1, onFocus = () => {} }) {
   const view = createBattleView({ scene, state, hudRoot });
@@ -90,7 +92,15 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     state.winner = battleResult(state);
     if (state.winner && !ended && onEnd) {
       ended = true;
-      if (state.winner === 'player') awardScars(state);
+      if (state.winner === 'player') {
+        awardScars(state);
+        const r = rateBattle(state);
+        for (const u of aliveUnits(state, 'player')) grantExp(u, r.bonusExp);
+        if (r.bonusExp > 0) {
+          const parts = [r.noLoss && '무손실', r.fast && '속전'].filter(Boolean).join('·');
+          showBanner(`${parts} 보너스 +${r.bonusExp} EXP`);
+        }
+      }
       endTimer = setTimeout(() => onEnd(state.winner), 1200 + view.motion.longest() * 1000);
     }
   }
