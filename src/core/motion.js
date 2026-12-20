@@ -2,6 +2,16 @@
 export function createMotion() {
   const queueMap = new Map();
   const easeInOut = (k) => k * k * (3 - 2 * k);
+  const lungeFactor = (k) => {
+    const ks = [0, 0.25, 0.55, 1], vs = [0, -0.15, 0.65, 0];
+    for (let i = 0; i < ks.length - 1; i++) {
+      if (k <= ks[i + 1]) {
+        const t = (k - ks[i]) / (ks[i + 1] - ks[i]);
+        return vs[i] + (vs[i + 1] - vs[i]) * t;
+      }
+    }
+    return vs[vs.length - 1];
+  };
   function queue(mesh, t) {
     let q = queueMap.get(mesh);
     if (!q) { q = []; queueMap.set(mesh, q); }
@@ -55,5 +65,39 @@ export function createMotion() {
       },
     });
   }
-  return { update, busy, longest, hop };
+  function lunge(mesh, target, delay) {
+    const sx = mesh.position.x, sz = mesh.position.z;
+    const dx = target.x - sx, dz = target.z - sz;
+    const dist = Math.hypot(dx, dz);
+    const nx = dist > 0 ? dx / dist : 0, nz = dist > 0 ? dz / dist : 0;
+    queue(mesh, {
+      delay: delay || 0, dur: 0.3, done: false, elapsed: 0,
+      start() {
+        return (k) => {
+          const f = lungeFactor(k) * dist;
+          mesh.position.x = sx + nx * f;
+          mesh.position.z = sz + nz * f;
+        };
+      },
+    });
+  }
+  function knock(mesh, from, delay) {
+    const sx = mesh.position.x, sz = mesh.position.z, srz = mesh.rotation.z;
+    const dx = mesh.position.x - from.x, dz = mesh.position.z - from.z;
+    const dist = Math.hypot(dx, dz);
+    const nx = dist > 0 ? dx / dist : 0, nz = dist > 0 ? dz / dist : 0;
+    queue(mesh, {
+      delay: delay || 0, dur: 0.28, done: false, elapsed: 0,
+      start() {
+        return (k) => {
+          const f = 0.35 * Math.sin(Math.PI * k);
+          mesh.position.x = sx + nx * f;
+          mesh.position.z = sz + nz * f;
+          mesh.rotation.z = srz + 0.25 * Math.sin(k * Math.PI * 4) * (1 - k);
+          if (k >= 1) mesh.rotation.z = srz;
+        };
+      },
+    });
+  }
+  return { update, busy, longest, hop, lunge, knock };
 }
