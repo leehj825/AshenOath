@@ -217,6 +217,13 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       if (!selected) return;
       skillMode = action.slice(6);
       view.hi.show(getSkillTargets(state, selected, skillMode), 'attack');
+    } else if (action === 'attack') {
+      if (selected) {
+        skillMode = null;
+        view.hi.show(getAttackTargets(state, selected), 'attack');
+      }
+    } else if (action === 'cancel') {
+      cancelMove();
     }
   });
 
