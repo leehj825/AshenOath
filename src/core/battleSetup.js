@@ -13,6 +13,8 @@ import { createObjective } from './objectives.js';
 import { applyRelics } from '../entities/relics.js';
 import { applyOath } from '../entities/oaths.js';
 import { applyScars } from '../entities/scars.js';
+import { randInt, shuffle } from './rng.js';
+import { applyElite, ELITES } from '../entities/elites.js';
 
 const PLAYER_CLASSES = ['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue'];
 
@@ -65,6 +67,18 @@ export function setupBattle(campaign, rng, seed) {
       applyScars(u);
       u.baseAtk = u.atk;
       u.baseDef = u.def;
+    }
+  }
+  if (campaign.endless || zoneIndex >= 1) {
+    const bossId = getZone(zoneIndex).boss;
+    const nonBoss = shuffle(
+      rng,
+      state.units.filter((u) => u.team === 'enemy' && u.classId !== bossId)
+    );
+    const count = zoneIndex >= 3 ? 2 : 1;
+    const keys = Object.keys(ELITES);
+    for (let i = 0; i < count && i < nonBoss.length; i++) {
+      applyElite(nonBoss[i], keys[randInt(rng, 0, keys.length - 1)]);
     }
   }
   applyRelics(state, campaign.relics || []);
