@@ -72,6 +72,12 @@ export function setupBattle(campaign, rng, seed) {
     state.modifiers = { ...state.modifiers, ...curse.flag };
     state.curse = curse;
   }
+  if (campaign.endless) {
+    state.objective = createObjective('rout');
+  } else {
+    const node = getCurrentNode(campaign);
+    state.objective = createObjective(pickObjective(node.zoneIndex, node.nodeIndex, node.nodeType));
+  }
   startPhase(state, 'player');
   return state;
 }
