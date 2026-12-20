@@ -40,8 +40,16 @@ export function createInfoPanel() {
     el.textContent = lines.join('\n');
     el.style.display = 'block';
     if (clientX != null) {
-      el.style.left = clientX + 14 + 'px';
-      el.style.top = clientY + 14 + 'px';
+      const w = el.offsetWidth;
+      const h = el.offsetHeight;
+      el.style.left =
+        (clientX + 14 + w > window.innerWidth
+          ? clientX - 14 - w
+          : clientX + 14) + 'px';
+      el.style.top =
+        (clientY + 14 + h > window.innerHeight
+          ? clientY - 14 - h
+          : clientY + 14) + 'px';
     }
   }
 
