@@ -69,7 +69,17 @@ export function moveUnit(state, unit, x, y) {
   return { ok: true, path };
 }
 
-function baseDamage(state, attacker, target) {
+export function comboMult(state, attacker, target) {
+  let mult = 1;
+  if (manhattan(attacker.x, attacker.y, target.x, target.y) === 1) {
+    const ally = unitAt(state, 2 * target.x - attacker.x, 2 * target.y - attacker.y);
+    if (ally && ally.team === attacker.team && ally !== attacker) mult *= CONFIG.combo.flank;
+  }
+  if (target.chant) mult *= CONFIG.combo.chant;
+  return mult;
+}
+
+function baseDamage(state, attacker, target, combo) {
   const atkTile = getTile(state.grid, attacker.x, attacker.y);
   const defTile = getTile(state.grid, target.x, target.y);
   const ah = atkTile ? atkTile.h : 0;
@@ -85,18 +95,18 @@ function baseDamage(state, attacker, target) {
       const allies = state.units.filter((u) => u.alive && u.team === attacker.team);
       const bonus = getBondBonus(bonds, attacker, allies);
       const withAtk = atk + bonus.atk;
-      return Math.max(1, Math.round((withAtk - def) * mult * facingMultiplier(attacker, target)));
+      return Math.max(1, Math.round((withAtk - def) * mult * facingMultiplier(attacker, target) * combo));
     }
     if (target.team === 'player') {
       const allies = state.units.filter((u) => u.alive && u.team === target.team);
       const bonus = getBondBonus(bonds, target, allies);
-      return Math.max(1, Math.round((atk - (def + bonus.def)) * mult * facingMultiplier(attacker, target)));
+      return Math.max(1, Math.round((atk - (def + bonus.def)) * mult * facingMultiplier(attacker, target) * combo));
     }
   }
-  return Math.max(1, Math.round((atk - def) * mult * facingMultiplier(attacker, target)));
+  return Math.max(1, Math.round((atk - def) * mult * facingMultiplier(attacker, target) * combo));
 }
 
-export function calcDamage(state, attacker, target) { return Math.max(1, Math.round(baseDamage(state, attacker, target) * oathMult(state, attacker, target))); }
+export function calcDamage(state, attacker, target) { return Math.max(1, Math.round(baseDamage(state, attacker, target, comboMult(state, attacker, target)) * oathMult(state, attacker, target))); }
 
 export function previewAttack(state, attacker, target) {
   const damage = calcDamage(state, attacker, target);
