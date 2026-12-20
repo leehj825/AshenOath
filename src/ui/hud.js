@@ -2,7 +2,6 @@
 import { getSkill, getUnlockedSkills } from '../entities/skills.js';
 import { canUseSkill } from '../combat/skills.js';
 import { getAttackTargets } from '../combat/actions.js';
-import { sightRadius } from '../core/torch.js';
 import { canCamp } from '../core/camp.js';
 import { describeObjective } from '../core/objectives.js';
 import { getClass } from '../entities/classes.js';
@@ -14,7 +13,7 @@ export function createHud(root) {
     'position:fixed;left:8px;top:8px;font-size:14px;color:#ddd;background:rgba(0,0,0,.55);padding:8px;border-radius:6px;pointer-events:auto;max-width:calc(100vw - 16px)';
 
   const info = document.createElement('div');
-  info.className = 'hud-info';
+  info.className = 'hud-info hud-compact';
   root.appendChild(info);
 
   const buttons = document.createElement('div');
@@ -53,6 +52,7 @@ export function createHud(root) {
   root.appendChild(buttons);
 
   const hint = document.createElement('div');
+  hint.className = 'hud-hint';
   hint.textContent = '[T] 적 위험 범위';
   hint.style.cssText = 'margin-top:4px;font-size:12px;color:#aaa';
   root.appendChild(hint);
@@ -94,17 +94,16 @@ export function createHud(root) {
   }
 
   function update(state, selected) {
-    const phaseLabel = state.phase === 'enemy' ? '적' : '플레이어';
-    const lines = ['턴 ' + state.turn + ' — ' + phaseLabel];
-    lines.push('횃불 ' + state.torch + '/10  시야 ' + sightRadius(state));
-    lines.push('남은 야영: ' + state.campsLeft);
+    let first = '턴 ' + state.turn + ' · 횃불 ' + state.torch + '/10 · 야영 ' + state.campsLeft;
+    if (state.phase === 'enemy') first += ' · 적 턴';
+    const lines = [first];
     if (state.winner) lines.push('승자: ' + (state.winner === 'enemy' ? '적' : '플레이어'));
     if (selected) {
-      lines.push(selected.name + ' (' + (getClass(selected.classId)?.name || selected.classId) + ')');
-      lines.push('체력 ' + selected.hp + '/' + selected.maxHp);
-      lines.push('이동 ' + selected.mov + '  공격 ' + selected.atk + '  방어 ' + selected.def);
-      if (selected.maxMp > 0) lines.push('기력 ' + selected.mp + '/' + selected.maxMp);
-      if (selected.chant) lines.push('영창 중: ' + getSkill(selected.chant.skillId).name);
+      const cls = getClass(selected.classId)?.name || selected.classId;
+      lines.push(selected.name + ' (' + cls + ') 체력 ' + selected.hp + '/' + selected.maxHp + ' 기력 ' + selected.mp + '/' + selected.maxMp);
+      let stat = '이동 ' + selected.mov + ' 공격 ' + selected.atk + ' 방어 ' + selected.def;
+      if (selected.chant) stat += ' · 영창 중';
+      lines.push(stat);
     }
     info.innerText = lines.join('\n');
     logPanel.update(state.log || []);
