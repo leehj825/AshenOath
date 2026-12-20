@@ -96,9 +96,7 @@ function baseDamage(state, attacker, target) {
   return Math.max(1, Math.round((atk - def) * mult * facingMultiplier(attacker, target)));
 }
 
-export function calcDamage(state, attacker, target) {
-  return Math.max(1, Math.round(baseDamage(state, attacker, target) * oathMult(state, attacker, target)));
-}
+export function calcDamage(state, attacker, target) { return Math.max(1, Math.round(baseDamage(state, attacker, target) * oathMult(state, attacker, target))); }
 
 export function previewAttack(state, attacker, target) {
   const damage = calcDamage(state, attacker, target);
