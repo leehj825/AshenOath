@@ -1,5 +1,6 @@
 // 배틀 입력/플로우 컨트롤러 (three 렌더): 클릭/액션/적 턴/승패 처리. main.js에서 추출.
 import { createBattleView } from './battleView.js';
+import { createHover } from './hover.js';
 import { runEnemyPhase } from './enemyRunner.js';
 import { getMoveTiles, getAttackTargets, moveUnit, attackUnit, waitUnit } from '../combat/actions.js';
 import { getSkillTargets, useSkill } from '../combat/skills.js';
@@ -28,6 +29,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   let lastMoved = null;
   const events = zoneIndex >= 0 ? BATTLE_EVENTS[zoneIndex] : null;
   const fired = new Set();
+
+  const hover = createHover({ view, state, canvas, getSelected: () => selected });
 
   function playEvents() {
     if (!events) return;
@@ -238,6 +241,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     window.removeEventListener('keydown', onEscape);
     if (endTimer) { clearTimeout(endTimer); endTimer = null; }
     if (runner) runner.cancel();
+    hover.dispose();
     view.dispose();
   }
 
