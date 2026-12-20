@@ -4,8 +4,8 @@ import { createHover } from './hover.js';
 import { runEnemyPhase } from './enemyRunner.js';
 import { getMoveTiles, getAttackTargets, moveUnit, attackUnit, waitUnit } from '../combat/actions.js';
 import { getSkillTargets, useSkill } from '../combat/skills.js';
-import { endPhase, isPhaseOver, checkWinner } from './turnManager.js';
-import { checkObjective } from './objectives.js';
+import { endPhase, isPhaseOver } from './turnManager.js';
+import { battleResult } from './objectives.js';
 import { doCamp } from './camp.js';
 import { burnMemory } from './memory.js';
 import { checkEvents } from './battleEvents.js';
@@ -54,12 +54,9 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   function afterAction() {
-    state.winner = state.objective ? checkObjective(state.objective, state) : checkWinner(state);
-    if (state.winner) {
-      view.render();
-    }
+    state.winner = battleResult(state);
     view.refresh(null);
-    if (state.phase === 'player' && isPhaseOver(state)) {
+    if (!state.winner && state.phase === 'player' && isPhaseOver(state)) {
       endPhase(state);
       showEvents();
       playEvents();
@@ -86,6 +83,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   function maybeEnd() {
+    state.winner = battleResult(state);
     if (state.winner && !ended && onEnd) {
       ended = true;
       if (state.winner === 'player') awardScars(state);
