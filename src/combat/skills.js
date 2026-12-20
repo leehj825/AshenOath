@@ -109,7 +109,13 @@ export function useSkill(state, unit, skillId, tx, ty) {
     if (target.hp === 0) target.alive = false;
     if (skill.push && target.alive) {
       const bonus = pushTarget(state, unit, target, skill.push);
-      if (bonus) target.hp = Math.max(0, target.hp - bonus);
+      if (bonus) {
+        target.hp = Math.max(0, target.hp - bonus);
+        if (target.hp === 0) {
+          target.alive = false;
+          target.chant = null;
+        }
+      }
     }
     const killed = !target.alive;
     state.log.push(unit.name + '가 ' + target.name + '에게 ' + skill.name + ' 사용, ' + damage + ' 피해');
