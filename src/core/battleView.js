@@ -95,6 +95,17 @@ export function createBattleView({ scene, state, hudRoot }) {
     anim.update(dt);
   }
 
+  function worldPosOfTile(tx, ty) {
+    const w = tileToWorld(tx, ty);
+    const tile = grid.tiles[ty * grid.w + tx];
+    return { x: w.x, y: tileTopY(tile), z: w.z };
+  }
+
+  function strike(attackerId, tx, ty) {
+    const m = meshes.get(attackerId);
+    if (m) motion.lunge(m, worldPosOfTile(tx, ty));
+  }
+
   function dispose() {
     hi.clear();
     for (const m of meshes.values()) scene.scene.remove(m);
@@ -111,7 +122,7 @@ export function createBattleView({ scene, state, hudRoot }) {
     hudRoot.innerHTML = '';
   }
 
-  return { grid, meshes, hi, fx, fog, hud, pick, refresh, update, dispose, motion };
+  return { grid, meshes, hi, fx, fog, hud, pick, refresh, update, strike, dispose, motion };
 }
 
 export default createBattleView;

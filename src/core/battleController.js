@@ -68,8 +68,9 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   function runEnemies() {
     runner = runEnemyPhase(state, {
       onStep: (u, info) => {
-        if (info.damage && info.attack) {
-          view.fx.floatText(info.attack.x, info.attack.y, '-' + info.damage, '#ffffff');
+        if (info.attack) {
+          view.strike(u.id, info.attack.x, info.attack.y);
+          if (info.damage) view.fx.floatText(info.attack.x, info.attack.y, '-' + info.damage, '#ffffff');
         }
         view.refresh(null);
       },
@@ -123,6 +124,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
             view.fx.floatText(t.x, t.y, '영창!', '#c090ff');
             playSfx('chant');
           } else if (r.damage) {
+            view.strike(selected.id, t.x, t.y);
             view.fx.floatText(t.x, t.y, '-' + r.damage, '#ff8080');
             view.refresh(null);
             playSfx('hit');
@@ -158,6 +160,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       const lv = selected.level;
       const r = attackUnit(state, selected, clicked);
       if (r && r.ok) {
+        view.strike(selected.id, clicked.x, clicked.y);
         view.fx.floatText(clicked.x, clicked.y, '-' + r.damage, '#ffffff');
         playSfx(r.killed ? 'ko' : 'hit');
         if (selected.level > lv) playSfx('levelup');
