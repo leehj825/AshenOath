@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M13
-- Loop state: verifying 151c-brazier-render
-- Session ID: ses_d6dd74b91ffefSp1fTevmGMSNj
-- Done (last 3): 150d-chant-ai,151a-hazards,151b-brazier-map
+- Loop state: verifying 151d-push-skills
+- Session ID: ses_d6dd3702cffeY3snnrztc6KtNJ
+- Done (last 3): 151a-hazards,151b-brazier-map,151c-brazier-render
 - Known Bugs: none
-- Next Task: tasks/151c-brazier-render.md
+- Next Task: tasks/151d-push-skills.md
