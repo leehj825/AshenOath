@@ -1,6 +1,8 @@
 // 전투 시작 스모크 검사: 가짜 DOM으로 createBattle을 실행해 시작·갱신·적 턴에서 예외가 없는지 본다.
 import { createServer } from 'vite';
 import path from 'node:path';
+import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 
 const root = path.resolve(process.argv[2] ?? '.');
 
@@ -68,4 +70,12 @@ try {
   console.log('smoke FAIL: ' + e.stack.split('\n').slice(0, 6).join('\n'));
 }
 await server.close();
+// 자동 플레이 버그 수정(000-play-*)이 끝난 뒤부터는 타이틀→엔딩 전체 플레이도 매번 통과해야 한다
+if (!failed && fs.existsSync(path.join(root, 'tasks/done/000-play-d-burst.md'))) {
+  const r = spawnSync(process.execPath, ['tools/playthrough.mjs', '--seeds', '1,3'], { cwd: root, encoding: 'utf8', timeout: 120000 });
+  if (r.status !== 0) {
+    failed = true;
+    console.log('full playthrough FAIL:\n' + (r.stdout ?? '').split('\n').filter((l) => !l.startsWith('THREE.')).slice(-30).join('\n'));
+  }
+}
 process.exit(failed ? 1 : 0);
