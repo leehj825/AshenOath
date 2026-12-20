@@ -7,6 +7,7 @@ import { canCamp } from '../core/camp.js';
 import { describeObjective } from '../core/objectives.js';
 import { getClass } from '../entities/classes.js';
 import { showSettings } from './settings.js';
+import { createLogPanel } from './logPanel.js';
 
 export function createHud(root) {
   root.style.cssText =
@@ -78,6 +79,8 @@ export function createHud(root) {
   gearBtn.addEventListener('click', () => showSettings({ onClose: () => { /* resume battle */ } }));
   root.appendChild(gearBtn);
 
+  const logPanel = createLogPanel(root);
+
   let captionShown = false;
 
   function showCaption(objective) {
@@ -103,10 +106,8 @@ export function createHud(root) {
       if (selected.maxMp > 0) lines.push('기력 ' + selected.mp + '/' + selected.maxMp);
       if (selected.chant) lines.push('영창 중: ' + getSkill(selected.chant.skillId).name);
     }
-    if (Array.isArray(state.log)) {
-      for (const entry of state.log.slice(-3)) lines.push(String(entry));
-    }
     info.innerText = lines.join('\n');
+    logPanel.update(state.log || []);
 
     const enemies = state.units.filter((u) => u.team === 'enemy' && u.alive);
     enemyCount.textContent = '적 ' + enemies.length;
