@@ -2,9 +2,7 @@
 import { createBattleView } from './battleView.js';
 import { runEnemyPhase } from './enemyRunner.js';
 import { getMoveTiles, getAttackTargets, moveUnit, attackUnit, waitUnit } from '../combat/actions.js';
-import { getSkill, getUnlockedSkills } from '../entities/skills.js';
-import { showActionMenu, hideActionMenu, isActionMenuOpen } from '../ui/actionMenu.js';
-import { getSkillTargets, useSkill, canUseSkill } from '../combat/skills.js';
+import { getSkillTargets, useSkill } from '../combat/skills.js';
 import { endPhase, isPhaseOver, checkWinner } from './turnManager.js';
 import { checkObjective } from './objectives.js';
 import { doCamp } from './camp.js';
@@ -100,7 +98,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   function onClick(e) {
-    if (isDialogueOpen() || isActionMenuOpen()) return;
+    if (isDialogueOpen()) return;
     if (state.phase !== 'player' || state.winner) return;
     const t = view.pick(e.clientX, e.clientY);
     if (!t) return;
@@ -125,7 +123,14 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
           if (selected.level > lv) playSfx('levelup');
           skillMode = null; selected = null; view.hi.clear(); afterAction(); return;
         }
-      } else { skillMode = null; }
+      } else {
+        skillMode = null;
+        const ally = unitAt(state, t.x, t.y);
+        if (!ally || ally.team !== 'player' || ally.acted) {
+          selectUnit(selected);
+          return;
+        }
+      }
     }
     const clicked = unitAt(state, t.x, t.y);
     if (clicked && clicked.team === 'player' && !clicked.acted) { selectUnit(clicked); return; }
@@ -135,42 +140,10 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       moveUnit(state, selected, t.x, t.y);
       view.refresh(null);
       afterAction();
-      showMoveMenu(e, selected);
+      if (!state.winner) selectUnit(selected);
       return;
     }
 
-    function showMoveMenu(e, unit) {
-      const skills = getUnlockedSkills(unit).filter((sid) => canUseSkill(unit, sid));
-      const items = [
-        { id: 'attack', label: '공격', enabled: getAttackTargets(state, unit).length > 0 },
-        { id: 'skill', label: '스킬', enabled: skills.length > 0 },
-        { id: 'wait', label: '대기' },
-      ];
-      showActionMenu({
-        x: e.clientX, y: e.clientY,
-        items,
-        onPick(id) {
-          if (id === 'wait') { waitUnit(unit); selected = null; view.hi.clear(); afterAction(); return; }
-          if (id === 'attack') {
-            const targets = getAttackTargets(state, unit);
-            targets.length ? view.hi.show(targets, 'attack') : view.hi.clear();
-            return;
-          }
-          showActionMenu({
-            x: e.clientX, y: e.clientY,
-            items: skills.map((sid) => ({ id: sid, label: getSkill(sid).name, enabled: true })),
-            onPick(sid) {
-              const targets = getSkillTargets(state, unit, sid);
-              if (targets.length === 0) { view.hi.clear(); return; }
-              skillMode = sid;
-              view.hi.show(targets, 'attack');
-            },
-            onCancel() { view.hi.clear(); },
-          });
-        },
-        onCancel() { view.hi.clear(); },
-      });
-    }
     if (clicked && clicked.team === 'enemy' && getAttackTargets(state, selected).includes(clicked)) {
       const lv = selected.level;
       const r = attackUnit(state, selected, clicked);
@@ -208,13 +181,16 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
 
   function onContextMenu(e) {
     if (state.phase !== 'player' || state.winner) return;
-    e.preventDefault(); cancelMove();
+    e.preventDefault();
+    if (skillMode) { skillMode = null; selectUnit(selected); return; }
+    cancelMove();
   }
   canvas.addEventListener('contextmenu', onContextMenu);
 
   function onEscape(e) {
     if (e.key !== 'Escape') return;
     if (state.phase !== 'player' || state.winner) return;
+    if (skillMode) { skillMode = null; selectUnit(selected); return; }
     cancelMove();
   }
   window.addEventListener('keydown', onEscape);
@@ -249,7 +225,6 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   function dispose() {
-    hideActionMenu();
     canvas.removeEventListener('click', onClick);
     window.removeEventListener('keydown', onThreatKey);
     canvas.removeEventListener('contextmenu', onContextMenu);
