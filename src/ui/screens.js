@@ -3,6 +3,8 @@
 import { getItem } from '../entities/items.js';
 
 let overlay = null;
+let emberRaf = 0;
+let emberCleanup = null;
 
 const RARITY_COLOR = { common: '#9a9a9a', rare: '#4a9eff', epic: '#c04aff' };
 
