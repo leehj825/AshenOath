@@ -36,6 +36,7 @@ export function createBattleView({ scene, state, hudRoot }) {
   const motion = createMotion();
   const shake = createShake(scene.camera);
   const shakeTimers = [];
+  const fxTimers = [];
   const meshes = new Map();
   for (const u of state.units) {
     const m = createUnitMesh(u);
@@ -78,8 +79,14 @@ export function createBattleView({ scene, state, hudRoot }) {
       const tile = grid.tiles[u.y * grid.w + u.x];
       return { mesh: m, unit: u, pos: { x: w.x, y: tileTopY(tile), z: w.z } };
     });
+    const prevPos = new Map();
+    for (const u of state.units) {
+      const p = meshes.get(u.id)?.userData.prev;
+      if (p) prevPos.set(u.id, { x: p.x, y: p.y });
+    }
     const { damaged, died } = syncUnits(motion, items);
     scheduleShake(damaged, died);
+    scheduleFx(damaged, items, prevPos);
 
     for (const { mesh: m, unit: u } of items) {
       if (!motion.busy(m)) placeUnitMesh(m, grid, u);
@@ -104,6 +111,20 @@ export function createBattleView({ scene, state, hudRoot }) {
     shakeTimers.push(setTimeout(() => shake.trigger(p), ms));
   }
 
+  function scheduleFx(damaged, items, prevPos) {
+    const sparkMs = Math.max(0, motion.longest() * 1000 - 300);
+    for (const d of damaged) {
+      fxTimers.push(setTimeout(() => fx.sparks(d.unit.x, d.unit.y), sparkMs));
+    }
+    const dustMs = Math.max(0, motion.longest() * 1000);
+    for (const { unit } of items) {
+      const p = prevPos.get(unit.id);
+      if (p && (unit.x !== p.x || unit.y !== p.y)) {
+        fxTimers.push(setTimeout(() => fx.dust(unit.x, unit.y), dustMs));
+      }
+    }
+  }
+
   function update(dt) {
     fx.update(dt);
     atmo.update(dt, state.torch);
@@ -126,6 +147,7 @@ export function createBattleView({ scene, state, hudRoot }) {
   function dispose() {
     hi.clear();
     for (const t of shakeTimers) clearTimeout(t);
+    for (const t of fxTimers) clearTimeout(t);
     for (const m of meshes.values()) scene.scene.remove(m);
     meshes.clear();
     scene.scene.remove(mapGroup);
