@@ -7,6 +7,8 @@ import { createUnit } from './core/state.js';
 import { showPartyScreen } from './ui/partyScreen.js';
 import { ITEMS } from './entities/items.js';
 import { rollRelicChoices, getRelic } from './entities/relics.js';
+import { rollLoot } from './core/rewards.js';
+import { showLootChoice } from './ui/rewardScreen.js';
 import { setupBattle } from './core/battleSetup.js';
 import { makeRng } from './core/rng.js';
 import { saveCampaign, loadCampaign, clearSave } from './core/save.js';
@@ -172,39 +174,40 @@ function onEnd(winner) {
   }
   if (winner === 'player') {
     const isBoss = curNode?.nodeType === 'boss';
-    const lootId = pickLoot(curNode?.zoneIndex ?? 0, isBoss, curState.rng);
-    const loot = [lootId];
-    campaign.inventory = campaign.inventory || [];
-    campaign.inventory.push(lootId);
-    campaign.roster = collectRoster(curState.units);
-    const r = completeNode(campaign);
-    saveCampaign(localStorage, campaign);
-    if (r.campaignCleared) {
-      showChoice(FINAL_CHOICE.prompt, FINAL_CHOICE.options.map((o) => o.label), (i) => {
-        const choice = FINAL_CHOICE.options[i].id;
-        campaign.ending = choice;
-        saveCampaign(localStorage, campaign);
-        const ending = choice === 'relight' ? ENDING_RELIGHT : ENDING_EXTINGUISH;
-        showDialogue(ending, () => showDialogue(EPILOGUE[choice], () => showResult({
-          title: '1차 엔딩',
-          lines: [choice === 'relight' ? '불씨를 이었다. 잿빛 서약이 지켜졌다.' : '불꽃을 껐다. 기억이 돌아왔다.'],
+    showLootChoice(rollLoot(curNode?.zoneIndex ?? 0, isBoss, curState.rng), (lootId) => {
+      const loot = [lootId];
+      campaign.inventory = campaign.inventory || [];
+      campaign.inventory.push(lootId);
+      campaign.roster = collectRoster(curState.units);
+      const r = completeNode(campaign);
+      saveCampaign(localStorage, campaign);
+      if (r.campaignCleared) {
+        showChoice(FINAL_CHOICE.prompt, FINAL_CHOICE.options.map((o) => o.label), (i) => {
+          const choice = FINAL_CHOICE.options[i].id;
+          campaign.ending = choice;
+          saveCampaign(localStorage, campaign);
+          const ending = choice === 'relight' ? ENDING_RELIGHT : ENDING_EXTINGUISH;
+          showDialogue(ending, () => showDialogue(EPILOGUE[choice], () => showResult({
+            title: '1차 엔딩',
+            lines: [choice === 'relight' ? '불씨를 이었다. 잿빛 서약이 지켜졌다.' : '불꽃을 껐다. 기억이 돌아왔다.'],
+            loot,
+            buttons: [{ label: '무한 회랑', onClick: enterWorld }],
+          })));
+        });
+      } else {
+        const zs = curNode ? ZONE_STORY[curNode.zoneIndex] : undefined;
+        const post = curNode
+          ? (curNode.nodeType === 'boss' ? (zs?.bossDefeat ?? []) : (zs?.postBattle[curNode.nodeIndex] ?? []))
+          : undefined;
+        const proceed = () => showResult({
+          title: '승리',
+          lines: [r.zoneCleared ? '권역을 돌파했다.' : '다음 노드로 진군한다.', ...(curState.news ?? [])],
           loot,
-          buttons: [{ label: '무한 회랑', onClick: enterWorld }],
-        })));
-      });
-    } else {
-      const zs = curNode ? ZONE_STORY[curNode.zoneIndex] : undefined;
-      const post = curNode
-        ? (curNode.nodeType === 'boss' ? (zs?.bossDefeat ?? []) : (zs?.postBattle[curNode.nodeIndex] ?? []))
-        : undefined;
-      const proceed = () => showResult({
-        title: '승리',
-        lines: [r.zoneCleared ? '권역을 돌파했다.' : '다음 노드로 진군한다.', ...(curState.news ?? [])],
-        loot,
-        buttons: [{ label: '월드맵', onClick: enterWorld }],
-      });
-      if (post && post.length) showDialogue(post, proceed); else proceed();
-    }
+          buttons: [{ label: '월드맵', onClick: enterWorld }],
+        });
+        if (post && post.length) showDialogue(post, proceed); else proceed();
+      }
+    });
   } else {
     showDialogue(STORY.defeat, () => showResult({
       title: '패배',
