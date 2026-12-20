@@ -21,8 +21,10 @@ function fake() {
     construct() { return fake(); },
   });
 }
+const clicks = [];
 globalThis.window = fake();
 globalThis.document = fake();
+document.createElement = () => { const el = fake(); el.addEventListener = (t, fn) => { if (t === 'click') clicks.push(fn); }; return el; };
 globalThis.localStorage = { getItem: () => null, setItem() {}, removeItem() {} };
 globalThis.requestAnimationFrame = () => 0;
 globalThis.Image = fake();
@@ -48,6 +50,18 @@ try {
   await new Promise((done) => runEnemyPhase(state, { delay: 1, onStep: () => battle.update(0.1), onDone: done }));
   battle.update(0.1);
   battle.dispose();
+  // 승리 흐름: 적이 모두 쓰러진 뒤 턴 종료 → onEnd('player') 가 와야 한다
+  clicks.length = 0;
+  const win = setupBattle(createCampaign(), makeRng(1), 1);
+  let won = null;
+  const b2 = createBattle({ scene, camera: scene.camera, canvas, state: win, hudRoot: fake(), onEnd: (w) => { won = w; }, zoneIndex: 0 });
+  for (const u of win.units) if (u.team === 'enemy') { u.alive = false; u.hp = 0; }
+  const t = { dataset: { action: 'end' }, disabled: false };
+  t.closest = () => t;
+  for (const fn of clicks.slice()) fn({ target: t, stopPropagation() {}, preventDefault() {} });
+  await new Promise((r) => setTimeout(r, 1500));
+  b2.dispose();
+  if (won !== 'player') throw new Error('victory flow broken: onEnd -> ' + won);
   console.log('smoke ok: units=' + state.units.length);
 } catch (e) {
   failed = e;
