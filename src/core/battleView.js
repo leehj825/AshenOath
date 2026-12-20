@@ -27,6 +27,7 @@ export function createBattleView({ scene, state, hudRoot }) {
   const pick = createPicker(scene.camera, scene.renderer.domElement, mapGroup,
     () => state.units.filter((u) => u.alive && meshes.has(u.id)).map((u) => ({ unit: u, mesh: meshes.get(u.id) })));
 
+  const anim = createAnimator();
   const meshes = new Map();
   for (const u of state.units) {
     const m = createUnitMesh(u);
@@ -42,7 +43,6 @@ export function createBattleView({ scene, state, hudRoot }) {
   const chant = createChantRenderer(scene.scene, grid);
   const hud = createHud(hudRoot);
   const atmo = createAtmosphere(scene.scene, state.zoneIndex);
-  const anim = createAnimator();
 
   function refresh(selected) {
     for (const u of state.units) {
