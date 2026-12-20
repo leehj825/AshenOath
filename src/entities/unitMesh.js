@@ -5,7 +5,7 @@ import { CONFIG } from '../config.js';
 function tileTopY(tile) {
   return tile.h * CONFIG.HEIGHT_STEP + CONFIG.HEIGHT_STEP;
 }
-import { add, addTeamRing, cone, cylinder, box, sphere, torus, shade } from './unitParts.js';
+import { add, addTeamRing, cone, cylinder, box, sphere, torus, shade, PAL } from './unitParts.js';
 import { PARTY_BUILDS } from './modelsParty.js';
 import { ENEMY_BUILDS } from './modelsEnemy.js';
 import { BOSS_BUILDS } from './modelsBoss.js';
@@ -144,6 +144,11 @@ export function createUnitMesh(unit) {
     group.add(f.root);
     group.userData.rig = f;
     group.userData.ranged = look.attack === 'shoot' || look.attack === 'cast';
+    if (unit.branch) {
+      const D = f.dims;
+      add(f.j.torso, box(0.5, 0.6, 0.05), PAL.gold, 0, D.chest * 0.45, -0.24, 0.18, 0, 0);
+      add(f.j.head, torus(D.headR * 0.9, 0.03, 6, 16), PAL.gold, 0, D.neck + D.headR + 0.05, 0, -Math.PI / 2);
+    }
   } else {
     (BUILDS[unit.classId] ?? defaultBuilder)(group, color);
   }
