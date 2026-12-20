@@ -15,6 +15,7 @@ import { showDialogue, isDialogueOpen } from '../ui/dialogue.js';
 import { unitAt, aliveUnits } from './state.js';
 import { BATTLE_EVENTS } from '../story/battleEvents.js';
 import { showBanner } from '../ui/banner.js';
+import { playSfx } from './audio.js';
 
 export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1 }) {
   const view = createBattleView({ scene, state, hudRoot });
@@ -103,19 +104,25 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     if (state.phase !== 'player' || state.winner) return;
     const t = view.pick(e.clientX, e.clientY);
     if (!t) return;
+    playSfx('click');
     if (skillMode) {
       const sk = getSkillTargets(state, selected, skillMode);
       if (sk.some((s) => s.x === t.x && s.y === t.y)) {
         const r = useSkill(state, selected, skillMode, t.x, t.y);
         if (r && r.ok) {
+          const lv = selected.level;
           if (r.chanting) {
             view.fx.floatText(t.x, t.y, '영창!', '#c090ff');
+            playSfx('chant');
           } else if (r.damage) {
             view.fx.floatText(t.x, t.y, '-' + r.damage, '#ff8080');
             view.refresh(null);
+            playSfx('hit');
           } else if (r.amount) {
             view.fx.floatText(t.x, t.y, '+' + r.amount, '#7CFC7C');
+            playSfx('heal');
           }
+          if (selected.level > lv) playSfx('levelup');
           skillMode = null; selected = null; view.hi.clear(); afterAction(); return;
         }
       } else { skillMode = null; }
@@ -165,8 +172,13 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       });
     }
     if (clicked && clicked.team === 'enemy' && getAttackTargets(state, selected).includes(clicked)) {
+      const lv = selected.level;
       const r = attackUnit(state, selected, clicked);
-      if (r && r.ok) view.fx.floatText(clicked.x, clicked.y, '-' + r.damage, '#ffffff');
+      if (r && r.ok) {
+        view.fx.floatText(clicked.x, clicked.y, '-' + r.damage, '#ffffff');
+        playSfx(r.killed ? 'ko' : 'hit');
+        if (selected.level > lv) playSfx('levelup');
+      }
       selected = null; view.hi.clear(); afterAction();
     }
   }
