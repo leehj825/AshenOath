@@ -14,6 +14,10 @@ export function collectRoster(units) {
       exp: u.exp,
       equipment: u.equipment ?? { weapon: null, armor: null, charm: null },
       branch: u.branch,
+      oath: u.oath,
+      scars: u.scars,
+      together: u.together,
+      learned: u.learned,
     }));
 }
 
@@ -33,6 +37,14 @@ export function applyRoster(units, roster) {
     unit.hp = unit.maxHp;
     unit.mp = unit.maxMp;
     unit.exp = entry.exp ?? 0;
+    if (entry.oath != null) unit.oath = entry.oath;
+    if (entry.scars) unit.scars = [...entry.scars];
+    if (entry.together) unit.together = { ...entry.together };
+    if (entry.learned) {
+      unit.learned = [...entry.learned];
+      const skills = unit.skills ?? (unit.skills = []);
+      for (const id of entry.learned) if (!skills.includes(id)) skills.push(id);
+    }
   }
 }
 
