@@ -58,7 +58,11 @@ export function createEffects(scene, grid) {
   }
 
   function floatText(x, y, text, opts) {
-    const style = styleFor(opts);
+    const kind = opts && typeof opts === 'object' ? opts.kind : null;
+    let style = styleFor(opts);
+    const dmg = parseInt((text.match(/(\d+)/) || ['0'])[0], 10) || 0;
+    if (kind === 'crit' || dmg >= 15) style = { color: '#ffa040', scale: 1.6 };
+    const sx = 1.2 * style.scale, sy = 0.6 * style.scale;
     const canvas = document.createElement('canvas');
     canvas.width = 64; canvas.height = 32;
     const ctx = canvas.getContext('2d');
@@ -71,11 +75,11 @@ export function createEffects(scene, grid) {
     const tex = new THREE.CanvasTexture(canvas);
     const mat = new THREE.SpriteMaterial({ map: tex, transparent: true });
     const sprite = new THREE.Sprite(mat);
-    sprite.scale.set(1.2 * style.scale, 0.6 * style.scale, 1);
+    sprite.scale.set(sx, sy, 1);
     const w = tileToWorld(x, y);
     sprite.position.set(w.x, tileTopY(tileOf(x, y)) + 1.2, w.z);
     scene.add(sprite);
-    floaters.push({ obj: sprite, t: 0 });
+    floaters.push({ obj: sprite, t: 0, pop: true, sx, sy });
   }
 
   const critText = (x, y, text) => floatText(x, y, text, { kind: 'crit' });
@@ -154,6 +158,10 @@ export function createEffects(scene, grid) {
     for (let i = floaters.length - 1; i >= 0; i--) {
       const f = floaters[i];
       f.t += dt;
+      if (f.pop) {
+        const m = Math.max(1, 2 - f.t / 0.15);
+        f.obj.scale.set(f.sx * m, f.sy * m, 1);
+      }
       f.obj.position.y += dt / 0.9;
       f.obj.material.opacity = Math.max(0, 1 - f.t / 0.9);
       if (f.t >= 0.9) { dispose(f.obj); floaters.splice(i, 1); }
