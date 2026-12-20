@@ -135,6 +135,7 @@ export const CONFIG = Object.freeze({
       recoverRatio: 0.1,
     }),
   }),
+  hazard: Object.freeze({ bump: 4, water: 8, brazier: 6, fall: 4 }),
 });
 
 export default CONFIG;

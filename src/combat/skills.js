@@ -1,6 +1,6 @@
 // 순수 스킬 검증·타깃 계산: canUseSkill, getSkillTargets (three/DOM 없음)
 import { getSkill } from '../entities/skills.js';
-import { manhattan, terrainAt, inBounds, getTile } from '../map/grid.js';
+import { manhattan, terrainAt, getTile } from '../map/grid.js';
 import { unitAt } from '../core/state.js';
 import { grantExp } from '../core/growth.js';
 import { healMult } from '../entities/scars.js';
@@ -50,14 +50,43 @@ function pushTarget(state, caster, target, dist) {
   let dx = 0, dy = 0;
   if (target.x !== caster.x) dx = Math.sign(target.x - caster.x);
   else if (target.y !== caster.y) dy = Math.sign(target.y - caster.y);
-  let px = target.x, py = target.y, moved = 0;
+  let px = target.x, py = target.y;
+  let bonus = 0;
+  let fell = false;
   for (let i = 0; i < dist; i++) {
     const nx = px + dx, ny = py + dy;
-    if (!inBounds(state.grid, nx, ny) || getTile(state.grid, nx, ny).blocked || unitAt(state, nx, ny)) break;
-    px = nx; py = ny; moved++;
+    const cur = getTile(state.grid, px, py);
+    const next = getTile(state.grid, nx, ny);
+    if (!next) break;
+    if (next.blocked) {
+      if (next.type === 'water') {
+        bonus = CONFIG.hazard.water;
+        state.log.push(target.name + ' 익사 위험');
+      } else if (next.type === 'brazier') {
+        bonus = CONFIG.hazard.brazier;
+        state.log.push(target.name + ' 화로에 부딪힘');
+      } else {
+        bonus = CONFIG.hazard.bump;
+      }
+      break;
+    }
+    if (unitAt(state, nx, ny)) {
+      bonus = CONFIG.hazard.bump;
+      break;
+    }
+    if (cur && next.h > cur.h) {
+      bonus = CONFIG.hazard.bump;
+      break;
+    }
+    px = nx; py = ny;
+    if (cur && next.h < cur.h && !fell) {
+      bonus += CONFIG.hazard.fall;
+      fell = true;
+      state.log.push(target.name + ' 낙하');
+    }
   }
   target.x = px; target.y = py;
-  return moved < dist ? 4 : 0;
+  return bonus;
 }
 
 export function useSkill(state, unit, skillId, tx, ty) {
