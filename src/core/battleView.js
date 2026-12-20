@@ -16,6 +16,8 @@ import { createAtmosphere } from './atmosphere.js';
 import { createAnimator } from './animator.js';
 import { buildDecor } from '../map/decor.js';
 import { getZone } from '../entities/zones.js';
+import { createShake } from './shake.js';
+import { CONFIG } from '../config.js';
 
 export function createBattleView({ scene, state, hudRoot }) {
   const grid = state.grid;
@@ -32,6 +34,8 @@ export function createBattleView({ scene, state, hudRoot }) {
 
   const anim = createAnimator();
   const motion = createMotion();
+  const shake = createShake(scene.camera);
+  const shakeTimers = [];
   const meshes = new Map();
   for (const u of state.units) {
     const m = createUnitMesh(u);
@@ -74,7 +78,8 @@ export function createBattleView({ scene, state, hudRoot }) {
       const tile = grid.tiles[u.y * grid.w + u.x];
       return { mesh: m, unit: u, pos: { x: w.x, y: tileTopY(tile), z: w.z } };
     });
-    syncUnits(motion, items);
+    const { damaged, died } = syncUnits(motion, items);
+    scheduleShake(damaged, died);
 
     for (const { mesh: m, unit: u } of items) {
       if (!motion.busy(m)) placeUnitMesh(m, grid, u);
@@ -88,10 +93,22 @@ export function createBattleView({ scene, state, hudRoot }) {
     hud.update(state, selected);
   }
 
+  function scheduleShake(damaged, died) {
+    let p = 0;
+    if (died.length) p = 1.2;
+    else if (damaged.length) {
+      p = damaged.some((d) => d.amount >= d.unit.maxHp * CONFIG.shake.threshold) ? 1 : 0.4;
+    }
+    if (!p) return;
+    const ms = Math.max(0, motion.longest() * 1000 - 300);
+    shakeTimers.push(setTimeout(() => shake.trigger(p), ms));
+  }
+
   function update(dt) {
     fx.update(dt);
     atmo.update(dt, state.torch);
     motion.update(dt);
+    shake.update(dt);
     anim.update(dt);
   }
 
@@ -108,6 +125,7 @@ export function createBattleView({ scene, state, hudRoot }) {
 
   function dispose() {
     hi.clear();
+    for (const t of shakeTimers) clearTimeout(t);
     for (const m of meshes.values()) scene.scene.remove(m);
     meshes.clear();
     scene.scene.remove(mapGroup);
