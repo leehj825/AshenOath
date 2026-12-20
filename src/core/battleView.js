@@ -37,6 +37,7 @@ export function createBattleView({ scene, state, hudRoot }) {
   const shake = createShake(scene.camera);
   const shakeTimers = [];
   const fxTimers = [];
+  const prevChants = new Map();
   const meshes = new Map();
   for (const u of state.units) {
     const m = createUnitMesh(u);
@@ -88,6 +89,16 @@ export function createBattleView({ scene, state, hudRoot }) {
     scheduleShake(damaged, died);
     scheduleFx(damaged, items, prevPos);
 
+    for (const u of state.units) {
+      if (!u.alive) continue;
+      const prev = prevChants.get(u.id);
+      if (prev && !u.chant && damaged.length) scheduleBlast(prev);
+    }
+    prevChants.clear();
+    for (const u of state.units) {
+      if (u.chant) prevChants.set(u.id, { skillId: u.chant.skillId, tx: u.chant.tx, ty: u.chant.ty });
+    }
+
     for (const { mesh: m, unit: u } of items) {
       if (!motion.busy(m)) placeUnitMesh(m, grid, u);
       if (!motion.busy(m)) setUnitMeshState(m, u);
@@ -109,6 +120,14 @@ export function createBattleView({ scene, state, hudRoot }) {
     if (!p) return;
     const ms = Math.max(0, motion.longest() * 1000 - 300);
     shakeTimers.push(setTimeout(() => shake.trigger(p), ms));
+  }
+
+  function scheduleBlast(chant) {
+    const ms = Math.max(0, motion.longest() * 1000 - 300);
+    fxTimers.push(setTimeout(() => {
+      fx.explosion(chant.tx, chant.ty);
+      shake.trigger(1);
+    }, ms));
   }
 
   function scheduleFx(damaged, items, prevPos) {
