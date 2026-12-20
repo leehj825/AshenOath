@@ -1,6 +1,6 @@
 // 배틀 씬 세업/리프레시 로직 (three 렌더)
 import { buildMap, disposeMap, tileTopY } from '../map/mapRenderer.js';
-import { tileToWorld } from '../map/grid.js';
+import { tileToWorld, manhattan } from '../map/grid.js';
 import { createMotion } from './motion.js';
 import { syncUnits } from './motionSync.js';
 import { createHighlighter } from '../map/highlights.js';
@@ -141,7 +141,17 @@ export function createBattleView({ scene, state, hudRoot }) {
 
   function strike(attackerId, tx, ty) {
     const m = meshes.get(attackerId);
-    if (m) motion.lunge(m, worldPosOfTile(tx, ty));
+    if (!m) return;
+    const u = state.units.find((v) => v.id === attackerId);
+    if (!u) return;
+    const ax = u.x, ay = u.y;
+    if (manhattan(ax, ay, tx, ty) >= 2) {
+      const colors = { archer: 0xd8c090, mage: 0xff7a30, cleric: 0xfff0a0 };
+      fx.projectile(ax, ay, tx, ty, colors[u.classId] ?? 0xffffff);
+    } else {
+      motion.lunge(m, worldPosOfTile(tx, ty));
+      fxTimers.push(setTimeout(() => fx.slash(ax, ay, tx, ty), 150));
+    }
   }
 
   function dispose() {
