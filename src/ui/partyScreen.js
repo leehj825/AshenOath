@@ -2,6 +2,7 @@
 import { equip, unequip, getTotalStats, SLOTS } from '../core/equipment.js';
 import { canPromote, promote, PROMOTIONS } from '../entities/promotions.js';
 import { getItem } from '../entities/items.js';
+import { growthSection } from './growthPanel.js';
 
 const RARITY = { common: '#9a9a9a', rare: '#4a9eff', epic: '#c04aff' };
 const SLOT_NAME = { weapon: '무기', armor: '갑옷', charm: '부적' };
@@ -35,7 +36,7 @@ export function showPartyScreen({ party, inventory, onChange, onClose }) {
   const right = document.createElement('div');
   right.style.cssText = 'flex:1.3;display:flex;flex-direction:column;gap:10px;min-width:0;';
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'display:flex;gap:20px;width:780px;max-width:94vw;padding:16px;';
+  wrap.style.cssText = 'display:flex;gap:20px;width:780px;max-width:94vw;padding:16px;max-height:92vh;overflow-y:auto;';
   wrap.appendChild(left);
   wrap.appendChild(right);
   overlay.appendChild(wrap);
@@ -97,6 +98,7 @@ export function showPartyScreen({ party, inventory, onChange, onClose }) {
         right.appendChild(btn('전직 → ' + br.name, () => { promote(u, br.id); changed(); })));
     }
 
+    right.appendChild(growthSection(u, party, changed));
     right.appendChild(btn('닫기', close));
   }
 
