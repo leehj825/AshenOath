@@ -3,6 +3,7 @@ import { RANGER_LOOKS } from './looksRanger.js';
 import { CASTER_LOOKS } from './looksCaster.js';
 import { ROGUE_LOOKS } from './looksRogue.js';
 import { GOBLIN_LOOKS } from './looksGoblin.js';
+import { UNDEAD_LOOKS } from './looksUndead.js';
 
 export const LOOKS = {};
 Object.assign(LOOKS, PARTY_LOOKS);
@@ -10,3 +11,4 @@ Object.assign(LOOKS, RANGER_LOOKS);
 Object.assign(LOOKS, CASTER_LOOKS);
 Object.assign(LOOKS, ROGUE_LOOKS);
 Object.assign(LOOKS, GOBLIN_LOOKS);
+Object.assign(LOOKS, UNDEAD_LOOKS);
