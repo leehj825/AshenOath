@@ -23,6 +23,7 @@ import { createWorldMap } from './map/worldMap.js';
 import { createBattle } from './core/battleController.js';
 import { showDialogue, showChoice } from './ui/dialogue.js';
 import { showTitle, showResult } from './ui/screens.js';
+import { showSettings } from './ui/settings.js';
 import { showRelicChoice } from './ui/relicScreen.js';
 import { createCameraControls } from './core/cameraControls.js';
 import { CONFIG } from './config.js';
