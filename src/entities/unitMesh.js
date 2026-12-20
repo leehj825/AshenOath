@@ -1,8 +1,10 @@
 // 로우폴리 유닛 메쉬 생성/배치/상태 (three 렌더)
 import * as THREE from 'three';
 import { tileToWorld } from '../map/grid.js';
-import { tileTopY } from '../map/mapRenderer.js';
 import { CONFIG } from '../config.js';
+function tileTopY(tile) {
+  return tile.h * CONFIG.HEIGHT_STEP + CONFIG.HEIGHT_STEP;
+}
 import { add, addTeamRing, cone, cylinder, box, sphere, torus, shade } from './unitParts.js';
 import { PARTY_BUILDS } from './modelsParty.js';
 import { ENEMY_BUILDS } from './modelsEnemy.js';
@@ -153,6 +155,17 @@ export function setUnitMeshState(mesh, unit) {
   const base = mesh.userData.baseScale ?? 1;
   const s = unit.acted ? base * 0.85 : base;
   mesh.scale.set(s, s, s);
+
+  mesh.traverse((o) => {
+    if (!o.isMesh) return;
+    if (!mesh.userData.colorsReady) {
+      o.material = o.material.clone();
+      o.material.userData.baseColor = o.material.color.clone();
+    }
+    const bc = o.material.userData.baseColor;
+    if (bc) o.material.color.copy(unit.acted ? bc.clone().multiplyScalar(0.4) : bc);
+  });
+  mesh.userData.colorsReady = true;
 }
 
 export function animateAttack(mesh, targetPos, done) {
