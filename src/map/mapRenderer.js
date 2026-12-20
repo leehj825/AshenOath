@@ -80,6 +80,14 @@ export function buildMap(grid) {
   const disposables = [];
   const tex = loadBaseTextures();
 
+  // shared brazier bowl (dark cylinder) + flame cone (orange emissive), reused per tile
+  const bowlGeo = new THREE.CylinderGeometry(CONFIG.TILE * 0.18, CONFIG.TILE * 0.13, CONFIG.HEIGHT_STEP * 0.25, 6);
+  const bowlMat = new THREE.MeshStandardMaterial({ color: CONFIG.tileColors.wall, flatShading: true });
+  const flameGeo = new THREE.ConeGeometry(CONFIG.TILE * 0.14, CONFIG.HEIGHT_STEP * 0.6, 6);
+  const flameMat = new THREE.MeshStandardMaterial({ color: CONFIG.tileColors.brazier, emissive: CONFIG.tileColors.brazier, emissiveIntensity: 1.4, flatShading: true });
+  geometries.push(bowlGeo, flameGeo);
+  disposables.push(bowlMat, flameMat);
+
   for (let y = 0; y < grid.h; y++) {
     for (let x = 0; x < grid.w; x++) {
       const tile = grid.tiles[y * grid.w + x];
@@ -106,6 +114,15 @@ export function buildMap(grid) {
       mesh.position.set(p.x, top - boxH / 2, p.z);
       mesh.userData = { tileX: x, tileY: y };
       group.add(mesh);
+
+      if (tile.type === 'brazier') {
+        const bowl = new THREE.Mesh(bowlGeo, bowlMat);
+        bowl.position.set(p.x, top + CONFIG.HEIGHT_STEP * 0.12, p.z);
+        group.add(bowl);
+        const flame = new THREE.Mesh(flameGeo, flameMat);
+        flame.position.set(p.x, top + CONFIG.HEIGHT_STEP * 0.4, p.z);
+        group.add(flame);
+      }
     }
   }
 
