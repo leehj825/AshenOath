@@ -26,13 +26,19 @@ function makeLabel(text) {
   return sprite;
 }
 
-function makeNode(zi, ni, type, x, z) {
-  const geo = type === 'boss'
-    ? new THREE.CylinderGeometry(0.85, 1.0, 0.7, 6)
-    : new THREE.CylinderGeometry(0.6, 0.7, 0.4, 8);
+function makeNodeGeo(type, cleared) {
+  if (cleared) return new THREE.TorusGeometry(0.45, 0.12, 6, 12);
+  if (type === 'boss') return new THREE.CylinderGeometry(0.85, 1.0, 0.7, 6);
+  if (type === 'camp') return new THREE.ConeGeometry(0.7, 0.9, 4);
+  return new THREE.BoxGeometry(0.7, 0.7, 0.7);
+}
+
+function makeNode(zi, ni, type, x, z, cleared) {
+  const geo = makeNodeGeo(type, cleared);
+  const y = cleared ? 0.35 : 0.3;
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x55555c, flatShading: true }));
-  mesh.position.set(x, 0.3, z);
-  mesh.userData = { zoneIndex: zi, nodeIndex: ni, baseY: 0.3, type, isBoss: type === 'boss' };
+  mesh.position.set(x, y, z);
+  mesh.userData = { zoneIndex: zi, nodeIndex: ni, baseY: y, type, isBoss: type === 'boss', cleared: !!cleared };
   return mesh;
 }
 
