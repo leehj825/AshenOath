@@ -10,6 +10,7 @@ export function createEffects(scene, grid) {
   const projectiles = [];
   const particles = [];
   const slashes = [];
+  const rings = [];
 
   const tileOf = (x, y) => grid.tiles[y * grid.w + x];
 
@@ -147,6 +148,49 @@ export function createEffects(scene, grid) {
     }
   }
 
+  function projectile(fromX, fromY, toX, toY, color = 0xffd060, arc = 0.8) {
+    const wa = tileToWorld(fromX, fromY);
+    const wb = tileToWorld(toX, toY);
+    const ya = tileTopY(tileOf(fromX, fromY)) + 0.5;
+    const yb = tileTopY(tileOf(toX, toY)) + 0.5;
+    const geo = new THREE.SphereGeometry(0.18, 10, 8);
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(wa.x, ya, wa.z);
+    scene.add(mesh);
+    const trail = [];
+    const trailGeo = new THREE.SphereGeometry(0.08, 6, 5);
+    for (let i = 0; i < 5; i++) {
+      const tmat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.5 });
+      const t = new THREE.Mesh(trailGeo, tmat);
+      t.position.copy(mesh.position);
+      scene.add(t);
+      trail.push(t);
+    }
+    projectiles.push({
+      obj: mesh, trail, t: 0,
+      from: new THREE.Vector3(wa.x, ya, wa.z),
+      to: new THREE.Vector3(wb.x, yb, wb.z),
+      arc,
+    });
+  }
+
+  function explosion(x, y, color = 0xff7a30) {
+    const w = tileToWorld(x, y);
+    const baseY = tileTopY(tileOf(x, y)) + 0.1;
+    const geo = new THREE.RingGeometry(0.1, 0.3, 24);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({
+      color, transparent: true, opacity: 1, side: THREE.DoubleSide,
+    });
+    const ring = new THREE.Mesh(geo, mat);
+    ring.position.set(w.x, baseY, w.z);
+    scene.add(ring);
+    rings.push({ obj: ring, t: 0 });
+    burst(x, y, color);
+    sparks(x, y, color);
+  }
+
   function update(dt) {
     markers.forEach((m) => {
       m.t += dt;
@@ -183,6 +227,40 @@ export function createEffects(scene, grid) {
       s.obj.scale.set(1 + 0.4 * k, 1, 1 + 0.4 * k);
       if (k >= 1) { dispose(s.obj); slashes.splice(i, 1); }
     }
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+      const p = projectiles[i];
+      p.t += dt;
+      const k = Math.min(p.t / 0.25, 1);
+      const e = 1 - (1 - k) * (1 - k);
+      const px = p.from.x + (p.to.x - p.from.x) * e;
+      const pz = p.from.z + (p.to.z - p.from.z) * e;
+      const py = p.from.y + (p.to.y - p.from.y) * e + Math.sin(k * Math.PI) * p.arc;
+      p.obj.position.set(px, py, pz);
+      p.obj.material.opacity = 1 - k;
+      for (let j = 0; j < p.trail.length; j++) {
+        const te = Math.max(0, k - j * 0.04);
+        const tx = p.from.x + (p.to.x - p.from.x) * te;
+        const tz = p.from.z + (p.to.z - p.from.z) * te;
+        const ty = p.from.y + (p.to.y - p.from.y) * te + Math.sin(te * Math.PI) * p.arc;
+        p.trail[j].position.set(tx, ty, tz);
+        p.trail[j].material.opacity = 0.5 * (1 - k);
+      }
+      if (k >= 1) {
+        dispose(p.obj);
+        p.trail.forEach((t) => { scene.remove(t); t.material.dispose(); });
+        p.trail[0].geometry.dispose();
+        projectiles.splice(i, 1);
+      }
+    }
+    for (let i = rings.length - 1; i >= 0; i--) {
+      const r = rings[i];
+      r.t += dt;
+      const k = Math.min(r.t / 0.5, 1);
+      const s = 0.3 + 3 * k;
+      r.obj.scale.set(s, s, s);
+      r.obj.material.opacity = 1 - k;
+      if (k >= 1) { dispose(r.obj); rings.splice(i, 1); }
+    }
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.t += dt;
@@ -209,7 +287,15 @@ export function createEffects(scene, grid) {
     slashes.length = 0;
     particles.forEach((p) => dispose(p.obj));
     particles.length = 0;
+    projectiles.forEach((p) => {
+      dispose(p.obj);
+      p.trail.forEach((t) => { scene.remove(t); t.material.dispose(); });
+      p.trail[0].geometry.dispose();
+    });
+    projectiles.length = 0;
+    rings.forEach((r) => dispose(r.obj));
+    rings.length = 0;
   }
 
-  return { update, chantMarker, floatText, burst, slash, sparks, dust, clear, critText, backText, healText, mpText, missText };
+  return { update, chantMarker, floatText, burst, slash, sparks, dust, projectile, explosion, clear, critText, backText, healText, mpText, missText };
 }
