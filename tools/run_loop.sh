@@ -80,6 +80,9 @@ verify() { # echoes failure output; returns nonzero on failure
   if [ $rc -eq 0 ]; then out=$(npm run build --silent 2>&1) || rc=1; fi
   if [ $rc -eq 0 ] && [ -n "${CHECK:-}" ]; then out=$(bash -c "$CHECK" 2>&1) || { rc=1; out="check failed: $CHECK
 $out"; }; fi
+  # 전투가 실제로 시작되는지 매 태스크마다 확인 (테스트·빌드가 못 잡는 실행 오류)
+  if [ $rc -eq 0 ] && [ -f tools/smoke_battle.mjs ]; then out=$(node tools/smoke_battle.mjs 2>&1) || { rc=1; out="battle start is broken (node tools/smoke_battle.mjs):
+$out"; }; fi
   [ $rc -ne 0 ] && printf '%s\n' "$out" | tail -60
   return $rc
 }
@@ -141,7 +144,7 @@ do_task() { # taskfile ; returns 0 done, 1 blocked
 
   snapshot "wip: snapshot before $TASKNAME"
   CHECK=$(sed -n 's/^check:[[:space:]]*//p' "$tf" | head -1)
-  export VERIFY_CMD="npm test --silent && npm run build --silent${CHECK:+ && { $CHECK; \}}"
+  export VERIFY_CMD="npm test --silent && npm run build --silent && node tools/smoke_battle.mjs${CHECK:+ && { $CHECK; \}}"
   ATTEMPT=1
   prompt=$(build_prompt "$tf")
   while :; do
