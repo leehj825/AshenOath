@@ -10,6 +10,7 @@ import { getIntents } from './intent.js';
 import { createEffects } from '../combat/effects.js';
 import { createHud } from '../ui/hud.js';
 import { createAtmosphere } from './atmosphere.js';
+import { createAnimator } from './animator.js';
 
 export function createBattleView({ scene, state, hudRoot }) {
   const grid = state.grid;
@@ -26,6 +27,7 @@ export function createBattleView({ scene, state, hudRoot }) {
     const m = createUnitMesh(u);
     scene.scene.add(m);
     placeUnitMesh(m, grid, u);
+    anim.add(m);
     setUnitMeshState(m, u);
     meshes.set(u.id, m);
   }
@@ -35,6 +37,7 @@ export function createBattleView({ scene, state, hudRoot }) {
   const chant = createChantRenderer(scene.scene, grid);
   const hud = createHud(hudRoot);
   const atmo = createAtmosphere(scene.scene, state.zoneIndex);
+  const anim = createAnimator();
 
   function refresh(selected) {
     for (const u of state.units) {
@@ -42,6 +45,7 @@ export function createBattleView({ scene, state, hudRoot }) {
       if (!m) {
         m = createUnitMesh(u);
         scene.scene.add(m);
+        anim.add(m);
         meshes.set(u.id, m);
       }
       placeUnitMesh(m, grid, u);
@@ -57,6 +61,7 @@ export function createBattleView({ scene, state, hudRoot }) {
   function update(dt) {
     fx.update(dt);
     atmo.update(dt, state.torch);
+    anim.update(dt);
   }
 
   function dispose() {
