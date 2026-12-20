@@ -10,6 +10,8 @@ import { PARTY_BUILDS } from './modelsParty.js';
 import { ENEMY_BUILDS } from './modelsEnemy.js';
 import { BOSS_BUILDS } from './modelsBoss.js';
 import { MONSTER_BUILDS } from './modelsMonster.js';
+import { LOOKS } from './rig/looks.js';
+import { buildFigure } from './rig/figure.js';
 
 const CLASS_COLORS = {
   warrior: 0xb04040,
@@ -134,7 +136,17 @@ export function createUnitMesh(unit) {
   const group = new THREE.Group();
   const color = CLASS_COLORS[unit.classId] ?? 0xcccccc;
 
-  (BUILDS[unit.classId] ?? defaultBuilder)(group, color);
+  const look = LOOKS[unit.classId];
+  if (look) {
+    const f = buildFigure(look);
+    f.look = look;
+    f.root.scale.setScalar(0.7);
+    group.add(f.root);
+    group.userData.rig = f;
+    group.userData.ranged = look.attack === 'shoot' || look.attack === 'cast';
+  } else {
+    (BUILDS[unit.classId] ?? defaultBuilder)(group, color);
+  }
   addTeamRing(group, unit.team);
 
   group.userData.unitId = unit.id;
