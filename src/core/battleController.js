@@ -19,7 +19,7 @@ import { getSettings } from '../ui/settings.js';
 import { playSfx } from './audio.js';
 import { awardScars } from '../entities/scars.js';
 
-export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1 }) {
+export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1, onFocus = () => {} }) {
   const view = createBattleView({ scene, state, hudRoot });
   view.refresh(null);
 
@@ -70,6 +70,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     runner = runEnemyPhase(state, {
       getDelay: () => getSettings().fastEnemyPhase ? view.motion.longest() * 500 : view.motion.longest() * 1000,
       onStep: (u, info) => {
+        onFocus?.(u.x, u.y);
         if (info.attack) {
           view.strike(u.id, info.attack.x, info.attack.y);
           if (info.damage) view.fx.floatText(info.attack.x, info.attack.y, '-' + info.damage, '#ffffff');
