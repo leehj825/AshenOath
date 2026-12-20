@@ -11,11 +11,16 @@ import { createEffects } from '../combat/effects.js';
 import { createHud } from '../ui/hud.js';
 import { createAtmosphere } from './atmosphere.js';
 import { createAnimator } from './animator.js';
+import { buildDecor } from '../map/decor.js';
+import { getZone } from '../entities/zones.js';
 
 export function createBattleView({ scene, state, hudRoot }) {
   const grid = state.grid;
   const mapGroup = buildMap(grid);
   scene.scene.add(mapGroup);
+
+  const decor = buildDecor(grid, getZone(state.zoneIndex).id);
+  scene.scene.add(decor);
 
   const fx = createEffects(scene.scene, grid);
   const hi = createHighlighter(scene.scene, grid);
@@ -75,6 +80,8 @@ export function createBattleView({ scene, state, hudRoot }) {
     fx.clear();
     atmo.dispose();
     disposeMap(mapGroup);
+    scene.scene.remove(decor);
+    for (const d of decor.userData.disposables) d.dispose();
     hudRoot.innerHTML = '';
   }
 
