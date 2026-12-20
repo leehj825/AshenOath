@@ -15,6 +15,7 @@ import { showDialogue, isDialogueOpen } from '../ui/dialogue.js';
 import { unitAt, aliveUnits } from './state.js';
 import { BATTLE_EVENTS } from '../story/battleEvents.js';
 import { showBanner } from '../ui/banner.js';
+import { getSettings } from '../ui/settings.js';
 import { playSfx } from './audio.js';
 import { awardScars } from '../entities/scars.js';
 
@@ -67,6 +68,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
 
   function runEnemies() {
     runner = runEnemyPhase(state, {
+      getDelay: () => getSettings().fastEnemyPhase ? view.motion.longest() * 500 : view.motion.longest() * 1000,
       onStep: (u, info) => {
         if (info.attack) {
           view.strike(u.id, info.attack.x, info.attack.y);
@@ -88,7 +90,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     if (state.winner && !ended && onEnd) {
       ended = true;
       if (state.winner === 'player') awardScars(state);
-      endTimer = setTimeout(() => onEnd(state.winner), 1200);
+      endTimer = setTimeout(() => onEnd(state.winner), 1200 + view.motion.longest() * 1000);
     }
   }
 
@@ -110,6 +112,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
 
   function onClick(e) {
     if (isDialogueOpen()) return;
+    if (view.motion.longest() > 0.05) return;
     if (state.phase !== 'player' || state.winner) return;
     const t = view.pick(e.clientX, e.clientY);
     if (!t) return;

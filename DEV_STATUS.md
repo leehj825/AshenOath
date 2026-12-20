@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M14
-- Loop state: verifying 160d-motion-strike
-- Session ID: ses_d6b610caaffeblW64W2vwAc7gc
-- Done (last 3): 160a3-motion-die,160b-motion-sync,160c-motion-wire
+- Loop state: verifying 160e-enemy-pacing
+- Session ID: ses_d6b5a1198ffeVEVXfOHux85MBx
+- Done (last 3): 160b-motion-sync,160c-motion-wire,160d-motion-strike
 - Known Bugs: none
-- Next Task: tasks/160d-motion-strike.md
+- Next Task: tasks/160e-enemy-pacing.md

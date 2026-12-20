@@ -5,7 +5,7 @@ import { useSkill } from '../combat/skills.js';
 import { endPhase, checkWinner } from './turnManager.js';
 import { getSettings } from '../ui/settings.js';
 
-export function runEnemyPhase(state, { delay = 350, onStep, onDone } = {}) {
+export function runEnemyPhase(state, { delay = 350, onStep, onDone, getDelay } = {}) {
   const eff = getSettings().fastEnemyPhase ? delay / 2 : delay;
   const units = state.units.filter((u) => u.alive && u.team === 'enemy' && !u.acted);
   let i = 0;
@@ -60,7 +60,7 @@ export function runEnemyPhase(state, { delay = 350, onStep, onDone } = {}) {
       onDone?.();
       return;
     }
-    timer = setTimeout(tick, delay);
+    timer = setTimeout(tick, eff + (getDelay?.() ?? 0));
   }
 
   timer = setTimeout(tick, delay);
