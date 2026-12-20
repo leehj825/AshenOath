@@ -136,6 +136,17 @@ const cases = {
     console.log('boss win rates', r);
     assert.ok(r[0] >= 0.6 && r[1] >= 0.45 && r[2] >= 0.3, 'boss too hard: ' + r);
   },
+  async intent() {
+    const { getIntents } = await load('core/intent.js');
+    const a = mk('p1', 'warrior', 1, 4), e = mk('e1', 'orc', 1, 1);
+    e.moved = true;
+    const s = world(a, e);
+    let rolls = 0;
+    s.rng = () => { rolls++; return 0.5; };
+    const got = getIntents(s);
+    assert.deepEqual(got, [{ enemyId: 'e1', targetId: 'p1' }]);
+    assert.deepEqual([e.x, e.y, e.moved, a.hp, rolls], [1, 1, true, a.maxHp, 0], 'must not change state');
+  },
 };
 
 await cases[process.argv[2]]();
