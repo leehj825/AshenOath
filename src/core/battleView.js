@@ -5,6 +5,7 @@ import { createPicker } from '../map/picking.js';
 import { createUnitMesh, placeUnitMesh, setUnitMeshState, animateAttack, animateHit, animateKO } from '../entities/unitMesh.js';
 import { createFog } from '../map/fogRenderer.js';
 import { createIntentLines } from '../map/intentRenderer.js';
+import { createChantRenderer } from '../map/chantRenderer.js';
 import { getIntents } from './intent.js';
 import { createEffects } from '../combat/effects.js';
 import { createHud } from '../ui/hud.js';
@@ -31,6 +32,7 @@ export function createBattleView({ scene, state, hudRoot }) {
 
   const fog = createFog(scene.scene, grid);
   const intent = createIntentLines(scene.scene, grid);
+  const chant = createChantRenderer(scene.scene, grid);
   const hud = createHud(hudRoot);
   const atmo = createAtmosphere(scene.scene, state.zoneIndex);
 
@@ -48,6 +50,7 @@ export function createBattleView({ scene, state, hudRoot }) {
     }
     fog.update(state, meshes);
     intent.update(state, state.phase === 'player' ? getIntents(state) : []);
+    chant.update(state);
     hud.update(state, selected);
   }
 
@@ -62,6 +65,7 @@ export function createBattleView({ scene, state, hudRoot }) {
     meshes.clear();
     scene.scene.remove(mapGroup);
     intent.dispose();
+    chant.dispose();
     fog.dispose();
     fx.clear();
     atmo.dispose();
