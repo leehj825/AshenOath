@@ -12,6 +12,7 @@ import { applyRoster } from './roster.js';
 import { createObjective } from './objectives.js';
 import { applyRelics } from '../entities/relics.js';
 import { applyOath } from '../entities/oaths.js';
+import { applyScars } from '../entities/scars.js';
 
 const PLAYER_CLASSES = ['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue'];
 
@@ -61,6 +62,7 @@ export function setupBattle(campaign, rng, seed) {
   for (const u of state.units) {
     if (u.team === 'player') {
       applyOath(u);
+      applyScars(u);
       u.baseAtk = u.atk;
       u.baseDef = u.def;
     }

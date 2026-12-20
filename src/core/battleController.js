@@ -15,6 +15,7 @@ import { unitAt, aliveUnits } from './state.js';
 import { BATTLE_EVENTS } from '../story/battleEvents.js';
 import { showBanner } from '../ui/banner.js';
 import { playSfx } from './audio.js';
+import { awardScars } from '../entities/scars.js';
 
 export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1 }) {
   const view = createBattleView({ scene, state, hudRoot });
@@ -86,6 +87,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   function maybeEnd() {
     if (state.winner && !ended && onEnd) {
       ended = true;
+      if (state.winner === 'player') awardScars(state);
       endTimer = setTimeout(() => onEnd(state.winner), 1200);
     }
   }
