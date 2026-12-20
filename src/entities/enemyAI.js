@@ -23,6 +23,14 @@ function pickTarget(list) {
 const BACKLINE = new Set(['mage', 'cleric', 'archer']);
 
 function pickFoe(state, unit, foes) {
+  const chanting = foes.filter((f) => f.chant);
+  if (chanting.length > 0) {
+    let nearest = chanting[0];
+    for (const f of chanting) {
+      if (manhattan(unit.x, unit.y, f.x, f.y) < manhattan(unit.x, unit.y, nearest.x, nearest.y)) nearest = f;
+    }
+    return nearest;
+  }
   let pool = foes;
   if (unit.classId === 'ash_wolf') {
     const back = foes.filter((f) => BACKLINE.has(f.classId));
