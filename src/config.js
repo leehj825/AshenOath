@@ -19,6 +19,7 @@ export const CONFIG = Object.freeze({
     wall: 0x3a3a42,
     forest: 0x2f5f2f,
     ruin: 0x8a8a92,
+    brazier: 0xb5521e,
   }),
   terrain: Object.freeze({
     floor: Object.freeze({ def: 0, res: 0, moveCost: 1 }),
@@ -28,6 +29,7 @@ export const CONFIG = Object.freeze({
     water: Object.freeze({ def: -1, res: 0, moveCost: 2 }),
     forest: Object.freeze({ def: 2, res: 0, moveCost: 1 }),
     ruin: Object.freeze({ def: 1, res: 1, moveCost: 1 }),
+    brazier: Object.freeze({ def: 0, res: 0, moveCost: 1 }),
   }),
   shallowWaterOpacity: 0.65,
   heightAdv: Object.freeze({ up: 1.15, down: 0.9, min: 1 }),

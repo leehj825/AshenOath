@@ -113,6 +113,18 @@ export function generateMap(seed, themeId) {
     setTile(grid, s[0], s[1], { type: btype, blocked: false, h: 0 });
   }
 
+  const spawnKeys = new Set(spawns.map(([sx, sy]) => `${sx},${sy}`));
+  let placed = 0;
+  for (let tries = 0; tries < 300 && placed < 2; tries++) {
+    const bx = randInt(rng, 0, w - 1);
+    const by = randInt(rng, 0, h - 1);
+    const t = getTile(grid, bx, by);
+    if (!t || t.blocked || spawnKeys.has(`${bx},${by}`)) continue;
+    if (inPlayerArea(bx, by) || inEnemyArea(bx, by, area)) continue;
+    setTile(grid, bx, by, { type: 'brazier', blocked: true, h: 0 });
+    placed++;
+  }
+
   for (let iter = 0; iter < 60; iter++) {
     const reached = floodReach(grid, 1, 9);
     let need = false;
@@ -143,6 +155,15 @@ export function generateMap(seed, themeId) {
     }
     if (!best) break;
     setTile(grid, best.x, best.y, { blocked: false, h: 0 });
+  }
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const t = getTile(grid, x, y);
+      if (t && t.type === 'brazier' && !t.blocked) {
+        setTile(grid, x, y, { type: btype, blocked: false, h: 0 });
+      }
+    }
   }
 
   return grid;
