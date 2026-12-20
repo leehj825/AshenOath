@@ -35,6 +35,8 @@ export const CONFIG = Object.freeze({
     move: 0x4aa3ff,
     attack: 0xff4a4a,
     select: 0xffd84a,
+    chantPlayer: 0xff884a,
+    chantEnemy: 0x9b4aff,
     opacity: 0.55,
   }),
   zones: Object.freeze({
