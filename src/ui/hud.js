@@ -1,6 +1,7 @@
 // 턴 순서 바, 유닛 스탯, 액션 버튼, 스킬 바 (DOM only)
 import { getSkill, getUnlockedSkills } from '../entities/skills.js';
 import { canUseSkill } from '../combat/skills.js';
+import { getAttackTargets } from '../combat/actions.js';
 import { sightRadius } from '../core/torch.js';
 import { canCamp } from '../core/camp.js';
 import { describeObjective } from '../core/objectives.js';
@@ -16,28 +17,38 @@ export function createHud(root) {
   root.appendChild(info);
 
   const buttons = document.createElement('div');
-  buttons.className = 'hud-buttons';
-  buttons.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-top:6px';
+  buttons.className = 'hud-actionbar';
+  buttons.style.cssText =
+    'position:fixed;left:8px;right:8px;bottom:8px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;z-index:6;pointer-events:auto';
+
+  const attackBtn = document.createElement('button');
+  attackBtn.textContent = '공격';
+  attackBtn.dataset.action = 'attack';
   const waitBtn = document.createElement('button');
   waitBtn.textContent = '대기';
   waitBtn.dataset.action = 'wait';
+  const cancelBtn = document.createElement('button');
+  cancelBtn.textContent = '이동 취소';
+  cancelBtn.dataset.action = 'cancel';
   const endBtn = document.createElement('button');
   endBtn.textContent = '턴 종료';
   endBtn.dataset.action = 'end';
   const campBtn = document.createElement('button');
   campBtn.textContent = '야영';
   campBtn.dataset.action = 'camp';
-  for (const b of [waitBtn, endBtn, campBtn]) {
+  for (const b of [attackBtn, waitBtn, cancelBtn, endBtn, campBtn]) {
     b.style.cssText = 'min-height:44px;padding:6px 10px;font-size:14px;cursor:pointer;border-radius:4px';
   }
-  buttons.appendChild(waitBtn);
-  buttons.appendChild(endBtn);
-  buttons.appendChild(campBtn);
+  buttons.appendChild(attackBtn);
 
   const skillBar = document.createElement('div');
   skillBar.className = 'hud-skills';
-  skillBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;width:100%';
+  skillBar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px';
   buttons.appendChild(skillBar);
+  buttons.appendChild(waitBtn);
+  buttons.appendChild(cancelBtn);
+  buttons.appendChild(endBtn);
+  buttons.appendChild(campBtn);
   root.appendChild(buttons);
 
   const hint = document.createElement('div');
@@ -62,7 +73,7 @@ export function createHud(root) {
   gearBtn.textContent = '⚙';
   gearBtn.title = '설정';
   gearBtn.style.cssText =
-    'position:fixed;bottom:8px;right:8px;z-index:6;width:40px;height:40px;font-size:20px;cursor:pointer;' +
+    'position:fixed;top:48px;right:8px;z-index:6;width:40px;height:40px;font-size:20px;cursor:pointer;' +
     'border-radius:50%;border:1px solid #888;background:#222;color:#eee';
   gearBtn.addEventListener('click', () => showSettings({ onClose: () => { /* resume battle */ } }));
   root.appendChild(gearBtn);
@@ -113,6 +124,10 @@ export function createHud(root) {
     } else {
       banner.hidden = true;
     }
+
+    attackBtn.disabled = !(selected && getAttackTargets(state, selected).length > 0);
+    waitBtn.disabled = !selected;
+    cancelBtn.disabled = !(selected && selected.moved && !selected.acted);
 
     const camp = canCamp(state);
     campBtn.disabled = !camp.ok;
