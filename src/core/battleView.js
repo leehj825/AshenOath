@@ -1,5 +1,8 @@
 // 배틀 씬 세업/리프레시 로직 (three 렌더)
-import { buildMap, disposeMap } from '../map/mapRenderer.js';
+import { buildMap, disposeMap, tileTopY } from '../map/mapRenderer.js';
+import { tileToWorld } from '../map/grid.js';
+import { createMotion } from './motion.js';
+import { syncUnits } from './motionSync.js';
 import { createHighlighter } from '../map/highlights.js';
 import { createPicker } from '../map/picking.js';
 import { createUnitMesh, placeUnitMesh, setUnitMeshState, animateAttack, animateHit, animateKO } from '../entities/unitMesh.js';
@@ -28,6 +31,7 @@ export function createBattleView({ scene, state, hudRoot }) {
     () => state.units.filter((u) => u.alive && meshes.has(u.id)).map((u) => ({ unit: u, mesh: meshes.get(u.id) })));
 
   const anim = createAnimator();
+  const motion = createMotion();
   const meshes = new Map();
   for (const u of state.units) {
     const m = createUnitMesh(u);
@@ -37,6 +41,14 @@ export function createBattleView({ scene, state, hudRoot }) {
     setUnitMeshState(m, u);
     meshes.set(u.id, m);
   }
+
+  const items0 = state.units.map((u) => {
+    const m = meshes.get(u.id);
+    const w = tileToWorld(u.x, u.y);
+    const tile = grid.tiles[u.y * grid.w + u.x];
+    return { mesh: m, unit: u, pos: { x: w.x, y: tileTopY(tile), z: w.z } };
+  });
+  syncUnits(motion, items0);
 
   const fog = createFog(scene.scene, grid);
   const intent = createIntentLines(scene.scene, grid);
@@ -53,10 +65,23 @@ export function createBattleView({ scene, state, hudRoot }) {
         anim.add(m);
         meshes.set(u.id, m);
       }
-      placeUnitMesh(m, grid, u);
-      setUnitMeshState(m, u);
       fx.chantMarker(u, !!u.chant && u.alive);
     }
+
+    const items = state.units.map((u) => {
+      const m = meshes.get(u.id);
+      const w = tileToWorld(u.x, u.y);
+      const tile = grid.tiles[u.y * grid.w + u.x];
+      return { mesh: m, unit: u, pos: { x: w.x, y: tileTopY(tile), z: w.z } };
+    });
+    syncUnits(motion, items);
+
+    for (const { mesh: m, unit: u } of items) {
+      if (!motion.busy(m)) placeUnitMesh(m, grid, u);
+      if (!motion.busy(m)) setUnitMeshState(m, u);
+      else m.visible = true;
+    }
+
     fog.update(state, meshes);
     intent.update(state, state.phase === 'player' ? getIntents(state) : []);
     chant.update(state);
@@ -66,6 +91,7 @@ export function createBattleView({ scene, state, hudRoot }) {
   function update(dt) {
     fx.update(dt);
     atmo.update(dt, state.torch);
+    motion.update(dt);
     anim.update(dt);
   }
 
@@ -85,7 +111,7 @@ export function createBattleView({ scene, state, hudRoot }) {
     hudRoot.innerHTML = '';
   }
 
-  return { grid, meshes, hi, fx, fog, hud, pick, refresh, update, dispose };
+  return { grid, meshes, hi, fx, fog, hud, pick, refresh, update, dispose, motion };
 }
 
 export default createBattleView;
