@@ -1,6 +1,8 @@
 // 유닛/타일 호버 정보 패널 (고정 DOM, pointer-events none)
 import { CONFIG } from '../config.js';
 import { getClass } from '../entities/classes.js';
+import { OATHS } from '../entities/oaths.js';
+import { SCARS } from '../entities/scars.js';
 
 const TERRAIN_NAMES = {
   floor: '바닥',
@@ -25,11 +27,13 @@ export function createInfoPanel() {
     if (data.kind === 'unit') {
       const u = data.unit;
       const cls = getClass(u.classId);
-      lines = [
-        `${u.name} (${cls?.name ?? u.classId}) Lv.${u.level}`,
-        `HP ${u.hp}/${u.maxHp}  MP ${u.mp}/${u.maxMp}`,
-        `공 ${u.atk}  수 ${u.def}  이동 ${u.mov}`,
-      ];
+       lines = [
+         `${u.name} (${cls?.name ?? u.classId}) Lv.${u.level}`,
+         `HP ${u.hp}/${u.maxHp}  MP ${u.mp}/${u.maxMp}`,
+         `공 ${u.atk}  수 ${u.def}  이동 ${u.mov}`,
+       ];
+       if (u.oath) lines.push(`서약: ${OATHS[u.oath].name}`);
+       if (u.scars?.length) lines.push('흉터: ' + u.scars.map((s) => SCARS[s].name).join(', '));
     } else {
       const t = data.terrain;
       lines = [

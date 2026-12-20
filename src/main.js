@@ -199,7 +199,7 @@ function onEnd(winner) {
         : undefined;
       const proceed = () => showResult({
         title: '승리',
-        lines: [r.zoneCleared ? '권역을 돌파했다.' : '다음 노드로 진군한다.'],
+        lines: [r.zoneCleared ? '권역을 돌파했다.' : '다음 노드로 진군한다.', ...(curState.news ?? [])],
         loot,
         buttons: [{ label: '월드맵', onClick: enterWorld }],
       });
