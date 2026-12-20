@@ -99,5 +99,30 @@ export function createMotion() {
       },
     });
   }
-  return { update, busy, longest, hop, lunge, knock };
+  function die(mesh, done, delay) {
+    const rx = mesh.rotation.x, py = mesh.position.y;
+    const sx = mesh.scale.x, sy = mesh.scale.y, sz = mesh.scale.z;
+    queue(mesh, {
+      delay: delay || 0, dur: 0.6, done: false, elapsed: 0,
+      start() {
+        return (k) => {
+          mesh.rotation.x = rx + (Math.PI / 2 - rx) * k;
+          mesh.position.y = py + Math.sin(Math.PI * k) * 0.3;
+          const s = 1 - 0.8 * k;
+          mesh.scale.x = sx * s;
+          mesh.scale.y = sy * s;
+          mesh.scale.z = sz * s;
+          if (k >= 1) {
+            mesh.rotation.x = rx;
+            mesh.position.y = py;
+            mesh.scale.x = sx;
+            mesh.scale.y = sy;
+            mesh.scale.z = sz;
+            if (done) done();
+          }
+        };
+      },
+    });
+  }
+  return { update, busy, longest, hop, lunge, knock, die };
 }
