@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M14
-- Loop state: verifying 164a-camera-follow
-- Session ID: ses_d6adb5c9cffehT2lDexaZuqj5r
-- Done (last 3): 163a-projectiles,163b-projectiles-wire,163c-chant-blast
+- Loop state: verifying 170a-elites
+- Session ID: ses_d6ad94e97ffe4HuL3VuXp6js4N
+- Done (last 3): 163b-projectiles-wire,163c-chant-blast,164a-camera-follow
 - Known Bugs: none
-- Next Task: tasks/164a-camera-follow.md
+- Next Task: tasks/170a-elites.md
