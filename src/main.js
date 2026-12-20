@@ -27,6 +27,7 @@ import { showSettings } from './ui/settings.js';
 import { showRelicChoice } from './ui/relicScreen.js';
 import { createCameraControls } from './core/cameraControls.js';
 import { CONFIG } from './config.js';
+import { playTitleMusic, playZoneMusic, playBattleMusic } from './core/music.js';
 
 const canvas = document.getElementById('game');
 const scene = createScene(canvas);
@@ -95,6 +96,7 @@ function enterWorld() {
   mode = 'world';
   campaign.endless = false;
   worldMap.show(campaign);
+  playZoneMusic(campaign.zoneIndex);
   scene.setView(CONFIG.camera.worldOffset);
   camCtl.frame({ x: 1.5, z: -0.5 }, WORLD_POINTS, CONFIG.camera.worldOffset);
   setPartyButton();
@@ -126,6 +128,7 @@ function startBattle() {
   curState = state;
   lastPhase = state.phase;
   battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: state.zoneIndex });
+  playBattleMusic(state.zoneIndex);
   showDialogue(lines, () => {});
 }
 
@@ -231,6 +234,7 @@ canvas.addEventListener('click', (e) => {
   }
 });
 
+playTitleMusic();
 showTitle({
   hasSave: !!loadCampaign(localStorage),
   onNew: () => {
