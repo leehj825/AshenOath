@@ -100,6 +100,12 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     view.hud.update(state, selected);
   }
 
+  function selectNext() {
+    if (state.winner || state.phase !== 'player') return;
+    const next = aliveUnits(state, 'player').find((u) => !u.acted);
+    if (next) selectUnit(next);
+  }
+
   function onClick(e) {
     if (isDialogueOpen()) return;
     if (state.phase !== 'player' || state.winner) return;
@@ -124,7 +130,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
             playSfx('heal');
           }
           if (selected.level > lv) playSfx('levelup');
-          skillMode = null; selected = null; view.hi.clear(); afterAction(); return;
+          skillMode = null; selected = null; view.hi.clear(); afterAction(); selectNext(); return;
         }
       } else {
         skillMode = null;
@@ -156,6 +162,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
         if (selected.level > lv) playSfx('levelup');
       }
       selected = null; view.hi.clear(); afterAction();
+      selectNext();
     }
   }
 
@@ -200,10 +207,10 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
 
   view.hud.onAction((action) => {
     if (state.phase !== 'player' || state.winner) return;
-    if (action === 'wait') {
-      if (selected) waitUnit(selected);
-      selected = null; view.hi.clear(); afterAction();
-    } else if (action === 'end') {
+      if (action === 'wait') {
+        if (selected) waitUnit(selected);
+        selected = null; view.hi.clear(); afterAction(); selectNext();
+      } else if (action === 'end') {
       for (const u of aliveUnits(state, 'player')) u.acted = true;
       selected = null; view.hi.clear(); endPhase(state); showEvents(); runEnemies();
       maybeEnd();
