@@ -1,0 +1,289 @@
+// M17 task checks (characters / jobs / party flow): node tools/accept5.mjs <case>. Workers must not edit.
+import assert from 'node:assert/strict';
+const load = (q) => import('../src/' + q);
+const IDS = ['kailen', 'bran', 'seren', 'borin', 'kael', 'mira'];
+const BASE = ['warrior', 'guardian', 'archer', 'mage', 'cleric', 'rogue'];
+
+async function mk(charId, jobId, level = 1) {
+  const { createPartyUnit } = await load('core/party.js');
+  const u = createPartyUnit({ charId, jobId }, 0, 0);
+  u.level = level;
+  return u;
+}
+
+const cases = {
+  async characters() {
+    const { CHARACTERS, PROTAGONIST } = await load('entities/characters.js');
+    assert.equal(PROTAGONIST, 'kailen');
+    assert.deepEqual(Object.keys(CHARACTERS).sort(), [...IDS].sort());
+    const looks = new Set();
+    for (const id of IDS) {
+      const c = CHARACTERS[id];
+      assert.equal(c.id, id);
+      assert.ok(typeof c.name === 'string' && /[가-힣]/.test(c.name), id + ' korean name');
+      assert.ok(typeof c.traitId === 'string' && typeof c.startJob === 'string' && typeof c.role === 'string');
+      assert.ok(Number.isInteger(c.joinZone) && c.joinZone >= 0 && c.joinZone <= 4);
+      const a = c.appearance;
+      assert.ok(a && Number.isInteger(a.skin) && Number.isInteger(a.hair) && Number.isInteger(a.accent), id + ' appearance');
+      assert.ok(a.scale >= 0.85 && a.scale <= 1.15);
+      looks.add(a.skin + '/' + a.hair + '/' + a.accent);
+    }
+    assert.equal(looks.size, 6, 'every character looks different');
+    assert.equal(CHARACTERS.kailen.joinZone, 0);
+    assert.equal(CHARACTERS.mira.joinZone, 2);
+  },
+  async jobs() {
+    const { JOBS, JOB_LEVELS } = await load('entities/jobs.js');
+    const { CLASSES } = await load('entities/classes.js');
+    const { SKILLS } = await load('entities/skills.js');
+    assert.deepEqual([...JOB_LEVELS], [3, 5, 8]);
+    for (const [id, j] of Object.entries(JOBS)) {
+      assert.equal(j.id, id);
+      assert.ok(CLASSES[j.classId] && CLASSES[j.classId].team === 'player', id + ' classId');
+      assert.ok(SKILLS[j.skill] || j.skill == null, id + ' skill');
+      assert.ok(/[가-힣]/.test(j.name));
+      assert.ok(['base', 'story', 'hybrid'].includes(j.tier));
+    }
+    for (const b of BASE) assert.equal(JOBS[b].tier, 'base', b);
+    assert.equal(JOBS.oathguard.tier, 'story');
+    assert.equal(JOBS.oathguard.ownerFlag, 'oathguard_owner');
+    assert.equal(JOBS.ashpriest.ownerFlag, 'ashpriest_owner');
+    const hy = Object.values(JOBS).filter((j) => j.tier === 'hybrid');
+    assert.equal(hy.length, 5);
+    for (const j of hy) assert.ok(Array.isArray(j.recipe) && j.recipe.length === 2 && j.recipe.every((r) => BASE.includes(r)));
+    const pairs = new Set(hy.map((j) => [...j.recipe].sort().join('+')));
+    assert.equal(pairs.size, 5);
+  },
+  async traits() {
+    const { TRAITS, applyTrait } = await load('entities/traits.js');
+    const { CHARACTERS } = await load('entities/characters.js');
+    for (const id of IDS) {
+      const t = TRAITS[CHARACTERS[id].traitId];
+      assert.ok(t && /[가-힣]/.test(t.name) && /[가-힣]/.test(t.desc), id + ' trait');
+    }
+    assert.equal(new Set(IDS.map((i) => CHARACTERS[i].traitId)).size, 6);
+    const k = await mk('kailen', 'warrior');
+    const b = await mk('bran', 'warrior');
+    applyTrait(k); applyTrait(b);
+    assert.equal(k.fusionMax, 2);
+    assert.equal(b.fusionMax, 1);
+    assert.equal(k.trait, CHARACTERS.kailen.traitId);
+  },
+  async partyUnit() {
+    const { createPartyUnit, initialParty } = await load('core/party.js');
+    const u = createPartyUnit({ charId: 'borin', jobId: 'guardian' }, 3, 4);
+    assert.equal(u.id, 'borin'); assert.equal(u.charId, 'borin'); assert.equal(u.name, '보린');
+    assert.equal(u.classId, 'dwarf'); assert.equal(u.jobId, 'guardian');
+    assert.deepEqual(u.jobLog, []); assert.equal(u.team, 'player'); assert.equal(u.level, 1);
+    assert.equal(u.x, 3); assert.equal(u.y, 4); assert.ok(u.appearance && u.trait);
+    assert.deepEqual(initialParty().map((e) => e.charId), ['kailen', 'bran']);
+    const e = initialParty()[0];
+    assert.ok(e.jobId === 'warrior');
+  },
+  async jobLogic() {
+    const J = await load('core/jobs.js');
+    const k = await mk('kailen', 'warrior', 1);
+    assert.equal(J.jobChoicePending(k), false);
+    k.level = 3;
+    assert.equal(J.jobChoicePending(k), true);
+    const av = J.availableJobs(k, {});
+    for (const b of BASE) assert.ok(av.includes(b), b);
+    assert.ok(!av.includes('oathguard') && !av.includes('swordmage'));
+    assert.equal(J.chooseJob(k, 'mage', {}), true);
+    assert.equal(k.classId, 'mage'); assert.equal(k.jobId, 'mage');
+    assert.deepEqual(k.jobLog, ['mage']);
+    assert.ok(k.skills.includes('fireball'));
+    assert.ok(k.hp <= k.maxHp && k.hp > 0);
+    assert.equal(k.rangeMin, 1);
+    assert.equal(J.jobChoicePending(k), false);
+    assert.equal(J.chooseJob(k, 'archer', {}), false, 'no second pick before next level');
+    k.level = 5;
+    assert.equal(J.chooseJob(k, 'oathguard', {}), false, 'locked without flag');
+    assert.equal(J.chooseJob(k, 'oathguard', { oathguard_owner: 'kailen' }), true);
+    const b = await mk('bran', 'warrior', 5);
+    assert.equal(J.chooseJob(b, 'oathguard', { oathguard_owner: 'kailen' }), false, 'owner only');
+    assert.ok(!J.availableJobs(b, { oathguard_owner: 'kailen' }).includes('oathguard'));
+  },
+  async rosterJob() {
+    const J = await load('core/jobs.js');
+    const { collectRoster, applyRoster } = await load('core/roster.js');
+    const k = await mk('kailen', 'warrior', 3);
+    J.chooseJob(k, 'mage', {});
+    const r = collectRoster([k]);
+    assert.equal(r[0].jobId, 'mage');
+    assert.deepEqual(r[0].jobLog, ['mage']);
+    const fresh = await mk('kailen', 'warrior', 1);
+    applyRoster([fresh], JSON.parse(JSON.stringify(r)));
+    assert.equal(fresh.jobId, 'mage'); assert.equal(fresh.classId, 'mage');
+    assert.equal(fresh.level, 3); assert.deepEqual(fresh.jobLog, ['mage']);
+    assert.ok(fresh.skills.includes('fireball'));
+  },
+  async partyFlow() {
+    const F = await load('core/partyFlow.js');
+    const { createCampaign } = await load('core/campaign.js');
+    const { initialParty } = await load('core/party.js');
+    const c = createCampaign(); c.party = initialParty();
+    const ids = () => c.party.map((m) => m.charId).sort().join(',');
+    const run = (z, w) => { const evs = F.eventsAt(c, z, w); for (const e of evs) F.applyEvent(c, e); return evs; };
+    assert.equal(run(0, 'start').length, 0);
+    run(0, 'end'); assert.ok(ids().includes('seren'));
+    run(1, 'start'); assert.equal(ids(), 'borin,bran,kael,kailen,seren');
+    assert.equal(c.flags.fusionUnlocked, true);
+    assert.deepEqual(run(1, 'start'), [], 'idempotent');
+    run(1, 'end'); assert.ok(!ids().includes('bran'));
+    assert.equal(c.flags.oathguard_owner, 'kailen');
+    assert.ok(c.legacies.some((l) => l.from === 'bran'));
+    run(2, 'start'); assert.ok(ids().includes('mira'));
+    run(2, 'end'); assert.ok(!ids().includes('kael'));
+    assert.ok(c.legacies.some((l) => l.from === 'kael'));
+    run(3, 'start'); assert.ok(!ids().includes('seren'));
+    assert.equal(c.flags.seren_betrayed, true);
+    assert.ok(c.party.length <= 5);
+    assert.ok(!run(4, 'start').some((e) => e.id === 'kael_return'), 'no return without rogue path');
+    const c2 = JSON.parse(JSON.stringify(c)); delete c2.flags.applied;
+    // return condition
+    const c3 = createCampaign(); c3.party = initialParty(); c3.roster = [{ id: 'kailen', jobLog: ['rogue'] }];
+    for (const [z, w] of [[0, 'end'], [1, 'start'], [1, 'end'], [2, 'start'], [2, 'end'], [3, 'start']]) for (const e of F.eventsAt(c3, z, w)) F.applyEvent(c3, e);
+    const back = F.eventsAt(c3, 4, 'start');
+    assert.ok(back.some((e) => e.id === 'kael_return'));
+    for (const e of back) F.applyEvent(c3, e);
+    assert.ok(c3.party.some((m) => m.charId === 'kael'));
+    // seren fate
+    F.resolveSerenFate(c, 'slain');
+    assert.equal(c.flags.seren_fate, 'slain'); assert.equal(c.flags.ashpriest_owner, 'kailen');
+    F.resolveSerenFate(c3, 'spared');
+    assert.equal(c3.flags.seren_fate, 'spared'); assert.equal(c3.flags.ashpriest_owner, 'seren');
+    assert.ok(c3.party.some((m) => m.charId === 'seren'));
+  },
+  async setupParty() {
+    const { setupBattle } = await load('core/battleSetup.js');
+    const { createCampaign } = await load('core/campaign.js');
+    const { initialParty } = await load('core/party.js');
+    const { makeRng } = await load('core/rng.js');
+    const full = setupBattle(createCampaign(), makeRng(3), 3);
+    assert.equal(full.units.filter((u) => u.team === 'player').length, 6);
+    const c = createCampaign(); c.party = initialParty();
+    const s = setupBattle(c, makeRng(3), 3);
+    const ps = s.units.filter((u) => u.team === 'player');
+    assert.deepEqual(ps.map((u) => u.id), ['kailen', 'bran']);
+    assert.ok(ps.every((u) => u.charId && u.trait && u.appearance));
+    const en = s.units.filter((u) => u.team === 'enemy').length;
+    const enFull = full.units.filter((u) => u.team === 'enemy').length;
+    assert.ok(en < enFull && en >= 2, 'enemies scale to party size ' + en + ' vs ' + enFull);
+    const c5 = createCampaign(); c5.party = ['kailen', 'seren', 'borin', 'kael', 'mira'].map((id) => ({ charId: id, jobId: 'warrior' }));
+    const s5 = setupBattle(c5, makeRng(3), 3);
+    assert.equal(s5.units.filter((u) => u.team === 'player').length, 5);
+  },
+  async partyStory() {
+    const { PARTY_EVENTS } = await load('core/partyFlow.js');
+    const { PARTY_STORY } = await load('entities/partyStory.js');
+    for (const e of PARTY_EVENTS) {
+      const l = PARTY_STORY[e.id];
+      assert.ok(Array.isArray(l) && l.length >= 3 && l.length <= 5, e.id + ' lines');
+      for (const x of l) assert.ok(x.speaker && /[가-힣]/.test(x.text), e.id);
+    }
+    for (const k of ['seren_slain', 'seren_spared']) assert.ok(PARTY_STORY[k].length >= 3, k);
+  },
+  async fallenSeren() {
+    const { CLASSES } = await load('entities/classes.js');
+    const c = CLASSES.fallen_seren;
+    assert.ok(c && c.team === 'enemy' && c.maxHp >= 50 && c.skills.includes('heal') && c.skills.includes('darkBolt'));
+    const { setupBattle } = await load('core/battleSetup.js');
+    const { createCampaign } = await load('core/campaign.js');
+    const { initialParty } = await load('core/party.js');
+    const { makeRng } = await load('core/rng.js');
+    const mkc = (flags) => { const c2 = createCampaign(); c2.party = initialParty(); c2.zoneIndex = 3; c2.nodeIndex = 2; c2.flags = flags; return c2; };
+    const a = setupBattle(mkc({ seren_betrayed: true }), makeRng(3), 3);
+    const s = a.units.find((u) => u.classId === 'fallen_seren');
+    assert.ok(s && s.team === 'enemy' && s.name === '세렌' && s.alive);
+    const b = setupBattle(mkc({}), makeRng(3), 3);
+    assert.ok(!b.units.some((u) => u.classId === 'fallen_seren'));
+    const d = setupBattle(mkc({ seren_betrayed: true, seren_fate: 'slain' }), makeRng(3), 3);
+    assert.ok(!d.units.some((u) => u.classId === 'fallen_seren'), 'only before the fate is decided');
+  },
+  async ending() {
+    const S = await load('entities/story.js');
+    assert.equal(typeof S.getEnding, 'function');
+    const a = JSON.stringify(S.getEnding({ seren_fate: 'slain' }));
+    const b = JSON.stringify(S.getEnding({ seren_fate: 'spared' }));
+    const c = JSON.stringify(S.getEnding({}));
+    assert.ok(a !== b && a !== c && b !== c);
+    for (const e of [S.getEnding({}), S.getEnding({ seren_fate: 'slain' })]) assert.ok(e.length >= 4 && e.every((x) => x.speaker && x.text));
+    assert.ok(!/알드릭|리라/.test(a + b + c), 'old cast names gone');
+  },
+  async fusion() {
+    const J = await load('core/jobs.js');
+    const k = await mk('kailen', 'warrior', 8);
+    const { applyTrait } = await load('entities/traits.js');
+    applyTrait(k);
+    k.level = 3; J.chooseJob(k, 'mage', {});
+    k.level = 8;
+    assert.deepEqual(J.ownedJobs(k).sort(), ['mage', 'warrior']);
+    assert.equal(J.fuseJobs(k, 'warrior', 'archer', {}), false, 'not owned');
+    assert.equal(J.fuseJobs(k, 'warrior', 'mage', {}), false, 'locked until fusionUnlocked');
+    assert.equal(J.fuseJobs(k, 'warrior', 'mage', { fusionUnlocked: true }), true);
+    assert.equal(k.jobId, 'swordmage'); assert.equal(k.fusions, 1);
+    assert.ok(!J.ownedJobs(k).includes('warrior') && !J.ownedJobs(k).includes('mage'));
+    assert.ok(J.ownedJobs(k).includes('swordmage'));
+    const b = await mk('bran', 'warrior', 8); applyTrait(b);
+    J.chooseJob(b, 'cleric', {});
+    assert.equal(J.fuseJobs(b, 'warrior', 'cleric', { fusionUnlocked: true }), false, 'no recipe');
+    J.chooseJob(b, 'guardian', {});
+    const b2 = await mk('bran', 'warrior', 8); applyTrait(b2);
+    b2.level = 3; J.chooseJob(b2, 'guardian', {}); b2.level = 8;
+    assert.equal(J.fuseJobs(b2, 'warrior', 'guardian', { fusionUnlocked: true }), false, 'no such recipe');
+  },
+  async fusionRoster() {
+    const J = await load('core/jobs.js');
+    const { collectRoster, applyRoster } = await load('core/roster.js');
+    const { applyTrait } = await load('entities/traits.js');
+    const k = await mk('kailen', 'warrior', 3); applyTrait(k);
+    J.chooseJob(k, 'mage', {}); k.level = 8;
+    J.fuseJobs(k, 'warrior', 'mage', { fusionUnlocked: true });
+    const r = JSON.parse(JSON.stringify(collectRoster([k])));
+    const f = await mk('kailen', 'warrior', 1); applyTrait(f);
+    applyRoster([f], r);
+    assert.equal(f.jobId, 'swordmage'); assert.equal(f.fusions, 1);
+    assert.deepEqual(J.ownedJobs(f).sort(), ['swordmage']);
+  },
+  async traitFx() {
+    const T = await load('core/traitEffects.js');
+    const { applyTrait } = await load('entities/traits.js');
+    const bran = await mk('bran', 'warrior'); applyTrait(bran);
+    const d0 = bran.def;
+    T.onHit(bran); T.onHit(bran); T.onHit(bran); T.onHit(bran); T.onHit(bran);
+    assert.ok(bran.def > d0 && bran.def <= d0 + 3, 'tough grows then caps at +3');
+    T.resetBattle(bran);
+    assert.equal(bran.def, d0);
+    const seren = await mk('seren', 'cleric'); applyTrait(seren);
+    assert.ok(T.healBonus(seren, 10) > 10);
+    assert.equal(T.healBonus(bran, 10), 10);
+    const kael = await mk('kael', 'rogue'); applyTrait(kael);
+    assert.ok(T.lootBonus(kael) > 0 && T.lootBonus(bran) === 0);
+    const borin = await mk('borin', 'guardian'); applyTrait(borin);
+    assert.equal(T.ignoresTerrain(borin), true); assert.equal(T.ignoresTerrain(bran), false);
+    const mira = await mk('mira', 'mage'); applyTrait(mira);
+    assert.ok(T.chantRangeBonus(mira) >= 1 && T.chantRangeBonus(bran) === 0);
+  },
+  async look() {
+    const { createUnitMesh } = await load('entities/unitMesh.js');
+    const cols = (g) => { const s = new Set(); g.traverse((o) => { if (o.material?.color) s.add(o.material.color.getHex()); }); return [...s].sort().join(','); };
+    const mkm = (extra) => createUnitMesh({ id: 'u', classId: 'warrior', team: 'player', ...extra });
+    assert.notEqual(cols(mkm({ charId: 'kailen' })), cols(mkm({ charId: 'bran' })), 'characters differ');
+    mkm({ charId: 'nobody' });
+    mkm({ charId: 'mira', classId: 'mage', jobId: 'mage' });
+  },
+  async hybridLook() {
+    const { createUnitMesh } = await load('entities/unitMesh.js');
+    const cnt = (g) => { let n = 0; g.traverse(() => { n++; }); return n; };
+    const cols = (g) => { const s = new Set(); g.traverse((o) => { if (o.material?.color) s.add(o.material.color.getHex()); }); return [...s].sort().join(','); };
+    const mkm = (jobId) => createUnitMesh({ id: 'u', classId: 'warrior', team: 'player', charId: 'kailen', jobId });
+    const plain = mkm('warrior');
+    for (const j of ['swordmage', 'poisonhealer', 'shadowarcher', 'paladin', 'spellsniper', 'oathguard', 'ashpriest']) {
+      const m = mkm(j);
+      assert.ok(cnt(m) > cnt(plain) || cols(m) !== cols(plain), j + ' looks special');
+    }
+  },
+};
+await cases[process.argv[2]]();
+console.log('accept ok:', process.argv[2]);
