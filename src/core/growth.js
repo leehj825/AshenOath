@@ -2,6 +2,7 @@
 import { CONFIG } from '../config.js';
 
 export function grantExp(unit, amount) {
+  if (unit.npc) return 0;
   const g = CONFIG.growth;
   unit.exp = (unit.exp ?? 0) + amount;
   let gained = 0;

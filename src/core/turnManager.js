@@ -38,7 +38,7 @@ export function startPhase(state, team) {
 
 export function isPhaseOver(state) {
   const team = state.phase;
-  const units = aliveUnits(state, team);
+  const units = aliveUnits(state, team).filter((u) => !u.npc);
   if (units.length === 0) return true;
   return units.every((u) => u.acted === true);
 }

@@ -7,7 +7,7 @@ import { CONFIG } from '../config.js';
 // 팀 'player' 유닛의 성장 상태를 캡처 (사망 유닛 포함)
 export function collectRoster(units) {
   return units
-    .filter((u) => u.team === 'player')
+    .filter((u) => u.team === 'player' && !u.npc)
     .map((u) => ({
       id: u.id,
       level: u.level,

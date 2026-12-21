@@ -29,7 +29,7 @@ export function awardScars(state) {
   state.log ??= [];
   const added = [];
   for (const u of state.units) {
-    if (u.team !== 'player') continue;
+    if (u.team !== 'player' || u.npc) continue;
     const scars = u.scars ?? (u.scars = []);
     let id = null;
     if (!u.alive || u.hp <= 0) id = 'deathdoor';

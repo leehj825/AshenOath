@@ -28,6 +28,7 @@ export function doCamp(state) {
   if (!check.ok) return check;
   const heal = (u) => Math.ceil(u.maxHp * CONFIG.camp.healRatio);
   for (const u of aliveUnits(state, 'player')) {
+    if (u.npc) continue;
     u.hp = Math.min(u.maxHp, u.hp + heal(u));
     u.mp = u.maxMp;
     u.chant = null;
