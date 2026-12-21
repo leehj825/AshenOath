@@ -1,7 +1,8 @@
 // 전투 초기화: 캠페인/무한 노드 -> 배치·유닛·상태 생성 (순수)
 
 import { CONFIG } from '../config.js';
-import { createState, createUnit, scaleUnit } from './state.js';
+import { createState, createUnit, scaleUnit, unitAt } from './state.js';
+import { getTile, manhattan } from '../map/grid.js';
 import { startPhase } from './turnManager.js';
 import { generateMap } from '../map/mapgen.js';
 import { buildEncounter, buildEndlessEncounter } from './encounter.js';
@@ -91,6 +92,47 @@ export function setupBattle(campaign, rng, seed) {
   } else {
     const node = getCurrentNode(campaign);
     state.objective = createObjective(pickObjective(node.zoneIndex, node.nodeIndex, node.nodeType));
+    if (state.objective.type === 'escort') {
+      const [sx, sy] = CONFIG.campaign.playerStarts[0];
+      let refTile = null;
+      for (let r = 1; r <= 4 && !refTile; r++) {
+        for (let dy = -r; dy <= r; dy++) {
+          for (let dx = -r; dx <= r; dx++) {
+            const x = sx + dx;
+            const y = sy + dy;
+            const t = getTile(grid, x, y);
+            if (t && !t.blocked && !unitAt(state, x, y)) {
+              refTile = { x, y };
+              break;
+            }
+          }
+        }
+      }
+      if (refTile) {
+        const refugee = createUnit('npc1', 'refugee', refTile.x, refTile.y);
+        refugee.npc = true;
+        state.units.push(refugee);
+        state.escort = refugee;
+        let exit = null;
+        let best = -1;
+        for (let y = 0; y < grid.h; y++) {
+          for (let x = 0; x < grid.w; x++) {
+            const t = getTile(grid, x, y);
+            if (!t || t.blocked) continue;
+            if (x === refTile.x && y === refTile.y) continue;
+            if (unitAt(state, x, y)) continue;
+            const d = manhattan(refTile.x, refTile.y, x, y);
+            if (d > best) {
+              best = d;
+              exit = { x, y };
+            }
+          }
+        }
+        if (exit) {
+          state.objective = createObjective('escort', { exitX: exit.x, exitY: exit.y });
+        }
+      }
+    }
   }
   startPhase(state, 'player');
   return state;
