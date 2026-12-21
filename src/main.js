@@ -13,7 +13,7 @@ import { showLootChoice } from './ui/rewardScreen.js';
 import { setupBattle } from './core/battleSetup.js';
 import { makeRng } from './core/rng.js';
 import { saveCampaign, loadCampaign, clearSave } from './core/save.js';
-import { STORY, getZoneIntro, getBossIntro, getEnding } from './entities/story.js';
+import { STORY, getBossIntro, getEnding, getZoneIntro } from './entities/story.js';
 import { PROLOGUE, OATH_CHOICE } from './story/prologue.js';
 import { ZONE1 } from './story/zone1.js';
 import { ZONE2 } from './story/zone2.js';
