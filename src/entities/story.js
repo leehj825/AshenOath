@@ -65,9 +65,9 @@ export function getEnding(flags) {
     return [
       { speaker: '내레이션', text: '잿빛 왕좌는 무너졌다.' },
       { speaker: '카일런', text: '세렌은 떠났다. 남은 것은 나뿐이다.' },
-      { speaker: '보린', text: '불씨를 짊어지겠다.' },
+      { speaker: '보린', text: '불씨는 혼자 짊어지련다.' },
       { speaker: '미라', text: '혼자라도 길을 가라.' },
-      { speaker: '내레이션', text: '잿은 카일런의 등에만 남았다.' },
+      { speaker: '내레이션', text: '잿은 오직 카일런의 등에만 남았다.' },
     ];
   }
   if (fate === 'spared') {
