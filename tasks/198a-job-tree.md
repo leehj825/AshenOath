@@ -1,0 +1,5 @@
+milestone: M18
+check: node tools/accept6.mjs tree
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. Design reference: CHARACTER_PLAN.md section "직업 성장 (FFT식)".
+
+Edit ONLY `src/entities/jobs.js` (64 lines; read it whole). Add `export const JOB_TREE` (frozen): for EVERY job id in JOBS (6 base, 2 story, 5 hybrid) an array of 2-4 nodes `{ skill, jp }` where skill is an EXISTING id in src/entities/skills.js (Grep its keys; do NOT add skills) and jp is an integer 20-150, ascending within a job (e.g. 30/60/100). Thematically match the job (warrior: powerStrike etc., mage: fireball etc., cleric: heal etc.). A job tree must not list the skill the job already has for free (its class skills or JOBS[id].skill). ALSO export `JOB_APTITUDE` (frozen): charId -> array of 2 job ids that character is good at: kailen ['warrior','oathguard'], bran ['warrior','guardian'], seren ['cleric','ashpriest'], borin ['guardian','paladin'], kael ['rogue','shadowarcher'], mira ['mage','spellsniper'].

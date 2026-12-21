@@ -87,6 +87,32 @@ export function setupBattle(campaign, rng, seed) {
     rng,
   });
   state.zoneIndex = zoneIndex;
+  if (
+    !campaign.endless &&
+    zoneIndex === 3 &&
+    campaign.nodeIndex === 2 &&
+    campaign.flags?.seren_betrayed &&
+    !campaign.flags.seren_fate
+  ) {
+    const boss = getZone(3).boss;
+    const leader = state.units.find((u) => u.team === 'enemy' && u.classId === boss);
+    const offsets = [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ];
+    for (const [dx, dy] of offsets) {
+      const x = leader.x + dx;
+      const y = leader.y + dy;
+      const tile = getTile(grid, x, y);
+      if (tile && !tile.blocked && !unitAt(state, x, y)) {
+        const fallen = scaleUnit(createUnit('seren_e', 'fallen_seren', x, y, '세렌'), enc.scale);
+        state.units.push(fallen);
+        break;
+      }
+    }
+  }
   state.bonds = campaign.bonds || {};
   applyRoster(state.units, campaign.roster);
   for (const u of state.units) {
@@ -101,7 +127,7 @@ export function setupBattle(campaign, rng, seed) {
     const bossId = getZone(zoneIndex).boss;
     const nonBoss = shuffle(
       rng,
-      state.units.filter((u) => u.team === 'enemy' && u.classId !== bossId)
+      state.units.filter((u) => u.team === 'enemy' && u.classId !== bossId && u.id !== 'seren_e')
     );
     const count = zoneIndex >= 3 ? 2 : 1;
     const keys = Object.keys(ELITES);
