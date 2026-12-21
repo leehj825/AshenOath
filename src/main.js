@@ -200,7 +200,7 @@ function onEnd(winner) {
   }
   if (winner === 'player') {
     const isBoss = curNode?.nodeType === 'boss';
-    const normalFlow = () => showLootChoice(rollLoot(curNode?.zoneIndex ?? 0, isBoss, curState.rng), (lootId) => {
+    const normalFlow = () => showLootChoice(rollLoot(curNode?.zoneIndex ?? 0, isBoss, curState.rng, 3, curState.units), (lootId) => {
       const loot = [lootId];
       campaign.inventory = campaign.inventory || [];
       campaign.inventory.push(lootId);
