@@ -4,7 +4,7 @@ import { manhattan, terrainAt, getTile } from '../map/grid.js';
 import { unitAt } from '../core/state.js';
 import { grantExp } from '../core/growth.js';
 import { healMult } from '../entities/scars.js';
-import { healBonus } from '../core/traitEffects.js';
+import { healBonus, ignoresTerrain } from '../core/traitEffects.js';
 import { CONFIG } from '../config.js';
 
 export function canUseSkill(unit, skillId) {
@@ -48,6 +48,7 @@ function computeDamage(unit, target, skill, grid) {
 }
 
 function pushTarget(state, caster, target, dist) {
+  if (ignoresTerrain(target)) return 0;
   let dx = 0, dy = 0;
   if (target.x !== caster.x) dx = Math.sign(target.x - caster.x);
   else if (target.y !== caster.y) dy = Math.sign(target.y - caster.y);
