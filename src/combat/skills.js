@@ -4,6 +4,7 @@ import { manhattan, terrainAt, getTile } from '../map/grid.js';
 import { unitAt } from '../core/state.js';
 import { grantExp } from '../core/growth.js';
 import { healMult } from '../entities/scars.js';
+import { healBonus } from '../core/traitEffects.js';
 import { CONFIG } from '../config.js';
 
 export function canUseSkill(unit, skillId) {
@@ -125,7 +126,8 @@ export function useSkill(state, unit, skillId, tx, ty) {
     }
     return { ok: true, chanting: false, damage };
   }
-  const amount = Math.min(target.maxHp - target.hp, Math.round((unit.mag + skill.power) * healMult(target)));
+  const raw = Math.round((unit.mag + skill.power) * healMult(target));
+  const amount = Math.min(target.maxHp - target.hp, healBonus(unit, raw));
   target.hp += amount;
   state.log.push(unit.name + '가 ' + target.name + '에게 ' + amount + ' 회복');
   if (unit.team === 'player') {
