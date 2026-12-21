@@ -59,6 +59,7 @@ partyBtn.addEventListener('click', () => {
   showPartyScreen({
     party,
     inventory: campaign.inventory || [],
+    flags: campaign.flags ?? {},
     onChange: () => {
       campaign.roster = collectRoster(party);
       saveCampaign(localStorage, campaign);

@@ -1,35 +1,29 @@
-// 파티 관리 화면 (DOM) — 6인 카드 + 3슬롯 장비 + 전직. dark theme
+// 파티 관리 화면 (DOM) — 6인 카드 + 3슬롯 장비 + 직업 선택 UI. dark theme
 import { equip, unequip, getTotalStats, SLOTS } from '../core/equipment.js';
-import { canPromote, promote, PROMOTIONS } from '../entities/promotions.js';
+import { canPromote, promote as legacy, PROMOTIONS } from '../entities/promotions.js';
 import { getItem } from '../entities/items.js';
 import { growthSection } from './growthPanel.js';
-
-const RARITY = { common: '#9a9a9a', rare: '#4a9eff', epic: '#c04aff' };
+import { JOBS } from '../entities/jobs.js';
+import { TRAITS } from '../entities/traits.js';
+import { CHARACTERS } from '../entities/characters.js';
+import { availableJobs, chooseJob, jobChoicePending } from '../core/jobs.js';
 const SLOT_NAME = { weapon: '무기', armor: '갑옷', charm: '부적' };
 const STAT = [
   ['atk', '공'], ['def', '방'], ['mag', '마'], ['res', '내'],
   ['mov', '이동'], ['maxHp', '체력'], ['maxMp', '기력'],
 ];
 
-export function showPartyScreen({ party, inventory, onChange, onClose }) {
+export function showPartyScreen({ party, inventory, onChange, onClose, flags = {} }) {
   let selected = 0;
   let slot = null;
-
   const overlay = document.createElement('div');
   overlay.style.cssText =
     'position:fixed;inset:0;background:rgba(8,8,12,.92);color:#eee;z-index:30;' +
     'font-family:sans-serif;display:flex;align-items:center;justify-content:center;';
   document.body.appendChild(overlay);
-
-  function close() {
-    overlay.remove();
-    if (onClose) onClose();
-  }
-  function changed() {
-    slot = null;
-    if (onChange) onChange();
-    render();
-  }
+  function close() { overlay.remove(); if (onClose) onClose(); }
+  function changed() { slot = null; if (onChange) onChange(); render(); }
+  function charName(u) { return CHARACTERS[u.charId]?.name ?? u.name; }
 
   const left = document.createElement('div');
   left.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:8px;';
@@ -37,20 +31,14 @@ export function showPartyScreen({ party, inventory, onChange, onClose }) {
   right.style.cssText = 'flex:1.3;display:flex;flex-direction:column;gap:10px;min-width:0;';
   const wrap = document.createElement('div');
   wrap.style.cssText = 'display:flex;gap:20px;width:780px;max-width:94vw;padding:16px;max-height:92vh;overflow-y:auto;';
-  wrap.appendChild(left);
-  wrap.appendChild(right);
-  overlay.appendChild(wrap);
+  wrap.appendChild(left); wrap.appendChild(right); overlay.appendChild(wrap);
 
   party.forEach((u, i) => {
     const s = getTotalStats(u);
-    const card = btn(u.name + '  Lv.' + (u.level ?? 1), () => {
-      selected = i;
-      slot = null;
-      render();
-    });
+    const card = btn(charName(u) + '  Lv.' + (u.level ?? 1), () => { selected = i; slot = null; render(); });
     card.style.cssText += 'text-align:left;font-size:13px;';
     card.innerHTML =
-      '<b>' + u.name + '</b> Lv.' + (u.level ?? 1) +
+      '<b>' + charName(u) + '</b> Lv.' + (u.level ?? 1) +
       ' <span style="color:#999">' + (u.exp ?? 0) + 'exp</span><br>' +
       STAT.map(([k, l]) => l + s[k]).join(' ');
     left.appendChild(card);
@@ -60,12 +48,10 @@ export function showPartyScreen({ party, inventory, onChange, onClose }) {
     right.innerHTML = '';
     const u = party[selected];
     const total = getTotalStats(u);
-
     const head = document.createElement('div');
     head.style.cssText = 'fontSize:22px;color:#ffd84a;';
-    head.textContent = u.name + ' (' + (u.level ?? 1) + 'Lv)';
+    head.textContent = charName(u) + ' (' + (u.level ?? 1) + 'Lv)';
     right.appendChild(head);
-
     const stats = document.createElement('div');
     stats.style.cssText = 'font-size:13px;line-height:1.6;color:#ccc;';
     stats.innerHTML = STAT.map(([k, l]) => l + ' ' + total[k]).join(' &nbsp; ');
@@ -74,15 +60,9 @@ export function showPartyScreen({ party, inventory, onChange, onClose }) {
     if (slot) {
       right.appendChild(btn('← 뒤로', () => { slot = null; render(); }));
       const cur = u.equipment ? u.equipment[slot] : null;
-      const ids = inventory.filter((id) => {
-        const it = getItem(id);
-        return it && it.slot === slot;
-      });
+      const ids = inventory.filter((id) => { const it = getItem(id); return it && it.slot === slot; });
       if (cur) right.appendChild(btn('장비 해제: ' + (getItem(cur)?.name ?? cur), () => { unequip(u, slot); changed(); }));
-      ids.forEach((id) => {
-        const it = getItem(id);
-        right.appendChild(btn(it.name, () => { equip(u, id); changed(); }));
-      });
+      ids.forEach((id) => right.appendChild(btn(getItem(id).name, () => { equip(u, id); changed(); })));
       if (!ids.length && !cur) right.appendChild(note('장비할 아이템 없음'));
       return;
     }
@@ -92,10 +72,20 @@ export function showPartyScreen({ party, inventory, onChange, onClose }) {
       right.appendChild(btn(SLOT_NAME[sl] + ': ' + (id ? getItem(id)?.name ?? id : '(없음)'), () => { slot = sl; render(); }));
     });
 
-    if (canPromote(u)) {
+    if (u.charId) {
+      const job = JOBS[u.jobId];
+      const tr = u.trait ? TRAITS[u.trait] : null;
+      right.appendChild(note('직업: ' + (job ? job.name : u.jobId) +
+        (tr ? ' · ' + tr.name + ' — ' + tr.desc : '')));
+      if (jobChoicePending(u)) {
+        right.appendChild(note('직업 선택:'));
+        availableJobs(u, flags).forEach((jobId) =>
+          right.appendChild(btn('직업 → ' + JOBS[jobId].name, () => { chooseJob(u, jobId, flags); changed(); })));
+      }
+    } else if (canPromote(u)) {
       right.appendChild(note('전직 가능:'));
       PROMOTIONS[u.classId].forEach((br) =>
-        right.appendChild(btn('전직 → ' + br.name, () => { promote(u, br.id); changed(); })));
+        right.appendChild(btn('전직 → ' + br.name, () => { legacy(u, br.id); changed(); })));
     }
 
     right.appendChild(growthSection(u, party, changed));
@@ -117,7 +107,6 @@ export function showPartyScreen({ party, inventory, onChange, onClose }) {
     d.textContent = t;
     return d;
   }
-
   render();
 }
 
