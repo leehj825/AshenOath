@@ -88,6 +88,30 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
         right.appendChild(btn('전직 → ' + br.name, () => { legacy(u, br.id); changed(); })));
     }
 
+    if (flags.fusionUnlocked && (u.fusions ?? 0) < (u.fusionMax ?? 1)) {
+      const owned = ownedJobs(u);
+      const pairs = [];
+      for (let i = 0; i < owned.length; i++) {
+        for (let j = i + 1; j < owned.length; j++) {
+          const a = owned[i], b = owned[j];
+          const hybrid = Object.values(JOBS).find(
+            (h) => h.tier === 'hybrid' && Array.isArray(h.recipe) && h.recipe.length === 2 &&
+              ((h.recipe[0] === a && h.recipe[1] === b) || (h.recipe[0] === b && h.recipe[1] === a))
+          );
+          if (hybrid) pairs.push([a, b, hybrid]);
+        }
+      }
+      if (pairs.length) {
+        right.appendChild(note('직업 합성:'));
+        pairs.forEach(([a, b, hybrid]) =>
+          right.appendChild(btn(JOBS[a].name + ' + ' + JOBS[b].name + ' → ' + hybrid.name, () => {
+            fuseJobs(u, a, b, flags);
+            changed();
+          })));
+        right.appendChild(note('합성에 쓴 직업은 다시 고를 수 없습니다.'));
+      }
+    }
+
     right.appendChild(growthSection(u, party, changed));
     right.appendChild(btn('닫기', close));
   }
