@@ -1,0 +1,5 @@
+milestone: M17
+check: grep -q eventsAt src/main.js && grep -q PARTY_STORY src/main.js && grep -q applyEvent src/main.js
+Do NOT write new tests; existing tests must pass (you may adjust old assertions that name the old cast only if they now fail). Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. Design reference: CHARACTER_PLAN.md (short).
+
+Edit ONLY `src/main.js` (large; Grep for showDialogue, getZoneIntro, zoneIntro, bossIntro, completeNode/zoneCleared, saveCampaign to find the spots; read only those ranges). Party events: (a) when a zone's FIRST node is about to start (where getZoneIntro lines are played), first run eventsAt(campaign, zoneIndex, 'start'); (b) right after a zone's boss battle is won and zoneCleared is reported (before moving on), run eventsAt(campaign, zoneIndex, 'end'). For each event: show PARTY_STORY[ev.id] with showDialogue, call applyEvent(campaign, ev), then saveCampaign. Only when campaign.party is an array (old saves skip). Events of the same slot play one after another. The full playthrough must still pass (dialogues auto-advance there).

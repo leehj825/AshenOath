@@ -1,0 +1,5 @@
+milestone: M17
+check: node tools/accept5.mjs hybridLook
+Do NOT write new tests; existing tests must pass (you may adjust old assertions that name the old cast only if they now fail). Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. Design reference: CHARACTER_PLAN.md (short).
+
+Edit ONLY `src/entities/unitMesh.js` (Grep the promoted/branch gold-cape code near createUnitMesh). Add job accessories keyed by unit.jobId, built from simple boxes/cones/tori like the existing gold cape/crown: swordmage (blue rune sash), poisonhealer (green vial belt), shadowarcher (dark hood), paladin (white tabard + halo ring), spellsniper (scope visor), oathguard (large shield on the back, gold trim), ashpriest (grey ash mantle). Also: unit.classId 'fallen_seren' renders with the cleric look recolored dark (reuse LOOKS.cleric with a dark tint). Base jobs add nothing. The old `unit.branch` gold cape stays for old saves.

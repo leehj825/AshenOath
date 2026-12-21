@@ -1,0 +1,5 @@
+milestone: M17
+check: grep -q initialParty src/main.js && grep -q createPartyUnit src/main.js && node tools/accept5.mjs setupParty
+Do NOT write new tests; existing tests must pass (you may adjust old assertions that name the old cast only if they now fail). Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. Design reference: CHARACTER_PLAN.md (short).
+
+Edit ONLY `src/main.js` (large; use Grep for PLAYER_CLASSES, createUnit, newGame/start-game code, applyRoster, showPartyScreen; read only those ranges). (1) When a NEW game starts (campaign created from the title screen) set `campaign.party = initialParty()` (import from ./core/party.js). Loaded saves without `party` keep the old six-hero behavior. (2) The party-management button builds its units from campaign.party with createPartyUnit({charId,jobId}, 0, 0) when campaign.party exists (else the old PLAYER_CLASSES path), then applyRoster as before. Do not change anything else. The full playthrough must still pass.

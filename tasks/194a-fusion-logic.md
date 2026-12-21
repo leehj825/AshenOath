@@ -1,0 +1,5 @@
+milestone: M17
+check: node tools/accept5.mjs fusion && node tools/accept5.mjs fusionRoster
+Do NOT write new tests; existing tests must pass (you may adjust old assertions that name the old cast only if they now fail). Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. Design reference: CHARACTER_PLAN.md (short).
+
+Edit ONLY `src/core/jobs.js`. Add exports: `ownedJobs(unit)` returns [...unit.owned]; `fuseJobs(unit, a, b, flags)`: false unless flags?.fusionUnlocked, (unit.fusions ?? 0) < (unit.fusionMax ?? 1), both a and b are in unit.owned and a !== b, and a hybrid job in JOBS has recipe equal to [a,b] in either order. On success: setJobDirect(unit, hybridId); remove a and b from unit.owned and add them to unit.lost; add hybridId to unit.owned; unit.fusions += 1; return true. Also make chooseJob/availableJobs ignore lost jobs (already by unit.lost). Roster persistence from task 190f must round-trip owned/lost/fusions (fix src/core/roster.js only if the fusionRoster check fails).

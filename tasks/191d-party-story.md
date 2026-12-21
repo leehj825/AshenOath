@@ -1,0 +1,5 @@
+milestone: M17
+check: node tools/accept5.mjs partyStory
+Do NOT write new tests; existing tests must pass (you may adjust old assertions that name the old cast only if they now fail). Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. Design reference: CHARACTER_PLAN.md (short).
+
+Create ONLY `src/entities/partyStory.js`: export `PARTY_STORY` { [eventId]: [{speaker, text}] } for EVERY id in PARTY_EVENTS (import from ../core/partyFlow.js) plus `seren_slain` and `seren_spared`. 3-5 short lines each, plain easy Korean, speakers are character names (카일런 브란 세렌 보린 카엘 미라) or '내레이션'. Beats: seren_join 세렌이 부상병을 돌보다 합류, 이상하게 불씨를 오래 바라봄(복선); borin_join 드워프 보린이 방패를 들고 합류, 카엘은 짐꾼으로 따라붙음; kael_join 카엘이 약삭빠르게 합류; bran_death 브란이 길을 막고 쓰러지며 방패를 카일런에게 맡김(맹세의 수호자); mira_join 미라가 피난민 호위를 기억하며 합류; kael_leave 카엘이 단검 하나를 남기고 떠남; seren_betray 세렌이 불씨를 적에게 넘기려 한다고 밝히고 적이 됨; kael_return 카엘이 돌아와 도적의 길을 이은 카일런 편에 섬; seren_slain 카일런이 세렌을 쓰러뜨리고 재를 받음(재의 사제); seren_spared 카일런이 설득하고 세렌이 무릎 꿇어 돌아옴.

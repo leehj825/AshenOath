@@ -1,0 +1,5 @@
+milestone: M17
+check: node tools/accept5.mjs look
+Do NOT write new tests; existing tests must pass (you may adjust old assertions that name the old cast only if they now fail). Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. Design reference: CHARACTER_PLAN.md (short).
+
+Edit ONLY `src/entities/unitMesh.js` (271 lines; read lines 100-165 and Grep buildFigure/PAL/LOOKS first). createUnitMesh(unit) receives units that may have `charId` (+ `appearance` is looked up from src/entities/characters.js by charId; unknown/missing charId = no change). After the figure is built, recolor by character: skin parts -> appearance.skin, hair -> appearance.hair, and the main cloth/accent part -> appearance.accent, and multiply group baseScale by appearance.scale. Do it by tagging materials/parts when buildFigure creates them (small additions in unitParts.js ARE allowed if needed, e.g. a `tag` on skin/hair/cloth meshes). Characters sharing a class (Kailen and Bran both 'warrior') must render with clearly different colors/height. Must not change units without charId.

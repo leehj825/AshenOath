@@ -1,0 +1,5 @@
+milestone: M17
+check: grep -q resolveSerenFate src/main.js && grep -q seren_slain src/main.js
+Do NOT write new tests; existing tests must pass (you may adjust old assertions that name the old cast only if they now fail). Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. Design reference: CHARACTER_PLAN.md (short).
+
+Edit ONLY `src/main.js` (large; Grep for showDialogue, the zone-boss victory code from task 191e, and for how other choice screens (camp/promotion/relic) are shown in src/ui/screens.js or dialogue.js — reuse an existing two-button choice UI). After the zone-3 boss battle is won (campaign.flags?.seren_betrayed && !campaign.flags.seren_fate): show a choice '세렌을 어떻게 할까?' with two buttons '쓰러뜨린다' and '설득한다'. Call resolveSerenFate(campaign, 'slain' | 'spared'), then play PARTY_STORY.seren_slain / seren_spared via showDialogue, then saveCampaign, then continue the normal flow. Playthrough must still pass: its auto-clicker must be able to pick a button (use normal button elements).
