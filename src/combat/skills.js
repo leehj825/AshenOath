@@ -4,7 +4,7 @@ import { manhattan, terrainAt, getTile } from '../map/grid.js';
 import { unitAt } from '../core/state.js';
 import { grantExp } from '../core/growth.js';
 import { healMult } from '../entities/scars.js';
-import { healBonus, ignoresTerrain } from '../core/traitEffects.js';
+import { healBonus, ignoresTerrain, chantRangeBonus } from '../core/traitEffects.js';
 import { CONFIG } from '../config.js';
 
 export function canUseSkill(unit, skillId) {
@@ -25,7 +25,8 @@ export function getSkillTargets(state, unit, skillId) {
   for (const u of state.units) {
     if (!u.alive) continue;
     const dist = manhattan(unit.x, unit.y, u.x, u.y);
-    if (dist < skill.rangeMin || dist > skill.rangeMax) continue;
+    const maxRange = skill.chant ? skill.rangeMax + chantRangeBonus(unit) : skill.rangeMax;
+    if (dist < skill.rangeMin || dist > maxRange) continue;
     if (skill.kind === 'damage') {
       if (u.team === unit.team) continue;
       targets.push(u);
