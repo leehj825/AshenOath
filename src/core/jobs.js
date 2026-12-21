@@ -1,4 +1,4 @@
-// 직업 선택 로직: availableJobs/jobChoicePending/setJobDirect/chooseJob (M17, three/DOM 없음)
+// 직업 선택 로직: availableJobs/jobChoicePending/setJobDirect/chooseJob/ownedJobs/fuseJobs (M17, three/DOM 없음)
 import { JOBS, JOB_LEVELS } from '../entities/jobs.js';
 import { getClass } from '../entities/classes.js';
 
