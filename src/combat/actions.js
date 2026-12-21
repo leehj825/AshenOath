@@ -7,6 +7,7 @@ import { CONFIG } from '../config.js';
 import { grantExp } from '../core/growth.js';
 import { getBondBonus } from '../core/bond.js';
 import { oathMult } from '../entities/oaths.js';
+import { onHit } from '../core/traitEffects.js';
 
 const FACING_VECTORS = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
@@ -152,6 +153,7 @@ export function attackUnit(state, attacker, target) {
     target.chant = null;
   } else {
     turnToward(target, attacker);
+    if (target.hp > 0) onHit(target);
     if (damage >= 1 && target.chant !== null) {
       cancelChant(state, target);
     }
@@ -169,6 +171,7 @@ export function attackUnit(state, attacker, target) {
       counterDamage = Math.max(1, Math.round(calcDamage(state, target, attacker) * CONFIG.counter.damageMult));
       attacker.hp = Math.max(0, attacker.hp - counterDamage);
       attacker.lastHit = 'blade';
+      if (attacker.hp > 0) onHit(attacker);
       if (attacker.hp <= 0) attacker.alive = false;
       state.log.push(`${target.name} 반격! ${attacker.name}에게 ${counterDamage} 피해`);
     }
