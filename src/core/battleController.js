@@ -2,7 +2,10 @@
 import { createBattleView } from './battleView.js';
 import { createHover } from './hover.js';
 import { runEnemyPhase } from './enemyRunner.js';
-import { getMoveTiles, getAttackTargets, moveUnit, attackUnit, waitUnit } from '../combat/actions.js';
+import { getMoveTiles, getAttackTargets, moveUnit, attackUnit, waitUnit, previewAttack, comboMult } from '../combat/actions.js';
+import { createTapConfirm } from './tapConfirm.js';
+import { showForecast, hideForecast } from '../ui/forecast.js';
+import { getSkill } from '../entities/skills.js';
 import { getSkillTargets, useSkill } from '../combat/skills.js';
 import { endPhase, isPhaseOver } from './turnManager.js';
 import { battleResult } from './objectives.js';
@@ -36,6 +39,15 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   const fired = new Set();
 
   const hover = createHover({ view, state, canvas, getSelected: () => selected });
+  const tapConfirm = createTapConfirm();
+  const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+  function tapPreview(attacker, target, e) {
+    const preview = previewAttack(state, attacker, target);
+    preview.combo = comboMult(state, attacker, target);
+    preview.flank = !target.chant;
+    showForecast(e.clientX, e.clientY, preview);
+  }
 
   function playEvents() {
     if (!events) return;
@@ -106,6 +118,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   function selectUnit(unit) {
+    tapConfirm.reset();
+    hideForecast();
     selected = unit;
     skillMode = null;
     const moveTiles = getMoveTiles(state, unit), targets = getAttackTargets(state, unit);
@@ -130,7 +144,12 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     playSfx('click');
     if (skillMode) {
       const sk = getSkillTargets(state, selected, skillMode);
-      if (sk.some((s) => s.x === t.x && s.y === t.y)) {
+      const skTarget = sk.find((s) => s.x === t.x && s.y === t.y);
+      if (skTarget) {
+        if (coarse && getSkill(skillMode).kind === 'damage' && tapConfirm.tap(skTarget.id) === 'preview') {
+          tapPreview(selected, skTarget, e);
+          return;
+        }
         const r = useSkill(state, selected, skillMode, t.x, t.y);
         if (r && r.ok) {
           const lv = selected.level;
@@ -146,6 +165,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
             view.fx.floatText(t.x, t.y, '+' + r.amount, '#7CFC7C');
             playSfx('heal');
           }
+          tapConfirm.reset();
+          hideForecast();
           if (selected.level > lv) playSfx('levelup');
           skillMode = null; selected = null; view.hi.clear(); afterAction(); selectNext(); return;
         }
@@ -166,11 +187,17 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       moveUnit(state, selected, t.x, t.y);
       view.refresh(null);
       afterAction();
+      tapConfirm.reset();
+      hideForecast();
       if (!state.winner) selectUnit(selected);
       return;
     }
 
     if (clicked && clicked.team === 'enemy' && getAttackTargets(state, selected).includes(clicked)) {
+      if (coarse && tapConfirm.tap(clicked.id) === 'preview') {
+        tapPreview(selected, clicked, e);
+        return;
+      }
       const lv = selected.level;
       const r = attackUnit(state, selected, clicked);
       if (r && r.ok) {
@@ -179,6 +206,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
         playSfx(r.killed ? 'ko' : 'hit');
         if (selected.level > lv) playSfx('levelup');
       }
+      tapConfirm.reset();
+      hideForecast();
       selected = null; view.hi.clear(); afterAction();
       selectNext();
     }

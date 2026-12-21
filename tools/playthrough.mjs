@@ -205,7 +205,7 @@ function actUnit(s, u, R) {
     if (t) { tap(u.x, u.y); tap(t.x, t.y); settle(); }
   }
   if (!s.winner && !u.acted && u.alive) settle();
-  if (!s.winner && !u.acted && u.alive && !trySkill()) { settle(); tap(u.x, u.y); if (!press(hudBtn('wait'))) report('stuck', `cannot finish turn of ${u.classId}: wait button unavailable; alive=${u.alive} hp=${u.hp} moved=${u.moved} acted=${u.acted} phase=${s.phase} winner=${s.winner} sameTile=${s.units.filter((o) => o !== u && o.alive && o.x === u.x && o.y === u.y).map((o) => o.classId)} motion=${globalThis.__view.motion.longest().toFixed(2)} overlays=${overlays().length}`); }
+  if (!s.winner && !u.acted && u.alive && !trySkill()) { settle(); tap(u.x, u.y); if (!press(hudBtn('wait')) && !s.winner) report('stuck', `cannot finish turn of ${u.classId}: wait button unavailable; alive=${u.alive} hp=${u.hp} moved=${u.moved} acted=${u.acted} phase=${s.phase} winner=${s.winner} sameTile=${s.units.filter((o) => o !== u && o.alive && o.x === u.x && o.y === u.y).map((o) => o.classId)} motion=${globalThis.__view.motion.longest().toFixed(2)} overlays=${overlays().length}`); }
 }
 
 async function playRun(seed) {
