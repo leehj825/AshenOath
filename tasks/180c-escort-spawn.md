@@ -1,0 +1,5 @@
+milestone: M16
+check: node tools/accept4.mjs escortSetup
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean.
+
+Edit ONLY `src/core/battleSetup.js` (about 100 lines; read it whole). After the objective is created (the non-endless branch), if the objective type is 'escort': create a refugee unit with createUnit('npc1','refugee',x,y), set unit.npc = true, push it to state.units, set state.escort = unit. Place it on the free walkable tile next to the first player start (CONFIG.campaign.playerStarts[0]) — search nearby tiles with unitAt/the grid helpers in src/map/grid.js. Choose the exit: the walkable tile farthest (manhattan) from the refugee that has no unit and is not the refugee's tile, then recreate the objective with createObjective('escort', { exitX, exitY }) and assign state.objective. The refugee must be set up AFTER the roster/oath/scar loops so those loops never touch it. Other objectives must not spawn a refugee.

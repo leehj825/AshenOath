@@ -1,0 +1,7 @@
+milestone: M16
+check: node tools/accept4.mjs wolf
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean.
+
+Create ONLY `src/entities/rig/wolfRig.js`. Read tools/ref/figure.js lines 55-75 for how the reference lists a wolf, but build our own: use THREE and the helpers add, box, cone, sphere, cylinder, shade, PAL from src/entities/unitParts.js (read its export list first). Export `buildWolf(colour = 0x6a5a4a)` returning { root, parts, clips, pose(name, t) }.
+root: THREE.Group, wolf faces +z, ground at y=0, total length about 1.1, shoulder height about 0.55. parts: body, chest, head, jaw, earL, earR, tail, legFL, legFR, legBL, legBR — each a THREE.Group (pivot at the joint: shoulder/hip, neck, jaw hinge, tail base) with the meshes as children. Grey-brown fur with lighter belly/muzzle, dark ears and tail tip, glowing yellow eyes, white teeth in the jaw, 5+ colours.
+clips = ['idle','run','bite','hit','die']. pose(name, t) sets every part's rotation/position as a pure function of the time t in seconds (reset all parts first): idle = slow breathing + tail sway + head bob; run = diagonal gallop leg swing (legs rotation.x = sin(t*14 + phase)*0.8), body bob and spine stretch, tail streaming; bite = lunge: head forward and jaw opens then snaps within 0.7s; hit = body recoil backward and flinch within 0.4s; die = collapses sideways (root.rotation.z toward PI/2 and body lowered) over 0.9s and stays down. Under 140 lines.

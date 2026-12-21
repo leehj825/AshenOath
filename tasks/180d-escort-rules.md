@@ -1,0 +1,5 @@
+milestone: M16
+check: node tools/accept4.mjs escortRules && node tools/playthrough.mjs
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean.
+
+Make the refugee behave. Use Grep for `aliveUnits(state, 'player')`, `collectRoster`, grantExp and `level`/exp handling in src/core/battleController.js, src/core/roster.js, src/core/camp.js, src/core/rewards.js, src/core/growth.js and src/core/turnManager.js. Read only the matching ranges. Rules: (1) the refugee (unit.npc) is never saved by collectRoster and never receives exp, bonus exp, scars or camp healing; (2) the refugee does not count toward 'all player units acted' auto-end-turn if it is the only unit left, and the player can still select and move it like others (it cannot attack because atk is 0 — if the attack list includes it that is fine); (3) objectives.js already loses when it dies and wins on the exit tile — keep that. Small edits only. tools/playthrough.mjs must still pass (run it).
