@@ -1,4 +1,5 @@
 // 배틀 씬 세업/리프레시 로직 (three 렌더)
+import * as THREE from 'three';
 import { buildMap, disposeMap, tileTopY } from '../map/mapRenderer.js';
 import { tileToWorld, manhattan } from '../map/grid.js';
 import { createMotion } from './motion.js';
@@ -61,6 +62,49 @@ export function createBattleView({ scene, state, hudRoot }) {
   const chant = createChantRenderer(scene.scene, grid);
   const hud = createHud(hudRoot);
   const atmo = createAtmosphere(scene.scene, state.zoneIndex);
+
+  let exitMarker = null;
+  let pulseT = 0;
+  function buildExitMarker() {
+    const obj = state.objective;
+    if (!obj || obj.type !== 'escort') return null;
+    const p = worldPosOfTile(obj.exitX, obj.exitY);
+    const group = new THREE.Group();
+    const disposables = [];
+
+    const tileGeo = new THREE.PlaneGeometry(0.9, 0.9);
+    tileGeo.rotateX(-Math.PI / 2);
+    const tileMat = new THREE.MeshBasicMaterial({
+      color: CONFIG.highlight.select,
+      transparent: true,
+      opacity: 0.35,
+      depthWrite: false,
+    });
+    const tile = new THREE.Mesh(tileGeo, tileMat);
+    tile.position.set(p.x, p.y + 0.03, p.z);
+    group.add(tile);
+    disposables.push(tileGeo, tileMat);
+
+    const ringGeo = new THREE.RingGeometry(0.35, 0.5, 28);
+    ringGeo.rotateX(-Math.PI / 2);
+    const ringMat = new THREE.MeshBasicMaterial({
+      color: 0xffcf55,
+      transparent: true,
+      opacity: 0.9,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const ring = new THREE.Mesh(ringGeo, ringMat);
+    ring.position.set(p.x, p.y + 0.05, p.z);
+    group.add(ring);
+    disposables.push(ringGeo, ringMat);
+
+    group.userData.ring = ring;
+    group.userData.disposables = disposables;
+    scene.scene.add(group);
+    return group;
+  }
+  exitMarker = buildExitMarker();
 
   function refresh(selected) {
     for (const u of state.units) {
@@ -150,6 +194,14 @@ export function createBattleView({ scene, state, hudRoot }) {
     motion.update(dt);
     shake.update(dt);
     anim.update(dt);
+    if (exitMarker) {
+      pulseT += dt;
+      const ring = exitMarker.userData.ring;
+      const s = 1 + 0.18 * Math.sin(pulseT * 5);
+      ring.scale.set(s, s, s);
+      ring.rotation.y += dt * 1.5;
+      ring.material.opacity = 0.55 + 0.35 * (0.5 + 0.5 * Math.sin(pulseT * 5));
+    }
   }
 
   function worldPosOfTile(tx, ty) {
@@ -185,6 +237,11 @@ export function createBattleView({ scene, state, hudRoot }) {
     fog.dispose();
     fx.clear();
     atmo.dispose();
+    if (exitMarker) {
+      scene.scene.remove(exitMarker);
+      for (const d of exitMarker.userData.disposables) d.dispose();
+      exitMarker = null;
+    }
     disposeMap(mapGroup);
     scene.scene.remove(decor);
     for (const d of decor.userData.disposables) d.dispose();
