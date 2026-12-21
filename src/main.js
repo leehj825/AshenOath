@@ -4,6 +4,7 @@ import { createScene } from './core/scene.js';
 import { createCampaign, getCurrentNode, completeNode, isNodeAvailable, startEndless, completeEndless } from './core/campaign.js';
 import { collectRoster, applyRoster } from './core/roster.js';
 import { createUnit } from './core/state.js';
+import { initialParty, createPartyUnit } from './core/party.js';
 import { showPartyScreen } from './ui/partyScreen.js';
 import { ITEMS } from './entities/items.js';
 import { rollRelicChoices, getRelic } from './entities/relics.js';
@@ -48,7 +49,9 @@ partyBtn.style.cssText =
   'padding:8px 14px;font-size:14px;cursor:pointer;border-radius:6px;' +
   'border:1px solid #888;background:#222;color:#eee;font-family:sans-serif;';
 partyBtn.addEventListener('click', () => {
-  const party = PLAYER_CLASSES.map((classId, i) => createUnit('p' + (i + 1), classId, 0, 0));
+  const party = campaign.party
+    ? campaign.party.map((m) => createPartyUnit({ charId: m.charId, jobId: m.jobId }, 0, 0))
+    : PLAYER_CLASSES.map((classId, i) => createUnit('p' + (i + 1), classId, 0, 0));
   applyRoster(party, campaign.roster);
   partyBtn.style.display = 'none';
   showPartyScreen({
@@ -243,6 +246,7 @@ showTitle({
   onNew: () => {
     clearSave(localStorage);
     campaign = createCampaign();
+    campaign.party = initialParty();
     playPrologue();
   },
   onContinue: () => {
