@@ -68,3 +68,27 @@ export function chooseJob(unit, jobId, flags) {
   if (!owned.includes(jobId)) owned.push(jobId);
   return true;
 }
+
+export function ownedJobs(unit) {
+  return [...(unit.owned ?? [])];
+}
+
+export function fuseJobs(unit, a, b, flags) {
+  if (!flags?.fusionUnlocked) return false;
+  if ((unit.fusions ?? 0) >= (unit.fusionMax ?? 1)) return false;
+  if (a === b) return false;
+  const owned = unit.owned ?? [];
+  if (!owned.includes(a) || !owned.includes(b)) return false;
+  const hybrid = Object.values(JOBS).find(
+    (j) => j.tier === 'hybrid' && Array.isArray(j.recipe) && j.recipe.length === 2 &&
+      ((j.recipe[0] === a && j.recipe[1] === b) || (j.recipe[0] === b && j.recipe[1] === a))
+  );
+  if (!hybrid) return false;
+  setJobDirect(unit, hybrid.id);
+  unit.owned = owned.filter((id) => id !== a && id !== b);
+  const lost = unit.lost ?? (unit.lost = []);
+  for (const id of [a, b]) if (!lost.includes(id)) lost.push(id);
+  if (!unit.owned.includes(hybrid.id)) unit.owned.push(hybrid.id);
+  unit.fusions = (unit.fusions ?? 0) + 1;
+  return true;
+}

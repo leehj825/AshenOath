@@ -59,4 +59,34 @@ export function getBossIntro(zoneIndex) {
   return STORY.bossIntro[zoneIndex] ?? [];
 }
 
+export function getEnding(flags) {
+  const fate = flags?.seren_fate;
+  if (fate === 'slain') {
+    return [
+      { speaker: '내레이션', text: '잿빛 왕좌는 무너졌다.' },
+      { speaker: '카일런', text: '세렌은 떠났다. 남은 것은 나뿐이다.' },
+      { speaker: '보린', text: '불씨를 짊어지겠다.' },
+      { speaker: '미라', text: '혼자라도 길을 가라.' },
+      { speaker: '내레이션', text: '잿은 카일런의 등에만 남았다.' },
+    ];
+  }
+  if (fate === 'spared') {
+    return [
+      { speaker: '내레이션', text: '잿빛 왕좌는 무너졌다.' },
+      { speaker: '세렌', text: '함께 가자.' },
+      { speaker: '카일런', text: '당신과 함께라면 무서울 게 없다.' },
+      { speaker: '보린', text: '불씨는 둘이 지키겠다.' },
+      { speaker: '미라', text: '새 아침은 함께 맞는다.' },
+      { speaker: '내레이션', text: '잿은 둘의 발밑에서 걷혔다.' },
+    ];
+  }
+  return [
+    { speaker: '내레이션', text: '잿빛 왕좌는 무너졌다.' },
+    { speaker: '카일런', text: '서약은 지켰다.' },
+    { speaker: '보린', text: '불씨가 살아있다.' },
+    { speaker: '미라', text: '새로운 아침이 온다.' },
+    { speaker: '내레이션', text: '회랑이 열렸다.' },
+  ];
+}
+
 export default STORY;

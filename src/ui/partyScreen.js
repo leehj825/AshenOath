@@ -6,7 +6,7 @@ import { growthSection } from './growthPanel.js';
 import { JOBS } from '../entities/jobs.js';
 import { TRAITS } from '../entities/traits.js';
 import { CHARACTERS } from '../entities/characters.js';
-import { availableJobs, chooseJob, jobChoicePending } from '../core/jobs.js';
+import { availableJobs, chooseJob, jobChoicePending, ownedJobs, fuseJobs } from '../core/jobs.js';
 const SLOT_NAME = { weapon: '무기', armor: '갑옷', charm: '부적' };
 const STAT = [
   ['atk', '공'], ['def', '방'], ['mag', '마'], ['res', '내'],

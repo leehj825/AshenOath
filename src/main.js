@@ -13,15 +13,15 @@ import { showLootChoice } from './ui/rewardScreen.js';
 import { setupBattle } from './core/battleSetup.js';
 import { makeRng } from './core/rng.js';
 import { saveCampaign, loadCampaign, clearSave } from './core/save.js';
-import { STORY, getZoneIntro, getBossIntro } from './entities/story.js';
+import { STORY, getZoneIntro, getBossIntro, getEnding } from './entities/story.js';
 import { PROLOGUE, OATH_CHOICE } from './story/prologue.js';
 import { ZONE1 } from './story/zone1.js';
 import { ZONE2 } from './story/zone2.js';
 import { ZONE3 } from './story/zone3.js';
 import { ZONE4 } from './story/zone4.js';
 import { ZONE5 } from './story/zone5.js';
-import { FINAL_CHOICE, ENDING_RELIGHT, ENDING_EXTINGUISH, EPILOGUE } from './story/endings.js';
-import { eventsAt, applyEvent } from './core/partyFlow.js';
+import { FINAL_CHOICE } from './story/endings.js';
+import { eventsAt, applyEvent, resolveSerenFate } from './core/partyFlow.js';
 import { PARTY_STORY } from './entities/partyStory.js';
 const ZONE_STORY = [ZONE1, ZONE2, ZONE3, ZONE4, ZONE5];
 import { createWorldMap } from './map/worldMap.js';
@@ -200,7 +200,7 @@ function onEnd(winner) {
   }
   if (winner === 'player') {
     const isBoss = curNode?.nodeType === 'boss';
-    showLootChoice(rollLoot(curNode?.zoneIndex ?? 0, isBoss, curState.rng), (lootId) => {
+    const normalFlow = () => showLootChoice(rollLoot(curNode?.zoneIndex ?? 0, isBoss, curState.rng), (lootId) => {
       const loot = [lootId];
       campaign.inventory = campaign.inventory || [];
       campaign.inventory.push(lootId);
@@ -212,13 +212,13 @@ function onEnd(winner) {
           const choice = FINAL_CHOICE.options[i].id;
           campaign.ending = choice;
           saveCampaign(localStorage, campaign);
-          const ending = choice === 'relight' ? ENDING_RELIGHT : ENDING_EXTINGUISH;
-          showDialogue(ending, () => showDialogue(EPILOGUE[choice], () => showResult({
+          const ending = getEnding(campaign.flags);
+          showDialogue(ending, () => showResult({
             title: '1차 엔딩',
             lines: [choice === 'relight' ? '불씨를 이었다. 잿빛 서약이 지켜졌다.' : '불꽃을 껐다. 기억이 돌아왔다.'],
             loot,
             buttons: [{ label: '무한 회랑', onClick: enterWorld }],
-          })));
+          }));
         });
       } else {
         const zs = curNode ? ZONE_STORY[curNode.zoneIndex] : undefined;
@@ -238,6 +238,19 @@ function onEnd(winner) {
         if (post && post.length) showDialogue(post, afterPost); else afterPost();
       }
     });
+    const f = campaign.flags;
+    if (isBoss && curNode?.zoneIndex === 3 && f?.seren_betrayed && !f.seren_fate) {
+      showChoice('세렌을 어떻게 할까?', ['쓰러뜨린다', '설득한다'], (i) => {
+        const fate = i === 0 ? 'slain' : 'spared';
+        resolveSerenFate(campaign, fate);
+        showDialogue(PARTY_STORY[fate === 'slain' ? 'seren_slain' : 'seren_spared'], () => {
+          saveCampaign(localStorage, campaign);
+          normalFlow();
+        });
+      });
+    } else {
+      normalFlow();
+    }
   } else {
     showDialogue(STORY.defeat, () => showResult({
       title: '패배',
