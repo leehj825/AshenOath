@@ -24,6 +24,7 @@ export const CLASSES = Object.freeze({
   necromancer: makeClass('necromancer', '네크로맨서', 'enemy', 16, 16, 3, 2, 9, 5, 3, 1, 1, 1, false, ['fireball']),
   skeleton: makeClass('skeleton', '해골', 'enemy', 14, 0, 6, 3, 0, 1, 4, 1, 1, 1, false, []),
   ash_priest: makeClass('ash_priest', '잿빛 사제', 'enemy', 30, 16, 3, 6, 7, 8, 3, 1, 1, 1, false, []),
+  fallen_seren: makeClass('fallen_seren', '타락한 세렌', 'enemy', 70, 24, 6, 6, 10, 9, 4, 1, 1, 3, false, ['heal', 'darkBolt']),
 });
 
 export function getClass(id) {
