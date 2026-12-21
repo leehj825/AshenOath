@@ -1,6 +1,6 @@
 // 파티 멤버 생성: 캐릭터 데이터 + 직업 스탯/스킬 + 고유 특성 (M17, three/DOM 없음)
 import { createUnit } from './state.js';
-import { CHARACTERS, PROTAGONIST } from '../entities/characters.js';
+import { CHARACTERS } from '../entities/characters.js';
 import { JOBS } from '../entities/jobs.js';
 import { applyTrait } from '../entities/traits.js';
 
@@ -40,5 +40,3 @@ export function initialParty() {
     createPartyUnit({ charId: 'bran', jobId: 'warrior' }, 0, 0),
   ];
 }
-
-export { PROTAGONIST };
