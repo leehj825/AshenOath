@@ -21,6 +21,8 @@ import { ZONE3 } from './story/zone3.js';
 import { ZONE4 } from './story/zone4.js';
 import { ZONE5 } from './story/zone5.js';
 import { FINAL_CHOICE, ENDING_RELIGHT, ENDING_EXTINGUISH, EPILOGUE } from './story/endings.js';
+import { eventsAt, applyEvent } from './core/partyFlow.js';
+import { PARTY_STORY } from './entities/partyStory.js';
 const ZONE_STORY = [ZONE1, ZONE2, ZONE3, ZONE4, ZONE5];
 import { createWorldMap } from './map/worldMap.js';
 import { createBattle } from './core/battleController.js';
@@ -107,6 +109,22 @@ function enterWorld() {
   setPartyButton();
 }
 
+function playPartyEvents(campaign, zoneIndex, when, done) {
+  if (!Array.isArray(campaign.party)) { done(); return; }
+  const evs = eventsAt(campaign, zoneIndex, when);
+  let i = 0;
+  const next = () => {
+    if (i >= evs.length) { done(); return; }
+    const ev = evs[i++];
+    showDialogue(PARTY_STORY[ev.id] ?? [], () => {
+      applyEvent(campaign, ev);
+      saveCampaign(localStorage, campaign);
+      next();
+    });
+  };
+  next();
+}
+
 function startBattle() {
   mode = 'battle';
   worldMap.hide();
@@ -134,7 +152,11 @@ function startBattle() {
   lastPhase = state.phase;
   battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: state.zoneIndex, onFocus: (x, y) => camCtl.ensureVisible(x, y) });
   playBattleMusic(state.zoneIndex);
-  showDialogue(lines, () => {});
+  if (!campaign.endless && curNode && curNode.nodeIndex === 0) {
+    playPartyEvents(campaign, curNode.zoneIndex, 'start', () => showDialogue(lines, () => {}));
+  } else {
+    showDialogue(lines, () => {});
+  }
 }
 
 function pickLoot(zoneIndex, isBoss, rng) {
@@ -208,7 +230,11 @@ function onEnd(winner) {
           loot,
           buttons: [{ label: '월드맵', onClick: enterWorld }],
         });
-        if (post && post.length) showDialogue(post, proceed); else proceed();
+        const afterPost = () => {
+          if (r.zoneCleared) playPartyEvents(campaign, curNode.zoneIndex, 'end', proceed);
+          else proceed();
+        };
+        if (post && post.length) showDialogue(post, afterPost); else afterPost();
       }
     });
   } else {
