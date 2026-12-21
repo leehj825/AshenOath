@@ -2,6 +2,7 @@
 import { grantExp } from './growth.js';
 import { applyEquipmentStats } from './equipment.js';
 import { promote } from '../entities/promotions.js';
+import { setJobDirect } from './jobs.js';
 import { CONFIG } from '../config.js';
 
 // 팀 'player' 유닛의 성장 상태를 캡처 (사망 유닛 포함)
@@ -10,10 +11,16 @@ export function collectRoster(units) {
     .filter((u) => u.team === 'player' && !u.npc)
     .map((u) => ({
       id: u.id,
+      charId: u.charId,
+      jobId: u.jobId,
       level: u.level,
       exp: u.exp,
       equipment: u.equipment ?? { weapon: null, armor: null, charm: null },
       branch: u.branch,
+      jobLog: u.jobLog ? [...u.jobLog] : undefined,
+      owned: u.owned ? [...u.owned] : undefined,
+      lost: u.lost ? [...u.lost] : undefined,
+      fusions: u.fusions,
       oath: u.oath,
       scars: u.scars,
       together: u.together,
@@ -28,6 +35,11 @@ export function applyRoster(units, roster) {
   for (const entry of roster) {
     const unit = units.find((u) => u.id === entry.id);
     if (!unit) continue;
+    if (entry.jobId && entry.jobId !== unit.jobId) setJobDirect(unit, entry.jobId);
+    if (entry.jobLog) unit.jobLog = [...entry.jobLog];
+    if (entry.owned) unit.owned = [...entry.owned];
+    if (entry.lost) unit.lost = [...entry.lost];
+    if (entry.fusions != null) unit.fusions = entry.fusions;
     const target = entry.level ?? unit.level;
     while (unit.level < target) grantExp(unit, CONFIG.growth.base);
     if (entry.branch) promote(unit, entry.branch);
