@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M16
-- Loop state: verifying 180e-escort-exit-marker
-- Session ID: ses_d6971df9bffe97SN6RJUn1OZgV
-- Done (last 3): 180b-refugee-look,180c-escort-spawn,180d-escort-rules
+- Loop state: verifying 180f-escort-hint
+- Session ID: ses_d6969dfd5ffe7oOR9FxS5o9M92
+- Done (last 3): 180c-escort-spawn,180d-escort-rules,180e-escort-exit-marker
 - Known Bugs: none
-- Next Task: tasks/180e-escort-exit-marker.md
+- Next Task: tasks/180f-escort-hint.md

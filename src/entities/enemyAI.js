@@ -31,6 +31,15 @@ function pickFoe(state, unit, foes) {
     }
     return nearest;
   }
+  const npcs = foes.filter((f) => f.npc);
+  if (npcs.length > 0) {
+    let nearest = null;
+    for (const f of npcs) {
+      const d = manhattan(unit.x, unit.y, f.x, f.y);
+      if (d <= unit.mov + unit.rangeMax && (nearest === null || d < manhattan(unit.x, unit.y, nearest.x, nearest.y))) nearest = f;
+    }
+    if (nearest) return nearest;
+  }
   let pool = foes;
   if (unit.classId === 'ash_wolf') {
     const back = foes.filter((f) => BACKLINE.has(f.classId));
@@ -44,6 +53,8 @@ function pickFoe(state, unit, foes) {
 }
 
 function selectTarget(state, unit, list) {
+  const npc = list.find((t) => t.npc);
+  if (npc) return npc;
   if (unit.classId === 'ash_wolf') {
     const back = list.filter((t) => BACKLINE.has(t.classId));
     return pickTarget(back.length > 0 ? back : list);
