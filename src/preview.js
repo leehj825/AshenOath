@@ -35,6 +35,7 @@ controls.target.set(0, 1, 0);
 const anim = createAnimator();
 const COLS = 6, GAP = 1.6;
 const keys = Object.keys(LOOKS);
+keys.push('ash_wolf');
 const ROWS = Math.ceil(keys.length / COLS);
 let running = false;
 const entries = [];
@@ -52,7 +53,7 @@ keys.forEach((k, i) => {
 function stop() { running = false; entries.forEach((m) => m.position.copy(m.userData.base)); }
 document.getElementById('b-idle').onclick = stop;
 document.getElementById('b-run').onclick = () => { running = !running; };
-document.getElementById('b-attack').onclick = () => entries.forEach((m) => anim.play(m, m.userData.rig.look.attack));
+document.getElementById('b-attack').onclick = () => entries.forEach((m) => m.userData.rig ? anim.play(m, m.userData.rig.look.attack) : anim.play(m, 'bite'));
 document.getElementById('b-hit').onclick = () => entries.forEach((m) => anim.play(m, 'hit'));
 document.getElementById('b-die').onclick = () => entries.forEach((m) => anim.play(m, 'die'));
 
