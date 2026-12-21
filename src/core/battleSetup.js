@@ -16,8 +16,37 @@ import { applyOath } from '../entities/oaths.js';
 import { applyScars } from '../entities/scars.js';
 import { randInt, shuffle } from './rng.js';
 import { applyElite, ELITES } from '../entities/elites.js';
+import { createPartyUnit } from './party.js';
 
 const PLAYER_CLASSES = ['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue'];
+
+function buildPlayers(campaign) {
+  if (Array.isArray(campaign.party) && campaign.party.length > 0) {
+    return campaign.party.map((member, i) => {
+      const start = CONFIG.campaign.playerStarts[i];
+      return createPartyUnit(member, start[0], start[1]);
+    });
+  }
+  return PLAYER_CLASSES.map((classId, i) => {
+    const start = CONFIG.campaign.playerStarts[i];
+    return createUnit('p' + (i + 1), classId, start[0], start[1]);
+  });
+}
+
+function scaleEnemyDescs(enc, zoneIndex, party) {
+  if (!Array.isArray(party) || party.length === 0) return enc.enemies;
+  const n = party.length;
+  const keepCount = Math.max(2, Math.ceil(enc.enemies.length * Math.max(n / 6, 0.34)));
+  if (keepCount >= enc.enemies.length) return enc.enemies;
+  const bossId = getZone(zoneIndex).boss;
+  const kept = [];
+  for (const e of enc.enemies) if (e.classId === bossId) kept.push(e);
+  for (const e of enc.enemies) {
+    if (kept.length >= keepCount) break;
+    if (!kept.includes(e)) kept.push(e);
+  }
+  return kept;
+}
 
 function pickObjective(zoneIndex, nodeIndex, nodeType) {
   if (nodeType === 'boss') return 'commander';
@@ -46,12 +75,10 @@ export function setupBattle(campaign, rng, seed) {
 
   const grid = generateMap(seed, getZone(zoneIndex).id);
 
-  const players = PLAYER_CLASSES.map((classId, i) => {
-    const start = CONFIG.campaign.playerStarts[i];
-    return createUnit('p' + (i + 1), classId, start[0], start[1]);
-  });
+  const players = buildPlayers(campaign);
 
-  const enemies = enc.enemies.map((e) =>
+  const enemyDescs = scaleEnemyDescs(enc, zoneIndex, campaign.party);
+  const enemies = enemyDescs.map((e) =>
     scaleUnit(createUnit(e.id, e.classId, e.x, e.y), enc.scale)
   );
 
