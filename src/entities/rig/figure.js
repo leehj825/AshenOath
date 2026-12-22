@@ -42,7 +42,7 @@ export function buildFigure(look = {}) {
   const bone = (parent, child, r, color, taper = 0.78) => {
     const dir = child.position.clone(), h = dir.length();
     if (h < 1e-6) return;
-    const m = add(parent, cylinder(taper * r, r, h, 6), color, 0, h / 2, 0);
+    const m = add(parent, cylinder(taper * r, r, h, 6), color, dir.x / 2, dir.y / 2, dir.z / 2);
     m.quaternion.setFromUnitVectors(Y, dir.normalize());
   };
 
