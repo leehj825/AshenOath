@@ -227,11 +227,11 @@ export function createUnitMesh(unit) {
         const dark = {
           ...base,
           colours: {
-            body: shade(base.colours.body, 0.35),
-            robe: shade(base.colours.robe, 0.3),
-            legs: shade(base.colours.legs, 0.35),
-            hair: shade(base.colours.hair, 0.4),
-            skin: shade(base.colours.skin, 0.7),
+            body: shade(base.colours.body, 0.3),
+            robe: shade(base.colours.robe, 0.22),
+            legs: shade(base.colours.legs, 0.3),
+            hair: shade(base.colours.hair, 0.35),
+            skin: shade(base.colours.skin, 0.55),
           },
         };
         const f = buildFigure(dark);
