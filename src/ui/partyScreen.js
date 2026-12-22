@@ -119,11 +119,29 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
       });
       const pool = getPool(flags) ?? [];
       const owned = u.owned ?? [];
+      const lost = u.lost ?? [];
+      right.appendChild(note('직업 변경 — 현재: ' + (job ? job.name : u.jobId)));
       const seen = new Set();
-      [...pool, ...owned].forEach((id) => {
-        if (id === u.jobId || seen.has(id)) return;
+      const candidates = [...pool, ...owned];
+      Object.values(JOBS).forEach((j) => {
+        if (j.tier === 'base' && !candidates.includes(j.id) && !lost.includes(j.id)) candidates.push(j.id);
+      });
+      candidates.forEach((id) => {
+        if (!JOBS[id] || id === u.jobId || seen.has(id) || lost.includes(id)) return;
         seen.add(id);
-        right.appendChild(btn('직업 변경: ' + JOBS[id].name, () => { switchJob(u, id, pool); changed(); }));
+        const canSwitch = pool.includes(id) || owned.includes(id);
+        const reason = canSwitch
+          ? (pool.includes(id) ? '직업 풀 보유' : '보유 직업')
+          : '직업 풀에 없어 전환 불가';
+        const label = '직업 변경 → ' + JOBS[id].name + (canSwitch ? '' : ' (' + reason + ')');
+        const b = btn(label, () => {
+          if (switchJob(u, id, pool)) changed();
+          else b.title = '직업 풀에 없거나 보유하지 않아 전환할 수 없습니다.';
+        });
+        b.disabled = !canSwitch;
+        b.title = reason;
+        b.style.cssText += b.disabled ? ';opacity:.5;cursor:not-allowed;' : '';
+        right.appendChild(b);
       });
       if (jobChoicePending(u)) {
         right.appendChild(note('직업 선택:'));
