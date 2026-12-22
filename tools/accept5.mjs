@@ -443,6 +443,171 @@ const cases = {
   async gearBoxyA() { await this.gearBoxySub(['warrior', 'dwarf', 'archer', 'rogue']); },
   async gearBoxyB() { await this.gearBoxySub(['mage', 'cleric', 'necromancer', 'ash_priest', 'refugee']); },
   async gearBoxyC() { await this.gearBoxySub(['goblin', 'orc', 'goblin_archer', 'goblin_shaman', 'skeleton', 'shield_guard', 'ogre', 'ash_knight', 'ash_lord']); },
+
+  async readyRing() {
+    const { createUnitMesh, setUnitMeshState } = await load('entities/unitMesh.js');
+    const u = await mk('kailen', 'warrior');
+    const m = createUnitMesh(u);
+    u.acted = false; setUnitMeshState(m, u);
+    const base = m.userData.baseScale;
+    const ring = m.getObjectByName('readyRing');
+    assert.ok(ring, 'unit mesh needs a child named readyRing');
+    assert.ok(ring.visible, 'ring visible while unit can act');
+    const ready = ring.material.color.getHex();
+    assert.ok(Math.abs(m.scale.x - base) < 1e-6, 'ready scale = base');
+    u.acted = true; setUnitMeshState(m, u);
+    assert.ok(Math.abs(m.scale.x - base) < 1e-6, 'acted units must NOT shrink');
+    const r2 = m.getObjectByName('readyRing');
+    assert.ok(!r2.visible || r2.material.color.getHex() !== ready || r2.material.opacity < ring.material.opacity || r2.scale.x < 1, 'acted ring must look different (hidden/grey/thin)');
+    u.acted = false; setUnitMeshState(m, u);
+    assert.ok(m.getObjectByName('readyRing').visible, 'ring returns when unit can act again');
+    assert.equal(typeof m.userData.ringUpdate === 'function' || typeof m.userData.ringPulse === 'function', true, 'userData.ringUpdate(t) must exist to pulse the ring');
+  },
+  async unitScale() {
+    const { CONFIG } = await load('config.js');
+    assert.equal(CONFIG.unitScale, 0.65);
+    const { createUnitMesh } = await load('entities/unitMesh.js');
+    const u = await mk('kailen', 'warrior');
+    const m = createUnitMesh(u);
+    assert.ok(m.userData.baseScale <= 0.65 * 1.2 && m.userData.baseScale >= 0.65 * 0.8, 'baseScale ~0.65, got ' + m.userData.baseScale);
+  },
+  async camOrbit() {
+    const { orbitOffset } = await load('core/cameraControls.js');
+    const o = { x: 9, y: 11, z: 9 };
+    const len = Math.hypot(o.x, o.y, o.z);
+    const r = orbitOffset(o, Math.PI / 2, 0);
+    assert.ok(Math.abs(Math.hypot(r.x, r.y, r.z) - len) < 1e-6, 'length preserved');
+    assert.ok(Math.abs(r.y - o.y) < 1e-6, 'yaw keeps height');
+    assert.ok(Math.abs(r.x - 9) < 1e-6 && Math.abs(r.z + 9) < 1e-6, 'yaw 90deg rotates x/z, got ' + JSON.stringify(r));
+    const up = orbitOffset(o, 0, 5);
+    const down = orbitOffset(o, 0, -5);
+    const pitch = (v) => Math.asin(v.y / Math.hypot(v.x, v.y, v.z));
+    assert.ok(pitch(up) <= 1.4 + 1e-6 && pitch(up) >= 0.2, 'pitch clamped high ' + pitch(up));
+    assert.ok(pitch(down) >= 0.2 - 1e-6 && pitch(down) <= 1.4, 'pitch clamped low ' + pitch(down));
+    assert.ok(Math.abs(Math.hypot(up.x, up.y, up.z) - len) < 1e-6);
+  },
+  async camInput() {
+    const THREE = await import('three');
+    const { createCameraControls } = await load('core/cameraControls.js');
+    const wl = {};
+    globalThis.window = globalThis.window || { innerWidth: 800, innerHeight: 600 };
+    window.addEventListener = (t, f) => { (wl[t] ||= []).push(f); };
+    const cl = {};
+    const canvas = { clientWidth: 800, clientHeight: 600, style: {}, addEventListener: (t, f) => { (cl[t] ||= []).push(f); } };
+    const camera = new THREE.PerspectiveCamera(40, 800 / 600, 0.1, 200);
+    let target = new THREE.Vector3(5, 0, 5), offset = { x: 9, y: 11, z: 9 }, zoom = 1;
+    const calls = { view: 0, target: 0 };
+    const place = () => { camera.position.set(target.x + offset.x * zoom, target.y + offset.y * zoom, target.z + offset.z * zoom); camera.lookAt(target); };
+    const scene = { camera, getTarget: () => target, setTarget: (x, y, z) => { calls.target++; target = new THREE.Vector3(x, y, z); place(); }, setView: (o) => { calls.view++; offset = o; place(); }, getZoom: () => zoom, setZoom: (z) => { zoom = z; place(); }, getOffset: () => offset };
+    place();
+    createCameraControls(scene, canvas, { minX: -50, maxX: 50, minZ: -50, maxZ: 50 });
+    const fire = (reg, t, e) => (reg[t] || []).forEach((f) => f({ preventDefault() {}, stopImmediatePropagation() {}, ...e }));
+    const drag = (down, moves, up) => { fire(cl, 'pointerdown', down); for (const m of moves) fire(cl, 'pointermove', m); fire(wl, 'pointerup', up || down); };
+    // mouse left drag = rotate (view changes, target stays)
+    const t0 = target.clone();
+    drag({ pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: 400, clientY: 300 }, [{ pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: 460, clientY: 300 }, { pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: 520, clientY: 310 }]);
+    assert.ok(calls.view > 0, 'left drag must rotate (setView)');
+    assert.ok(target.distanceTo(t0) < 1e-6, 'left drag must not pan');
+    // mouse right drag = pan (target moves, view unchanged)
+    const v0 = calls.view;
+    drag({ pointerId: 2, pointerType: 'mouse', button: 2, buttons: 2, clientX: 400, clientY: 300 }, [{ pointerId: 2, pointerType: 'mouse', button: 2, buttons: 2, clientX: 450, clientY: 300 }, { pointerId: 2, pointerType: 'mouse', button: 2, buttons: 2, clientX: 520, clientY: 330 }]);
+    assert.ok(target.distanceTo(t0) > 0.01, 'right drag must pan');
+    assert.equal(calls.view, v0, 'right drag must not rotate');
+    // contextmenu suppressed
+    let prevented = false; fire(cl, 'contextmenu', { preventDefault() { prevented = true; } });
+    assert.ok(prevented, 'contextmenu must be prevented');
+    // two-finger touch moving together = pan
+    const t1 = target.clone(), v1 = calls.view;
+    fire(cl, 'pointerdown', { pointerId: 3, pointerType: 'touch', button: 0, buttons: 1, clientX: 300, clientY: 300 });
+    fire(cl, 'pointerdown', { pointerId: 4, pointerType: 'touch', button: 0, buttons: 1, clientX: 400, clientY: 300 });
+    fire(cl, 'pointermove', { pointerId: 3, pointerType: 'touch', button: 0, buttons: 1, clientX: 340, clientY: 340 });
+    fire(cl, 'pointermove', { pointerId: 4, pointerType: 'touch', button: 0, buttons: 1, clientX: 440, clientY: 340 });
+    fire(wl, 'pointerup', { pointerId: 3 }); fire(wl, 'pointerup', { pointerId: 4 });
+    assert.ok(target.distanceTo(t1) > 0.01, 'two-finger drag must pan');
+    assert.equal(calls.view, v1, 'two-finger parallel drag must not rotate');
+    // one-finger touch drag = rotate
+    drag({ pointerId: 5, pointerType: 'touch', button: 0, buttons: 1, clientX: 400, clientY: 300 }, [{ pointerId: 5, pointerType: 'touch', button: 0, buttons: 1, clientX: 470, clientY: 300 }]);
+    assert.ok(calls.view > v1, 'one-finger drag must rotate');
+  },
+  async mapSize16() {
+    const { CONFIG } = await load('config.js');
+    const { generateMap } = await load('map/mapgen.js');
+    const c = CONFIG.campaign;
+    assert.ok(c.mapW >= 16 && c.mapW <= 20 && c.mapH === c.mapW, 'map 16..20 square');
+    for (const seed of [1, 2, 3, 4, 5, 6, 7, 8]) for (const zone of ['ashfield', 'thornwood', 'crypt', 'fortress', 'throne']) {
+      const g = generateMap(seed, zone);
+      assert.equal(g.w, c.mapW); assert.equal(g.h, c.mapH);
+      const at = (x, y) => g.tiles[y * g.w + x];
+      const ok = (x, y, what) => { assert.ok(x >= 0 && y >= 0 && x < g.w && y < g.h, what + ' in bounds ' + x + ',' + y); assert.ok(!at(x, y).blocked, what + ' unblocked ' + x + ',' + y + ' ' + zone + seed); };
+      for (const [x, y] of c.playerStarts) ok(x, y, 'player start');
+      for (const [x, y] of c.spawns) ok(x, y, 'spawn');
+      for (let y = c.enemyArea.y0; y <= c.enemyArea.y1; y++) for (let x = c.enemyArea.x0; x <= c.enemyArea.x1; x++) assert.ok(x < g.w && y < g.h, 'enemy area in bounds');
+      // players reach the enemy area
+      const [sx, sy] = c.playerStarts[0]; const seen = new Set([sx + ',' + sy]); const q = [[sx, sy]];
+      while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= g.w || ny >= g.h || seen.has(nx + ',' + ny) || at(nx, ny).blocked) continue; seen.add(nx + ',' + ny); q.push([nx, ny]); } }
+      const [ex, ey] = c.spawns[0];
+      assert.ok(seen.has(ex + ',' + ey), 'enemy spawn reachable ' + zone + seed);
+    }
+  },
+  async decorPropsSub(zones) {
+    const THREE = await import('three');
+    const { buildDecor } = await load('map/decor.js');
+    const { generateMap } = await load('map/mapgen.js');
+    for (const zone of zones) {
+      const g = generateMap(3, zone);
+      const grp = buildDecor(g, zone);
+      assert.ok(grp.children.length >= 12, zone + ' needs props, got ' + grp.children.length);
+      let compound = 0; const colors = new Set(); const shapes = new Set();
+      for (const ch of grp.children) {
+        let n = 0;
+        ch.traverse((o) => { if (o.isMesh) { n++; colors.add(o.material.color.getHex()); shapes.add(o.geometry.type); } });
+        if (ch.isGroup && n >= 3) compound++;
+      }
+      assert.ok(compound >= 4, zone + ' needs multi-part props (Group with 3+ meshes), got ' + compound);
+      assert.ok(colors.size >= 5 && shapes.size >= 2, zone + ' colour/shape variety ' + colors.size + '/' + shapes.size);
+    }
+  },
+  async decorPropsA() { await this.decorPropsSub(['ashfield', 'thornwood', 'crypt']); },
+  async decorPropsB() { await this.decorPropsSub(['fortress', 'throne']); },
+  async atmoScale() {
+    const THREE = await import('three');
+    const { createAtmosphere } = await load('core/atmosphere.js');
+    const sc = new THREE.Scene();
+    const a = createAtmosphere(sc, 0, { w: 20, h: 20 });
+    const pts = []; sc.traverse((o) => { if (o.isPoints) pts.push(o); });
+    assert.ok(pts.length >= 2, 'needs ember layer + drifting ash layer, got ' + pts.length);
+    let maxX = -1e9, minX = 1e9;
+    for (const p of pts) { const a2 = p.geometry.attributes.position; for (let i = 0; i < a2.count; i++) { maxX = Math.max(maxX, a2.getX(i)); minX = Math.min(minX, a2.getX(i)); } }
+    assert.ok(maxX - minX >= 18, 'particles must cover a 20-wide map, span ' + (maxX - minX));
+    a.update(0.5, 5); a.dispose();
+    const left = []; sc.traverse((o) => { if (o.isPoints) left.push(o); });
+    assert.equal(left.length, 0, 'dispose removes all particle layers');
+  },
+  async worldWalk() {
+    const THREE = await import('three');
+    const { createWorldMap } = await load('map/worldMap.js');
+    const { createCampaign } = await load('core/campaign.js');
+    globalThis.document ||= { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {} }), width: 0, height: 0 }) };
+    const sc = new THREE.Scene();
+    const w = createWorldMap(sc);
+    const c = createCampaign();
+    w.show(c);
+    const party = sc.getObjectByName('worldParty');
+    assert.ok(party, 'group named worldParty must exist after show()');
+    let figs = 0; party.children.forEach((ch) => { if (ch.isGroup || ch.isObject3D) figs++; });
+    assert.ok(figs >= 3, 'party of 3+ small figures, got ' + figs);
+    let meshes = 0; party.traverse((o) => { if (o.isMesh) meshes++; });
+    assert.ok(meshes >= 30, 'figures are jointed boxy models, meshes ' + meshes);
+    const start = party.position.clone();
+    assert.equal(typeof w.walkTo, 'function', 'walkTo(zoneIndex,nodeIndex,onDone) must exist');
+    let done = false;
+    w.walkTo(0, 1, () => { done = true; });
+    for (let i = 0; i < 400 && !done; i++) w.update(0.05);
+    assert.ok(done, 'walk completes with onDone callback within ~20s');
+    assert.ok(party.position.distanceTo(start) > 1, 'party moved along the path');
+    w.walkTo(0, 1, () => {});
+    w.update(0.05); w.hide(); w.dispose();
+  },
 };
 await cases[process.argv[2]]();
 console.log('accept ok:', process.argv[2]);

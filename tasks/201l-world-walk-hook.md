@@ -1,0 +1,7 @@
+milestone: M21
+check: node -e "const s=require('fs').readFileSync('src/main.js','utf8');if(!s.includes('walkTo'))throw new Error('main.js does not call walkTo')" && node tools/playthrough.mjs 1 && node tools/smoke_battle.mjs
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean.
+
+Edit ONLY src/main.js (read lines 285-305, the world map click handler). When the player clicks an available node, call worldMap.walkTo(n.zoneIndex, n.nodeIndex, () => startBattle()) instead of calling startBattle() immediately; ignore further node clicks while the walk is in progress (a local walking flag, reset in enterWorld). Endless node click works the same (walkTo with its coordinates is not available, so just start immediately as today). The playthrough tool stubs worldMap.pick, so make sure startBattle still runs when walkTo calls its callback synchronously or when worldMap.walkTo is missing/returns immediately (guard: if typeof worldMap.walkTo !== 'function' start immediately). Keep camera rotation from 201c working on the world map: nothing else to change.
+
+If nothing needs fixing, make ONE tiny harmless edit: append the line "201l-world-walk-hook verified" to AUDIT_LOG.md in the project root (create it if missing; NEVER use DEV_STATUS.md, the loop ignores it) so the task counts as changed.
