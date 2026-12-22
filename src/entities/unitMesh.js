@@ -202,19 +202,23 @@ export function createUnitMesh(unit) {
           add(f.j.head, torus(0.18, 0.02, 6, 12), 0x1a1a22, 0, JD.neck + JD.headR + 0.1, 0, -Math.PI / 2);
           break;
         case 'paladin':
-          add(f.j.torso, box(0.4, 0.5, 0.04), PAL.white, 0, JD.chest * 0.4, 0.24, 0.1, 0, 0);
-          add(f.j.head, torus(JD.headR * 1.1, 0.025, 6, 16), PAL.gold, 0, JD.neck + JD.headR + 0.08, 0, -Math.PI / 2);
+          add(f.j.torso, box(0.46, 0.54, 0.05), PAL.white, 0, JD.chest * 0.4, 0.26, 0.12, 0, 0);
+          add(f.j.torso, box(0.06, 0.4, 0.06), PAL.gold, 0, JD.chest * 0.4, 0.28, 0, 0, 0);
+          add(f.j.head, torus(JD.headR * 1.1, 0.03, 6, 16), PAL.gold, 0, JD.neck + JD.headR + 0.08, 0, -Math.PI / 2);
           break;
         case 'spellsniper':
-          add(f.j.head, box(0.18, 0.08, 0.06), PAL.iron, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5, 0, 0, 0);
-          add(f.j.head, cylinder(0.03, 0.03, 0.14, 8), PAL.iron, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5, Math.PI / 2, 0, 0);
+          add(f.j.head, box(0.2, 0.1, 0.07), PAL.iron, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5, 0, 0, 0);
+          add(f.j.head, cylinder(0.035, 0.035, 0.16, 8), PAL.iron, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5, Math.PI / 2, 0, 0);
+          add(f.j.head, sphere(0.03, 8, 8), PAL.gem, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5 + 0.09);
           break;
         case 'oathguard':
-          add(f.j.torso, box(0.4, 0.5, 0.04), PAL.steel, 0, JD.chest * 0.4, -0.28, 0, 0, 0);
-          add(f.j.torso, torus(0.22, 0.025, 6, 16), PAL.gold, 0, JD.chest * 0.4, -0.28, -Math.PI / 2);
+          add(f.j.torso, box(0.44, 0.56, 0.05), PAL.steel, 0, JD.chest * 0.4, -0.28, 0, 0, 0);
+          add(f.j.torso, box(0.1, 0.1, 0.06), PAL.gold, 0, JD.chest * 0.4, -0.3, 0, 0, 0);
+          add(f.j.torso, torus(0.24, 0.03, 6, 16), PAL.gold, 0, JD.chest * 0.4, -0.28, -Math.PI / 2);
           break;
         case 'ashpriest':
-          add(f.j.hips, cone(0.26, 0.5, 8), 0x8a8a8a, 0, JD.chest * 0.4, 0, 0, 0, Math.PI);
+          add(f.j.hips, cone(0.28, 0.52, 8), 0x8a8a8a, 0, JD.chest * 0.4, 0, 0, 0, Math.PI);
+          add(f.j.head, torus(JD.headR * 0.9, 0.03, 6, 16), 0x5a5a5a, 0, JD.neck + JD.headR + 0.06, 0, -Math.PI / 2);
           break;
       }
     } else {
