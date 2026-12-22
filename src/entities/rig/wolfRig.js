@@ -1,0 +1,82 @@
+// 로우폴리 늑대 리그 (몸체만): buildWolf -> {root, parts, clips, pose}
+import * as THREE from 'three';
+import { add, box, cone, cylinder, shade, PAL } from '../unitParts.js';
+
+const CLIPS = ['idle', 'run', 'bite', 'hit', 'die'];
+
+export function buildWolf(colour = 0x6a5a4a) {
+  const belly = shade(colour, 1.5);
+  const dark = shade(colour, 0.45);
+  const root = new THREE.Group();
+  root.name = 'wolf';
+  const parts = {};
+
+  function part(parent, name, px, py, pz, rx = 0, ry = 0, rz = 0) {
+    const g = new THREE.Group();
+    g.name = name;
+    g.position.set(px, py, pz);
+    g.rotation.set(rx, ry, rz);
+    g.userData.rest = { px, py, pz, rx, ry, rz };
+    parent.add(g);
+    parts[name] = g;
+    return g;
+  }
+
+  // 몸통 (후방 힙 중심, 토르소 중심 높이 0.5)
+  part(root, 'body', 0, 0.5, 0);
+  add(parts.body, box(0.34, 0.34, 0.7), colour, 0, 0, -0.1);
+  add(parts.body, box(0.3, 0.2, 0.4), belly, 0, -0.12, -0.1);
+
+  // 앞가슴 (어깨)
+  part(parts.body, 'chest', 0, 0.08, 0.34);
+  add(parts.chest, box(0.32, 0.3, 0.28), colour, 0, 0, 0);
+  add(parts.chest, box(0.24, 0.16, 0.2), belly, 0, -0.1, 0.02);
+
+  // 머리 (목)
+  part(parts.chest, 'head', 0, 0.14, 0.3);
+  add(parts.head, box(0.26, 0.24, 0.28), colour, 0, 0, 0);
+  add(parts.head, cone(0.14, 0.34, 4), colour, 0, 0, 0.3, Math.PI / 2, 0, 0);
+  add(parts.head, box(0.2, 0.12, 0.24), belly, 0, -0.06, 0.36);
+  // 눈 (노란 발광)
+  add(parts.head, cone(0.035, 0.05, 4), 0xffd020, 0.08, 0.05, 0.14);
+  add(parts.head, cone(0.035, 0.05, 4), 0xffd020, -0.08, 0.05, 0.14);
+
+  // 턱 (hinge)
+  part(parts.head, 'jaw', 0, -0.1, 0.2);
+  add(parts.jaw, box(0.2, 0.06, 0.22), colour, 0, 0, 0.08);
+  add(parts.jaw, box(0.16, 0.04, 0.12), PAL.white, 0, 0.02, 0.18);
+
+  // 귀 (짙은 색)
+  part(parts.head, 'earL', 0.09, 0.14, -0.04);
+  add(parts.earL, cone(0.06, 0.18, 3), dark, 0, 0, 0);
+  part(parts.head, 'earR', -0.09, 0.14, -0.04);
+  add(parts.earR, cone(0.06, 0.18, 3), dark, 0, 0, 0);
+
+  // 꼬리 (꼬리 기저, 끝이 짙음)
+  part(parts.body, 'tail', 0, 0.04, -0.44);
+  add(parts.tail, cylinder(0.05, 0.08, 0.34, 6), colour, 0, 0.12, -0.1, 0, 0, -0.5);
+  add(parts.tail, cone(0.07, 0.12, 5), dark, 0, 0.26, -0.22, 0, 0, -0.5);
+
+  // 앞다리 (어깨)
+  part(parts.chest, 'legFL', 0.12, -0.16, 0.24);
+  add(parts.legFL, cylinder(0.06, 0.05, 0.52, 6), colour, 0, -0.24, 0);
+  part(parts.chest, 'legFR', -0.12, -0.16, 0.24);
+  add(parts.legFR, cylinder(0.06, 0.05, 0.52, 6), colour, 0, -0.24, 0);
+
+  // 뒷다리 (힙)
+  part(parts.body, 'legBL', 0.13, -0.16, -0.32);
+  add(parts.legBL, cylinder(0.07, 0.06, 0.52, 6), colour, 0, -0.24, 0);
+  part(parts.body, 'legBR', -0.13, -0.16, -0.32);
+  add(parts.legBR, cylinder(0.07, 0.06, 0.52, 6), colour, 0, -0.24, 0);
+
+  // pose: 모든 부위를 휴식값으로 되돌리기 (움직임은 다음 태스크)
+  function pose(name, t) {
+    for (const k in parts) {
+      const r = parts[k].userData.rest;
+      parts[k].position.set(r.px, r.py, r.pz);
+      parts[k].rotation.set(r.rx, r.ry, r.rz);
+    }
+  }
+
+  return { root, parts, clips: CLIPS, pose };
+}
