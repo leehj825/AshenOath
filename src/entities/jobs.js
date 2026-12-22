@@ -57,6 +57,33 @@ export const JOBS = Object.freeze({
 
 export const JOB_LEVELS = Object.freeze([3, 5, 8]);
 
+// FFT식 직업 성장: 직업별 JP로 익히는 스킬 2~4개 (CHARACTER_PLAN.md §직업 성장)
+export const JOB_TREE = Object.freeze({
+  warrior: [{ skill: 'rageCleave', jp: 30 }, { skill: 'emberThrow', jp: 60 }, { skill: 'guardStrike', jp: 100 }],
+  guardian: [{ skill: 'bulwark', jp: 30 }, { skill: 'guardStrike', jp: 60 }, { skill: 'firstAid', jp: 100 }],
+  archer: [{ skill: 'preciseShot', jp: 30 }, { skill: 'sharpShot', jp: 60 }, { skill: 'emberThrow', jp: 100 }],
+  mage: [{ skill: 'darkBolt', jp: 30 }, { skill: 'meteor', jp: 60 }, { skill: 'runeBolt', jp: 100 }],
+  cleric: [{ skill: 'bulwark', jp: 30 }, { skill: 'firstAid', jp: 60 }, { skill: 'rally', jp: 100 }],
+  rogue: [{ skill: 'backstab', jp: 30 }, { skill: 'shadowStep', jp: 60 }, { skill: 'preciseShot', jp: 100 }],
+  oathguard: [{ skill: 'bulwark', jp: 30 }, { skill: 'holyStrike', jp: 60 }, { skill: 'firstAid', jp: 100 }],
+  ashpriest: [{ skill: 'emberThrow', jp: 30 }, { skill: 'inferno', jp: 60 }, { skill: 'meteor', jp: 100 }],
+  swordmage: [{ skill: 'fireball', jp: 30 }, { skill: 'meteor', jp: 60 }, { skill: 'darkBolt', jp: 100 }],
+  poisonhealer: [{ skill: 'firstAid', jp: 30 }, { skill: 'backstab', jp: 60 }, { skill: 'emberThrow', jp: 100 }],
+  shadowarcher: [{ skill: 'preciseShot', jp: 30 }, { skill: 'backstab', jp: 60 }, { skill: 'shadowStep', jp: 100 }],
+  paladin: [{ skill: 'bulwark', jp: 30 }, { skill: 'firstAid', jp: 60 }, { skill: 'guardStrike', jp: 100 }],
+  spellsniper: [{ skill: 'darkBolt', jp: 30 }, { skill: 'runeBolt', jp: 60 }, { skill: 'preciseShot', jp: 100 }],
+});
+
+// 인물별 적성 직업 2개 (JP 1.5배, CHARACTER_PLAN.md §공유 직업 풀)
+export const JOB_APTITUDE = Object.freeze({
+  kailen: ['warrior', 'oathguard'],
+  bran: ['warrior', 'guardian'],
+  seren: ['cleric', 'ashpriest'],
+  borin: ['guardian', 'paladin'],
+  kael: ['rogue', 'shadowarcher'],
+  mira: ['mage', 'spellsniper'],
+});
+
 export function getJob(id) {
   return JOBS[id];
 }
