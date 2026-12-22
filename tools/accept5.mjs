@@ -273,6 +273,18 @@ const cases = {
     mkm({ charId: 'nobody' });
     mkm({ charId: 'mira', classId: 'mage', jobId: 'mage' });
   },
+  async limbJoin() {
+    const { buildFigure } = await load('entities/rig/figure.js');
+    const THREE = await import('three');
+    const f = buildFigure({}); f.root.updateMatrixWorld(true);
+    const w = (o) => o.getWorldPosition(new THREE.Vector3());
+    for (const [p, c] of [['hipL', 'kneeL'], ['kneeL', 'ankL'], ['shL', 'elL'], ['elL', 'wrL'], ['hipR', 'kneeR'], ['shR', 'elR']]) {
+      const a = w(f.j[p]), b = w(f.j[c]), len = a.distanceTo(b), mid = a.clone().add(b).multiplyScalar(0.5);
+      const m = f.j[p].children.find((o) => o.isMesh && o.geometry.type === 'CylinderGeometry' && Math.abs(o.geometry.parameters.height - len) < 1e-4);
+      assert.ok(m, 'limb cylinder ' + p);
+      assert.ok(w(m).distanceTo(mid) < 0.01, p + '->' + c + ' limb centre must be midway between its joints');
+    }
+  },
   async lookScale() {
     const { createUnitMesh } = await load('entities/unitMesh.js');
     const mkm = (extra) => createUnitMesh({ id: 'u', classId: 'warrior', team: 'player', ...extra });
