@@ -403,6 +403,10 @@ const cases = {
   },
   async headBoxA() { await this.headBoxSub(['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue']); },
   async headBoxB() { await this.headBoxSub(['goblin', 'orc', 'goblin_archer', 'goblin_shaman', 'skeleton', 'shield_guard', 'ogre', 'ash_knight', 'ash_lord', 'necromancer', 'ash_priest', 'refugee']); },
+  async headBoxB1() { await this.headBoxSub(['goblin', 'orc', 'goblin_archer']); },
+  async headBoxB2() { await this.headBoxSub(['goblin_shaman', 'skeleton', 'shield_guard']); },
+  async headBoxB3() { await this.headBoxSub(['ogre', 'ash_knight', 'ash_lord']); },
+  async headBoxB4() { await this.headBoxSub(['necromancer', 'ash_priest', 'refugee']); },
   async headVariety() {
     const { buildFigure } = await load('entities/rig/figure.js');
     const { LOOKS } = await load('entities/rig/looks.js');
