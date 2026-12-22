@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { STORY, getZoneIntro, getBossIntro } from '../src/entities/story.js';
 
-const SPEAKERS = ['알드릭', '보린', '리라', '미라', '세렌', '카엘', '내레이션'];
+const SPEAKERS = ['카일런', '브란', '세렌', '보린', '카엘', '미라', '내레이션'];
 
 function checkLines(lines) {
   for (const line of lines) {
