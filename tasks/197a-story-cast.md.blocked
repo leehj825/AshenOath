@@ -1,5 +1,0 @@
-milestone: M17
-check: node -e "const s=require(\"fs\").readFileSync(\"src/entities/story.js\",\"utf8\");process.exit(/알드릭|리라/.test(s)?1:0"
-Do NOT write new tests; existing tests must pass (you may adjust old assertions that name the old cast only if they now fail). Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. Design reference: CHARACTER_PLAN.md (short).
-
-Edit ONLY `src/entities/story.js` (read it whole, ~70 lines). Rewrite STORY.intro, STORY.zoneIntro and STORY.ending so they use only the new cast (카일런 브란 세렌 보린 카엘 미라 + 내레이션), and NO text mentions 알드릭 or 리라 anywhere in the file. Plain, short Korean. intro: 카일런 is an apprentice soldier who lost his oath, 브란 offers to take him along; zoneIntro speakers for each zone must be a character that exists in that zone (zone0: 카일런/브란, zone1: 보린/카엘, zone2: 미라/카엘, zone3: 세렌/카일런, zone4: 카일런/보린). Keep the same array shapes (zoneIntro has 5 entries). STORY.ending stays a neutral fallback. If tests/story.test.js fails on old names or counts, adjust only those assertions.
