@@ -189,14 +189,17 @@ export function createUnitMesh(unit) {
         case 'swordmage':
           add(f.j.torso, box(0.46, 0.5, 0.06), 0x3a5ad0, 0, JD.chest * 0.4, 0.26, 0.12, 0, 0);
           add(f.j.hips, torus(0.2, 0.03, 6, 16), 0x3a5ad0, 0, JD.chest * 0.55, 0, -Math.PI / 2);
+          add(f.j.torso, sphere(0.04, 8, 8), 0x88bbff, 0, JD.chest * 0.4, 0.28);
           break;
         case 'poisonhealer':
           add(f.j.hips, cylinder(0.2, 0.2, 0.06, 8), 0x3a8a3a, 0, JD.chest * 0.55, 0);
           add(f.j.hips, sphere(0.05, 8, 8), 0x66cc44, 0.12, JD.chest * 0.5, 0.1);
           add(f.j.hips, sphere(0.05, 8, 8), 0x66cc44, -0.12, JD.chest * 0.5, 0.1);
+          add(f.j.hips, cylinder(0.02, 0.02, 0.06, 6), 0x886633, 0, JD.chest * 0.5, 0.16);
           break;
         case 'shadowarcher':
           add(f.j.head, cone(0.22, 0.3, 6), 0x2a2a34, 0, JD.neck + JD.headR, 0, 0, 0, Math.PI);
+          add(f.j.head, torus(0.18, 0.02, 6, 12), 0x1a1a22, 0, JD.neck + JD.headR + 0.1, 0, -Math.PI / 2);
           break;
         case 'paladin':
           add(f.j.torso, box(0.4, 0.5, 0.04), PAL.white, 0, JD.chest * 0.4, 0.24, 0.1, 0, 0);
