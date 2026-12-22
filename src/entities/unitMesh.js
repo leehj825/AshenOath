@@ -12,6 +12,7 @@ import { BOSS_BUILDS } from './modelsBoss.js';
 import { MONSTER_BUILDS } from './modelsMonster.js';
 import { LOOKS } from './rig/looks.js';
 import { buildFigure } from './rig/figure.js';
+import { CHARACTERS } from './characters.js';
 
 const CLASS_COLORS = {
   warrior: 0xb04040,
@@ -132,15 +133,40 @@ function defaultBuilder(g, c) {
   core(g, c);
 }
 
+function applyAppearance(root, look, appearance) {
+  const C = { body: 0x6a7a90, legs: 0x4a3a2a, skin: PAL.skin, shoes: 0x2e241c, hair: PAL.hairBrown, ...(look.colours ?? {}) };
+  const remap = new Map([
+    [C.skin, appearance.skin],
+    [C.hair, appearance.hair],
+    [C.body, appearance.accent],
+  ]);
+  const cloned = new Map();
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    const target = remap.get(o.material.color.getHex());
+    if (target === undefined) return;
+    let m = cloned.get(o.material);
+    if (!m) {
+      m = o.material.clone();
+      m.color.setHex(target);
+      m.emissive.setHex(target);
+      cloned.set(o.material, m);
+    }
+    o.material = m;
+  });
+}
+
 export function createUnitMesh(unit) {
   const group = new THREE.Group();
   const color = CLASS_COLORS[unit.classId] ?? 0xcccccc;
+  const char = CHARACTERS[unit.charId];
 
   const look = LOOKS[unit.classId];
   if (look) {
     const f = buildFigure(look);
     f.look = look;
     f.root.scale.setScalar(0.7);
+    if (char?.appearance) applyAppearance(f.root, look, char.appearance);
     group.add(f.root);
     group.userData.rig = f;
     group.userData.ranged = look.attack === 'shoot' || look.attack === 'cast';
@@ -155,7 +181,7 @@ export function createUnitMesh(unit) {
   addTeamRing(group, unit.team);
 
   group.userData.unitId = unit.id;
-  const baseScale = CLASS_SIZES[unit.classId] ?? 1;
+  const baseScale = (CLASS_SIZES[unit.classId] ?? 1) * (char?.appearance?.scale ?? 1);
   group.userData.baseScale = baseScale;
   group.scale.setScalar(baseScale);
   return group;
