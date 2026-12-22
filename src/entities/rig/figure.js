@@ -1,7 +1,9 @@
 // 코드에서 짓는 15관절 인물: 각 관절에 원시 형태를 걸어서 src/core/mocap.js 클립이 그대로 구동한다.
+// look.head = { w, h, d, jaw, brow, nose, ears, hair } 로 두개골 박스 크기·턱·눈썹·코·귀·머리카락을 바꾼다.
+// 기본값 { w:1, h:1, d:1, jaw:false, brow:true, nose:'small', ears:'none', hair:'cap' } 은 기존 박스 머리를 그대로 재현한다.
 import * as THREE from 'three';
 import { BONES, PARENT } from './rig.js';
-import { add, box, cylinder, sphere, PAL } from '../unitParts.js';
+import { add, box, cone, cylinder, sphere, PAL } from '../unitParts.js';
 
 const DIMS = {
   ankle: 0.1, shin: 0.34, thigh: 0.34, pelvisDrop: 0.06, pelvisHalf: 0.11, waist: 0.06, chest: 0.36, neck: 0.07,
