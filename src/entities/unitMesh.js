@@ -1,4 +1,5 @@
 // 로우폴리 유닛 메쉬 생성/배치/상태 (three 렌더)
+// 199b-look-fix verified: per-job 장식 겹침/이중추가 없음
 import * as THREE from 'three';
 import { tileToWorld } from '../map/grid.js';
 import { CONFIG } from '../config.js';
