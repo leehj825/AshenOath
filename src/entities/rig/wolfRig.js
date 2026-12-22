@@ -76,6 +76,7 @@ export function buildWolf(colour = 0x6a5a4a) {
       parts[k].position.set(r.px, r.py, r.pz);
       parts[k].rotation.set(r.rx, r.ry, r.rz);
     }
+    root.rotation.set(0, 0, 0);
     if (name === 'idle') {
       const bob = Math.sin(t * 2) * 0.04;
       parts.body.position.y += bob;
@@ -91,6 +92,25 @@ export function buildWolf(colour = 0x6a5a4a) {
       parts.legBL.rotation.x = g2;
       parts.body.position.y = Math.abs(Math.sin(t * 14)) * 0.06;
       parts.tail.rotation.x = 0.5;
+    } else if (name === 'bite') {
+      // 0.7s 돌격: 머리·가슴 전방/하강, 턱은 벌어졌다 꾹 닫힘
+      const L = Math.sin(Math.min(t / 0.7, 1) * Math.PI);
+      parts.chest.position.z += L * 0.22;
+      parts.chest.position.y -= L * 0.1;
+      parts.head.position.z += L * 0.2;
+      parts.head.position.y -= L * 0.08;
+      parts.jaw.rotation.x = t < 0.45 ? Math.sin(t / 0.45 * Math.PI / 2) * 0.5 : 0;
+    } else if (name === 'hit') {
+      // 0.4s 격돌 후 복귀: 몸체 뒤로, 머리 위로
+      const F = t < 0.4 ? Math.sin(t / 0.4 * Math.PI) : 0;
+      parts.body.position.z -= F * 0.16;
+      parts.head.position.y += F * 0.12;
+    } else if (name === 'die') {
+      // 0.9s 좌방추상 후 고정: root 옆으로, 몸체 하강
+      const p = Math.min(t / 0.9, 1);
+      root.rotation.z = p * Math.PI / 2;
+      parts.body.position.y -= p * 0.3;
+      parts.chest.position.y -= p * 0.1;
     }
   }
 
