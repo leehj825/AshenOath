@@ -69,12 +69,28 @@ export function buildWolf(colour = 0x6a5a4a) {
   part(parts.body, 'legBR', -0.13, -0.16, -0.32);
   add(parts.legBR, cylinder(0.07, 0.06, 0.52, 6), colour, 0, -0.24, 0);
 
-  // pose: 모든 부위를 휴식값으로 되돌리기 (움직임은 다음 태스크)
+  // pose: 휴식값으로 되돌린 뒤 idle/run 을 t(초)의 순수 함수로 움직임
   function pose(name, t) {
     for (const k in parts) {
       const r = parts[k].userData.rest;
       parts[k].position.set(r.px, r.py, r.pz);
       parts[k].rotation.set(r.rx, r.ry, r.rz);
+    }
+    if (name === 'idle') {
+      const bob = Math.sin(t * 2) * 0.04;
+      parts.body.position.y += bob;
+      parts.chest.position.y += bob;
+      parts.head.position.y += Math.sin(t * 2 + 0.5) * 0.03;
+      parts.tail.rotation.y = Math.sin(t * 2) * 0.3;
+    } else if (name === 'run') {
+      const g = Math.sin(t * 14) * 0.8;
+      const g2 = Math.sin(t * 14 + Math.PI) * 0.8;
+      parts.legFL.rotation.x = g;
+      parts.legBR.rotation.x = g;
+      parts.legFR.rotation.x = g2;
+      parts.legBL.rotation.x = g2;
+      parts.body.position.y = Math.abs(Math.sin(t * 14)) * 0.06;
+      parts.tail.rotation.x = 0.5;
     }
   }
 
