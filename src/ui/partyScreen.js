@@ -3,12 +3,13 @@ import { equip, unequip, getTotalStats, SLOTS } from '../core/equipment.js';
 import { canPromote, promote as legacy, PROMOTIONS } from '../entities/promotions.js';
 import { getItem } from '../entities/items.js';
 import { growthSection } from './growthPanel.js';
-import { JOBS } from '../entities/jobs.js';
+import { JOBS, JOB_TREE } from '../entities/jobs.js';
 import { TRAITS } from '../entities/traits.js';
 import { CHARACTERS } from '../entities/characters.js';
 import { availableJobs, chooseJob, jobChoicePending, ownedJobs, fuseJobs } from '../core/jobs.js';
 import { getPool } from '../core/jobPool.js';
-import { switchJob } from '../core/abilities.js';
+import { switchJob, learnAbility } from '../core/abilities.js';
+import { getSkill } from '../entities/skills.js';
 const SLOT_NAME = { weapon: '무기', armor: '갑옷', charm: '부적' };
 const STAT = [
   ['atk', '공'], ['def', '방'], ['mag', '마'], ['res', '내'],
@@ -80,6 +81,26 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
       right.appendChild(note('직업: ' + (job ? job.name : u.jobId) +
         (tr ? ' · ' + tr.name + ' — ' + tr.desc : '')));
       right.appendChild(note('JP ' + (u.jp?.[u.jobId] ?? 0)));
+      const tree = JOB_TREE[u.jobId];
+      if (tree) {
+        right.appendChild(note('직업 성장:'));
+        const mastered = u.mastered ?? [];
+        const jp = u.jp?.[u.jobId] ?? 0;
+        tree.forEach((node) => {
+          const name = getSkill(node.skill)?.name ?? node.skill;
+          const done = mastered.includes(node.skill);
+          if (done) {
+            right.appendChild(note(name + ' (' + node.jp + ' JP) — 습득 완료'));
+          } else {
+            const b = btn('익히기: ' + name + ' (' + node.jp + ' JP)', () => {
+              if (learnAbility(u, u.jobId, node.skill)) changed();
+            });
+            b.disabled = jp < node.jp;
+            b.style.cssText += b.disabled ? ';opacity:.5;cursor:not-allowed;' : '';
+            right.appendChild(b);
+          }
+        });
+      }
       const pool = getPool(flags) ?? [];
       const owned = u.owned ?? [];
       const seen = new Set();

@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M18
-- Loop state: verifying 198e-job-switch-ui
-- Session ID: ses_d632c37bdffeHjqLNSeJ8j6hf4
-- Done (last 3): 198b3-pool-filter,198c-abilities-roster,198d-jp-wire
+- Loop state: verifying 198f-learn-ui
+- Session ID: ses_d6328cab7ffefjmxj8iXye1Wtj
+- Done (last 3): 198c-abilities-roster,198d-jp-wire,198e-job-switch-ui
 - Known Bugs: none
-- Next Task: tasks/198e-job-switch-ui.md
+- Next Task: tasks/198f-learn-ui.md
