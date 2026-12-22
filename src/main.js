@@ -22,7 +22,9 @@ import { ZONE4 } from './story/zone4.js';
 import { ZONE5 } from './story/zone5.js';
 import { FINAL_CHOICE } from './story/endings.js';
 import { eventsAt, applyEvent, resolveSerenFate } from './core/partyFlow.js';
+import { getPool } from './core/jobPool.js';
 import { PARTY_STORY } from './entities/partyStory.js';
+import { JOBS } from './entities/jobs.js';
 const ZONE_STORY = [ZONE1, ZONE2, ZONE3, ZONE4, ZONE5];
 import { createWorldMap } from './map/worldMap.js';
 import { createBattle } from './core/battleController.js';
@@ -117,7 +119,11 @@ function playPartyEvents(campaign, zoneIndex, when, done) {
   const next = () => {
     if (i >= evs.length) { done(); return; }
     const ev = evs[i++];
-    showDialogue(PARTY_STORY[ev.id] ?? [], () => {
+    let lines = PARTY_STORY[ev.id] ?? [];
+    if (ev.type === 'grant' && !(getPool(campaign.flags) || []).includes(ev.jobId)) {
+      lines = [...lines, { speaker: '내레이션', text: '새 직업을 쓸 수 있다: ' + (JOBS[ev.jobId]?.name ?? ev.jobId) }];
+    }
+    showDialogue(lines, () => {
       applyEvent(campaign, ev);
       saveCampaign(localStorage, campaign);
       next();

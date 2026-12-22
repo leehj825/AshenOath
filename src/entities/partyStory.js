@@ -41,6 +41,13 @@ const L = {
     { speaker: '카일런', text: '다시 만날 날이 있으면…' },
     { speaker: '카엘', text: '그 날을 기대하세.' },
   ],
+  hunter_grant: [
+    { speaker: '내레이션', text: '잔불 앞에서 낡은 활을 가는 자를 보았다.' },
+    { speaker: '사냥꾼', text: '이 불씨를 쫓는 자, 화살 하나는 못 쏠 리 없지.' },
+    { speaker: '카일런', text: '군, 화살 하나만은 가르쳐 주게.' },
+    { speaker: '사냥꾼', text: '그러면, 우리 식구에 하나 더 붙이는 셈이세.' },
+    { speaker: '사냥꾼', text: '궁수의 길, 이제 너들의 몫이니라.' },
+  ],
   seren_betray: [
     { speaker: '세렌', text: '이제 진실이라 하겠소.' },
     { speaker: '세렌', text: '불씨를 넘기기로 했습니다. 그게 제 길이라.' },

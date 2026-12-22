@@ -1,6 +1,7 @@
 // 캠페인 파티 유입/이탈/배신 이벤트 흐름 (M17, three/DOM 없음)
 import { CHARACTERS } from '../entities/characters.js';
 import { PARTY_MAX } from './party.js';
+import { ensurePool, addToPool } from './jobPool.js';
 
 export const PARTY_EVENTS = [
   { id: 'seren_join', type: 'join', charId: 'seren', at: { zone: 0, when: 'end' } },
@@ -9,6 +10,7 @@ export const PARTY_EVENTS = [
   { id: 'bran_death', type: 'die', charId: 'bran', at: { zone: 1, when: 'end' }, setFlags: { oathguard_owner: 'kailen' }, legacy: { skill: 'guardStrike', item: '브란의 방패' } },
   { id: 'mira_join', type: 'join', charId: 'mira', at: { zone: 2, when: 'start' } },
   { id: 'kael_leave', type: 'leave', charId: 'kael', at: { zone: 2, when: 'end' }, legacy: { skill: 'daggerThrow', item: '카엘의 단검' } },
+  { id: 'hunter_grant', type: 'grant', jobId: 'archer', at: { zone: 2, when: 'end' } },
   { id: 'seren_betray', type: 'betray', charId: 'seren', at: { zone: 3, when: 'start' }, setFlags: { seren_betrayed: true } },
   { id: 'kael_return', type: 'join', charId: 'kael', at: { zone: 4, when: 'start' }, condition: 'rogueLine' },
 ];
@@ -35,12 +37,17 @@ export function applyEvent(campaign, ev) {
   campaign.flags.applied ??= {};
   campaign.flags.applied[ev.id] = true;
 
+  ensurePool(campaign);
+
   if (ev.type === 'join') {
     const startJob = CHARACTERS[ev.charId].startJob;
+    addToPool(campaign, startJob);
     const present = campaign.party.some((m) => m.charId === ev.charId);
     if (!present && campaign.party.length < PARTY_MAX) {
       campaign.party.push({ charId: ev.charId, jobId: startJob });
     }
+  } else if (ev.type === 'grant') {
+    addToPool(campaign, ev.jobId);
   } else {
     campaign.party = campaign.party.filter((m) => m.charId !== ev.charId);
   }
