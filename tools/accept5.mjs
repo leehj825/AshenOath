@@ -304,6 +304,27 @@ const cases = {
       assert.ok(cnt(m) > cnt(plain) || cols(m) !== cols(plain), j + ' looks special');
     }
   },
+  async hybridLookA() { await this.hybridLookSub(['swordmage', 'poisonhealer', 'shadowarcher']); },
+  async hybridLookB() { await this.hybridLookSub(['paladin', 'spellsniper', 'oathguard', 'ashpriest']); },
+  async hybridLookSub(list) {
+    const { createUnitMesh } = await load('entities/unitMesh.js');
+    const cnt = (g) => { let n = 0; g.traverse(() => { n++; }); return n; };
+    const cols = (g) => { const s = new Set(); g.traverse((o) => { if (o.material?.color) s.add(o.material.color.getHex()); }); return [...s].sort().join(','); };
+    const mkm = (jobId) => createUnitMesh({ id: 'u', classId: 'warrior', team: 'player', charId: 'kailen', jobId });
+    const plain = mkm('warrior');
+    for (const j of list) {
+      const m = mkm(j);
+      assert.ok(cnt(m) > cnt(plain) || cols(m) !== cols(plain), j + ' looks special');
+    }
+  },
+  async fallenLook() {
+    const { createUnitMesh } = await load('entities/unitMesh.js');
+    const cols = (g) => { const s = new Set(); g.traverse((o) => { if (o.material?.color) s.add(o.material.color.getHex()); }); return [...s].sort().join(','); };
+    const a = createUnitMesh({ id: 'u', classId: 'fallen_seren', team: 'enemy' });
+    const b = createUnitMesh({ id: 'u', classId: 'cleric', team: 'enemy' });
+    assert.ok(a.children.length > 0, 'fallen_seren renders');
+    assert.notEqual(cols(a), cols(b), 'fallen_seren is tinted differently from cleric');
+  },
 };
 await cases[process.argv[2]]();
 console.log('accept ok:', process.argv[2]);
