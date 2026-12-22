@@ -26,6 +26,9 @@ export function collectRoster(units) {
       together: u.together,
       learned: u.learned,
       burned: u.burned,
+      jp: u.jp ? { ...u.jp } : undefined,
+      mastered: u.mastered ? [...u.mastered] : undefined,
+      subSkills: u.subSkills ? [...u.subSkills] : undefined,
     }));
 }
 
@@ -36,6 +39,10 @@ export function applyRoster(units, roster) {
     const unit = units.find((u) => u.id === entry.id);
     if (!unit) continue;
     if (entry.jobId && entry.jobId !== unit.jobId) setJobDirect(unit, entry.jobId);
+    if (entry.jp) unit.jp = { ...entry.jp };
+    if (entry.mastered) unit.mastered = [...entry.mastered];
+    if (entry.subSkills) unit.subSkills = [...entry.subSkills];
+    setJobDirect(unit, unit.jobId);
     if (entry.jobLog) unit.jobLog = [...entry.jobLog];
     if (entry.owned) unit.owned = [...entry.owned];
     if (entry.lost) unit.lost = [...entry.lost];
