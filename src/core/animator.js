@@ -6,17 +6,19 @@ import { BONES } from '../entities/rig/rig.js'
 
 const clips = compile(CLIPS)
 const tmp = new THREE.Quaternion()
-const DUR = { slash: 0.7, slashHeavy: 0.7, stab: 0.7, shoot: 0.7, cast: 0.7, heal: 0.7, hit: 0.4, die: 0.9 }
+const DUR = { slash: 0.7, slashHeavy: 0.7, stab: 0.7, shoot: 0.7, cast: 0.7, heal: 0.7, bite: 0.7, hit: 0.4, die: 0.9 }
 
 export function createAnimator() {
   const meshes = []
 
   function add(mesh) {
-    if (!mesh || !mesh.userData || !mesh.userData.rig) return
+    if (!mesh || !mesh.userData) return
+    const creature = mesh.userData.creature && !mesh.userData.rig ? mesh.userData.creature : null
+    if (!creature && !mesh.userData.rig) return
     mesh.userData.onTween = (name, point) => {
       if (name === 'lunge') {
         mesh.rotation.y = Math.atan2(point.x - mesh.position.x, point.z - mesh.position.z)
-        play(mesh, mesh.userData.rig.look.attack)
+        play(mesh, creature ? 'bite' : mesh.userData.rig.look.attack)
       } else if (name === 'knock') {
         play(mesh, 'hit')
       } else if (name === 'die') {
@@ -25,8 +27,9 @@ export function createAnimator() {
     }
     meshes.push({
       mesh,
+      creature: creature || null,
       time: 0,
-      clip: mesh.userData.rig.look.idle,
+      clip: creature ? 'idle' : mesh.userData.rig.look.idle,
       oneShot: null,
       pending: null,
       lastX: mesh.position.x,
@@ -51,7 +54,6 @@ export function createAnimator() {
   function update(dt) {
     for (const s of meshes) {
       const m = s.mesh
-      const rig = m.userData.rig
 
       if (s.pending) {
         s.pending.delay -= dt
@@ -61,6 +63,30 @@ export function createAnimator() {
           s.time = 0
         }
       }
+
+      if (s.creature) {
+        if (s.oneShot && s.oneShot !== 'die' && s.time >= DUR[s.oneShot]) s.oneShot = null
+        let target = s.oneShot
+        if (!s.oneShot) {
+          const dx = m.position.x - s.lastX
+          const dz = m.position.z - s.lastZ
+          const dist = Math.hypot(dx, dz)
+          if (dist > 0.001 && dist < 0.6) {
+            target = 'run'
+            m.rotation.y = Math.atan2(dx, dz)
+          } else {
+            target = 'idle'
+          }
+        }
+        s.lastX = m.position.x
+        s.lastZ = m.position.z
+        if (target !== s.clip) { s.clip = target; s.time = 0 }
+        s.time += dt
+        s.creature.pose(s.clip, s.time)
+        continue
+      }
+
+      const rig = m.userData.rig
       if (s.oneShot && s.time >= DUR[s.oneShot]) s.oneShot = null
 
       let target = s.oneShot
