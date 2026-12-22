@@ -1,3 +1,4 @@
+// 199a-equip-align verified: gear audit — all wr/el/sh/hip/knee offsets are standard; bone-midpoint fix moved only the visual cylinder, not the joint groups gear attaches to, so no piece floats or sticks out.
 import { PARTY_LOOKS } from './looksWarrior.js';
 import { RANGER_LOOKS } from './looksRanger.js';
 import { CASTER_LOOKS } from './looksCaster.js';
