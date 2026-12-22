@@ -57,6 +57,28 @@ const cases = {
     const cols = new Set(); w.root.traverse((o) => { if (o.material?.color) cols.add(o.material.color.getHex()); });
     assert.ok(cols.size >= 5, 'wolf colours ' + cols.size);
   },
+  async wolfBody() {
+    const { buildWolf } = await load('entities/rig/wolfRig.js');
+    const w = buildWolf();
+    assert.ok(w.root && typeof w.pose === 'function');
+    for (const n of ['idle', 'run', 'bite', 'hit', 'die']) assert.ok(w.clips.includes(n), 'clip ' + n);
+    for (const k of ['body', 'chest', 'head', 'jaw', 'earL', 'earR', 'tail', 'legFL', 'legFR', 'legBL', 'legBR']) assert.ok(w.parts[k], 'part ' + k);
+    const cols = new Set(); w.root.traverse((o) => { if (o.material?.color) cols.add(o.material.color.getHex()); });
+    assert.ok(cols.size >= 5, 'wolf colours ' + cols.size);
+    w.pose('idle', 0);
+  },
+  async wolfMove() {
+    const { buildWolf } = await load('entities/rig/wolfRig.js');
+    const w = buildWolf();
+    const snap = () => JSON.stringify(Object.values(w.parts).map((p) => [p.rotation.x, p.rotation.z, p.position.y].map((v) => +v.toFixed(4))));
+    for (const n of ['idle', 'run']) { w.pose(n, 0); const a = snap(); w.pose(n, 0.25); const b = snap(); assert.notEqual(a, b, n + ' moves over time'); }
+  },
+  async wolfMesh() {
+    const { createUnitMesh } = await load('entities/unitMesh.js');
+    const g = createUnitMesh({ id: 'w', classId: 'ash_wolf', team: 'enemy' });
+    assert.ok(g.userData.creature && typeof g.userData.creature.pose === 'function');
+    assert.ok(createUnitMesh({ id: 'g', classId: 'goblin', team: 'enemy' }).children.length > 0);
+  },
   async wolfWire() {
     const { createUnitMesh } = await load('entities/unitMesh.js');
     const { createAnimator } = await load('core/animator.js');

@@ -273,6 +273,14 @@ const cases = {
     mkm({ charId: 'nobody' });
     mkm({ charId: 'mira', classId: 'mage', jobId: 'mage' });
   },
+  async lookScale() {
+    const { createUnitMesh } = await load('entities/unitMesh.js');
+    const mkm = (extra) => createUnitMesh({ id: 'u', classId: 'warrior', team: 'player', ...extra });
+    const k = mkm({ charId: 'kailen' }), b = mkm({ charId: 'bran' }), n = mkm({});
+    assert.ok(b.scale.x > k.scale.x, 'bran taller than kailen');
+    assert.equal(b.userData.baseScale, b.scale.x, 'baseScale matches scale');
+    assert.equal(n.scale.x, mkm({ charId: 'nobody' }).scale.x, 'unknown charId unchanged');
+  },
   async hybridLook() {
     const { createUnitMesh } = await load('entities/unitMesh.js');
     const cnt = (g) => { let n = 0; g.traverse(() => { n++; }); return n; };
