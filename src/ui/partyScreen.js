@@ -8,8 +8,9 @@ import { TRAITS } from '../entities/traits.js';
 import { CHARACTERS } from '../entities/characters.js';
 import { availableJobs, chooseJob, jobChoicePending, ownedJobs, fuseJobs } from '../core/jobs.js';
 import { getPool } from '../core/jobPool.js';
-import { switchJob, learnAbility } from '../core/abilities.js';
+import { switchJob, learnAbility, subSlots, equipSub, unequipSub } from '../core/abilities.js';
 import { getSkill } from '../entities/skills.js';
+import { getClass } from '../entities/classes.js';
 const SLOT_NAME = { weapon: '무기', armor: '갑옷', charm: '부적' };
 const STAT = [
   ['atk', '공'], ['def', '방'], ['mag', '마'], ['res', '내'],
@@ -101,6 +102,21 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
           }
         });
       }
+      const native = new Set([
+        ...getClass(job?.classId ?? u.classId).skills,
+        job?.skill,
+      ]);
+      right.appendChild(note('서브 스킬 (' + (u.subSkills?.length ?? 0) + '/' + subSlots(u) + ')'));
+      (u.mastered ?? []).forEach((sid) => {
+        if (native.has(sid)) return;
+        const on = (u.subSkills ?? []).includes(sid);
+        const b = btn((on ? '해제: ' : '장착: ') + (getSkill(sid)?.name ?? sid), () => {
+          if (on) { unequipSub(u, sid); changed(); }
+          else if (equipSub(u, sid)) changed();
+          else b.title = '서브 스킬 칸이 가득 찼습니다.';
+        });
+        right.appendChild(b);
+      });
       const pool = getPool(flags) ?? [];
       const owned = u.owned ?? [];
       const seen = new Set();
