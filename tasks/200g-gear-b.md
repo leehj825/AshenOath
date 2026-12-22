@@ -1,0 +1,5 @@
+milestone: M19
+check: node tools/accept5.mjs gearBoxyB && node tools/accept5.mjs equipAlign && node tools/playthrough.mjs 1
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. Keep every joint name, parent and rest position unchanged so mocap clips still drive the figure.
+
+Make body decoration look like Deepward: layered boxy robes and plates instead of balls and thin rings. Edit ONLY src/entities/rig/looksCaster.js, looksPriest.js, looksCivilian.js. For mage, cleric, necromancer, ash_priest, refugee: replace ball shoulder pads with box mantles or pauldrons, make robes from stacked box slabs (chest panel, sash box, hem boxes on hips) with trim boxes in a contrasting colour, add box cuffs on the elbow joints, keep staffs and held items attached to wr joints. Each of those looks needs at least 4 BoxGeometry meshes directly on torso/shL/shR/hips. Reference: Deepward gear in /Users/hjapp/projects/model_check/src/builders/deepward.js lines 183-260 (read only that range).

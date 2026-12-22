@@ -1,0 +1,5 @@
+milestone: M19
+check: node tools/accept5.mjs limbThick && node tools/accept5.mjs limbJoin && node tools/accept5.mjs lookScale && node tools/playthrough.mjs 1
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. Keep every joint name, parent and rest position unchanged so mocap clips still drive the figure.
+
+All Ashen Oath characters have limbs that are too thin. Edit ONLY src/entities/rig/figure.js (read it all, it is 78 lines). Make the limbs about 35% thicker: in the R table set thigh>=0.115, shin>=0.095, upperArm>=0.088, forearm>=0.075, shoulder>=0.09, pelvis>=0.12, torso>=0.17, chestX>=0.2 and chest box depth a bit deeper. Also enlarge handR to 0.075 and the foot box (footW 0.14, footH 0.1). Limbs must stay CylinderGeometry made by the bone() helper (keep its midpoint placement) and may use 8 segments instead of 6. Keep DIMS joint spacing unchanged. Also check src/entities/rig/looks*.js gear that hangs off wr/el/sh joints still looks attached and shift only if clearly buried or floating.

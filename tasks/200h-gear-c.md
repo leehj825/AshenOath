@@ -1,0 +1,5 @@
+milestone: M19
+check: node tools/accept5.mjs gearBoxyC && node tools/accept5.mjs equipAlign && node tools/playthrough.mjs 1
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. Keep every joint name, parent and rest position unchanged so mocap clips still drive the figure.
+
+Make body decoration look like Deepward: layered boxy armour and scrap instead of balls. Edit ONLY src/entities/rig/looksGoblin.js, looksUndead.js, looksBoss.js. For goblin, orc, goblin_archer, goblin_shaman, skeleton, shield_guard, ogre, ash_knight, ash_lord: replace ball shoulder pads with box or spiked-box pauldrons, make chest plates / ribs / scrap armour from boxes, belts and loincloth slabs as boxes on hips, keep weapons and shields attached to wr joints. Each look needs at least 4 BoxGeometry meshes directly on torso/shL/shR/hips (skeleton: rib and pelvis boxes). Reference: Deepward gear in /Users/hjapp/projects/model_check/src/builders/deepward.js lines 183-260 (read only that range).

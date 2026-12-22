@@ -360,6 +360,85 @@ const cases = {
     assert.ok(a.children.length > 0, 'fallen_seren renders');
     assert.notEqual(cols(a), cols(b), 'fallen_seren is tinted differently from cleric');
   },
+  async limbThick() {
+    const { buildFigure } = await load('entities/rig/figure.js');
+    const f = buildFigure({});
+    const rad = (p, c) => {
+      const m = f.j[p].children.find((o) => o.isMesh && o.geometry.type === 'CylinderGeometry' && Math.abs(o.position.length() * 2 - o.geometry.parameters.height) < 1e-3 && f.j[c].position.length() > 0 && Math.abs(o.geometry.parameters.height - f.j[c].position.length()) < 1e-4);
+      assert.ok(m, 'limb cylinder ' + p + '->' + c);
+      return m.geometry.parameters.radiusBottom;
+    };
+    assert.ok(rad('hipL', 'kneeL') >= 0.11, 'thigh thick');
+    assert.ok(rad('kneeL', 'ankL') >= 0.09, 'shin thick');
+    assert.ok(rad('shL', 'elL') >= 0.085, 'upper arm thick');
+    assert.ok(rad('elL', 'wrL') >= 0.072, 'forearm thick');
+  },
+  async headBox() {
+    const { buildFigure } = await load('entities/rig/figure.js');
+    const f = buildFigure({});
+    let boxes = 0;
+    f.j.head.children.forEach((o) => {
+      if (!o.isMesh) return;
+      const g = o.geometry, t = g.type;
+      if (t === 'IcosahedronGeometry' || t === 'SphereGeometry') assert.ok(g.parameters.radius < 0.1, 'head must not use a big sphere');
+      if (t === 'BoxGeometry' && g.parameters.width >= 0.2 && g.parameters.height >= 0.2) boxes++;
+    });
+    assert.ok(boxes >= 1, 'head has a boxy skull');
+  },
+  async headBoxSub(ids) {
+    const { buildFigure } = await load('entities/rig/figure.js');
+    const { LOOKS } = await load('entities/rig/looks.js');
+    for (const id of ids) {
+      assert.ok(LOOKS[id], 'look ' + id);
+      const f = buildFigure(LOOKS[id]);
+      let skull = 0;
+      f.j.head.traverse((o) => {
+        if (!o.isMesh) return;
+        const g = o.geometry, t = g.type;
+        if (t === 'IcosahedronGeometry' || t === 'SphereGeometry') assert.ok(g.parameters.radius * o.scale.x < 0.12, id + ' head/hood/hair must not be a big sphere');
+        if (t === 'BoxGeometry' && g.parameters.width * o.scale.x >= 0.18 && g.parameters.height * o.scale.y >= 0.16) skull++;
+      });
+      assert.ok(skull >= 1, id + ' has a boxy head');
+    }
+  },
+  async headBoxA() { await this.headBoxSub(['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue']); },
+  async headBoxB() { await this.headBoxSub(['goblin', 'orc', 'goblin_archer', 'goblin_shaman', 'skeleton', 'shield_guard', 'ogre', 'ash_knight', 'ash_lord', 'necromancer', 'ash_priest', 'refugee']); },
+  async headVariety() {
+    const { buildFigure } = await load('entities/rig/figure.js');
+    const { LOOKS } = await load('entities/rig/looks.js');
+    const sigs = new Set();
+    for (const [id, look] of Object.entries(LOOKS)) {
+      const f = buildFigure(look); let best = null, bv = 0;
+      f.j.head.traverse((o) => {
+        if (!o.isMesh || o.geometry.type !== 'BoxGeometry') return;
+        const p = o.geometry.parameters, w = p.width * o.scale.x, h = p.height * o.scale.y, d = p.depth * o.scale.z;
+        if (w >= 0.15 && h >= 0.15 && w * h * d > bv) { bv = w * h * d; best = [w, h, d]; }
+      });
+      if (best) sigs.add(best.map((x) => x.toFixed(2)).join('x'));
+    }
+    assert.ok(sigs.size >= 7, 'head shapes should vary, got ' + sigs.size);
+  },
+  async gearBoxySub(ids) {
+    const { buildFigure } = await load('entities/rig/figure.js');
+    const { LOOKS } = await load('entities/rig/looks.js');
+    for (const id of ids) {
+      assert.ok(LOOKS[id], 'look ' + id);
+      const f = buildFigure(LOOKS[id]);
+      let boxes = 0;
+      for (const jn of ['torso', 'shL', 'shR', 'hips']) {
+        f.j[jn].children.forEach((o) => {
+          if (!o.isMesh) return;
+          const g = o.geometry;
+          if ((g.type === 'IcosahedronGeometry' || g.type === 'SphereGeometry') && jn !== 'hips') assert.ok(g.parameters.radius * o.scale.x < 0.1, id + ' shoulder/torso armour must not be a big ball');
+          if (g.type === 'BoxGeometry') boxes++;
+        });
+      }
+      assert.ok(boxes >= 4, id + ' needs layered box armour plates (torso/shoulder/hips), got ' + boxes);
+    }
+  },
+  async gearBoxyA() { await this.gearBoxySub(['warrior', 'dwarf', 'archer', 'rogue']); },
+  async gearBoxyB() { await this.gearBoxySub(['mage', 'cleric', 'necromancer', 'ash_priest', 'refugee']); },
+  async gearBoxyC() { await this.gearBoxySub(['goblin', 'orc', 'goblin_archer', 'goblin_shaman', 'skeleton', 'shield_guard', 'ogre', 'ash_knight', 'ash_lord']); },
 };
 await cases[process.argv[2]]();
 console.log('accept ok:', process.argv[2]);
