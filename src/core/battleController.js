@@ -272,7 +272,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       if (r.ok) {
         selected = null; view.hi.clear(); view.refresh(null);
         if (r.reinforcement) view.fx.floatText(r.reinforcement.x, r.reinforcement.y, '증원!', '#ff9040');
-        showDialogue(pickCampTalk(state.rng).lines, () => {});
+        const partyIds = aliveUnits(state, 'player').map((u) => u.charId);
+        showDialogue(pickCampTalk(zoneIndex, state.rng, partyIds).lines, () => {});
       } else {
         console.warn(r.reason);
       }

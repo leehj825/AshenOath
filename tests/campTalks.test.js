@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { CAMP_TALKS, pickCampTalk } from '../src/entities/campTalks.js';
 
-const NAMES = ['알드릭', '보린', '리라', '미라', '세렌', '카엘'];
+const NAMES = ['카일런', '브란', '세렌', '보린', '카엘', '미라'];
 
 describe('CAMP_TALKS', () => {
   it('has at least 14 talks', () => {
