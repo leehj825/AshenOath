@@ -191,7 +191,8 @@ export function createUnitMesh(unit) {
   addTeamRing(group, unit.team);
 
   group.userData.unitId = unit.id;
-  const baseScale = (CLASS_SIZES[unit.classId] ?? 1) * (char?.appearance?.scale ?? 1);
+  const ap = unit.charId ? CHARACTERS[unit.charId]?.appearance : null;
+  const baseScale = (CLASS_SIZES[unit.classId] ?? 1) * (ap?.scale ?? 1);
   group.userData.baseScale = baseScale;
   group.scale.setScalar(baseScale);
   return group;
