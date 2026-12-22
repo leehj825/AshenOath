@@ -22,7 +22,7 @@ import { ZONE4 } from './story/zone4.js';
 import { ZONE5 } from './story/zone5.js';
 import { FINAL_CHOICE } from './story/endings.js';
 import { eventsAt, applyEvent, resolveSerenFate } from './core/partyFlow.js';
-import { getPool } from './core/jobPool.js';
+import { getPool, ensurePool } from './core/jobPool.js';
 import { PARTY_STORY } from './entities/partyStory.js';
 import { JOBS } from './entities/jobs.js';
 const ZONE_STORY = [ZONE1, ZONE2, ZONE3, ZONE4, ZONE5];
@@ -53,6 +53,7 @@ partyBtn.style.cssText =
   'padding:8px 14px;font-size:14px;cursor:pointer;border-radius:6px;' +
   'border:1px solid #888;background:#222;color:#eee;font-family:sans-serif;';
 partyBtn.addEventListener('click', () => {
+  ensurePool(campaign);
   const party = campaign.party
     ? campaign.party.map((m) => createPartyUnit({ charId: m.charId, jobId: m.jobId }, 0, 0))
     : PLAYER_CLASSES.map((classId, i) => createUnit('p' + (i + 1), classId, 0, 0));
@@ -293,6 +294,7 @@ showTitle({
     clearSave(localStorage);
     campaign = createCampaign();
     campaign.party = initialParty();
+    ensurePool(campaign);
     playPrologue();
   },
   onContinue: () => {

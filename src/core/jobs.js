@@ -1,6 +1,7 @@
 // 직업 선택 로직: availableJobs/jobChoicePending/setJobDirect/chooseJob/ownedJobs/fuseJobs (M17, three/DOM 없음)
 import { JOBS, JOB_LEVELS } from '../entities/jobs.js';
 import { getClass } from '../entities/classes.js';
+import { getPool } from './jobPool.js';
 
 const NUM_KEYS = ['maxHp', 'maxMp', 'atk', 'def', 'mag', 'res', 'mov', 'jump', 'rangeMin', 'rangeMax'];
 
@@ -12,10 +13,12 @@ export function availableJobs(unit, flags) {
   const f = flags ?? {};
   const lost = unit.lost ?? [];
   const out = [];
+  const pool = getPool(flags);
   for (const j of Object.values(JOBS)) {
     if (j.tier === 'hybrid') continue;
     if (lost.includes(j.id)) continue;
     if (j.tier === 'base') {
+      if (pool && !pool.includes(j.id)) continue;
       out.push(j.id);
     } else if (j.tier === 'story' && f[j.ownerFlag] === unit.charId) {
       out.push(j.id);
