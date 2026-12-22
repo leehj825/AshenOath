@@ -93,11 +93,16 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
           if (done) {
             right.appendChild(note(name + ' (' + node.jp + ' JP) — 습득 완료'));
           } else {
+            const afford = jp >= node.jp;
             const b = btn('익히기: ' + name + ' (' + node.jp + ' JP)', () => {
               if (learnAbility(u, u.jobId, node.skill)) changed();
             });
-            b.disabled = jp < node.jp;
+            b.disabled = !afford;
             b.style.cssText += b.disabled ? ';opacity:.5;cursor:not-allowed;' : '';
+            if (!afford) {
+              b.title = 'JP 부족: 필요 ' + node.jp + ' / 보유 ' + jp + ' (남은 ' + (node.jp - jp) + ')';
+              right.appendChild(note('JP 부족 — 필요 ' + node.jp + ', 남은 ' + (node.jp - jp)));
+            }
             right.appendChild(b);
           }
         });
