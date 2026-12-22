@@ -7,6 +7,8 @@ import { JOBS } from '../entities/jobs.js';
 import { TRAITS } from '../entities/traits.js';
 import { CHARACTERS } from '../entities/characters.js';
 import { availableJobs, chooseJob, jobChoicePending, ownedJobs, fuseJobs } from '../core/jobs.js';
+import { getPool } from '../core/jobPool.js';
+import { switchJob } from '../core/abilities.js';
 const SLOT_NAME = { weapon: '무기', armor: '갑옷', charm: '부적' };
 const STAT = [
   ['atk', '공'], ['def', '방'], ['mag', '마'], ['res', '내'],
@@ -77,6 +79,15 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
       const tr = u.trait ? TRAITS[u.trait] : null;
       right.appendChild(note('직업: ' + (job ? job.name : u.jobId) +
         (tr ? ' · ' + tr.name + ' — ' + tr.desc : '')));
+      right.appendChild(note('JP ' + (u.jp?.[u.jobId] ?? 0)));
+      const pool = getPool(flags) ?? [];
+      const owned = u.owned ?? [];
+      const seen = new Set();
+      [...pool, ...owned].forEach((id) => {
+        if (id === u.jobId || seen.has(id)) return;
+        seen.add(id);
+        right.appendChild(btn('직업 변경: ' + JOBS[id].name, () => { switchJob(u, id, pool); changed(); }));
+      });
       if (jobChoicePending(u)) {
         right.appendChild(note('직업 선택:'));
         availableJobs(u, flags).forEach((jobId) =>
