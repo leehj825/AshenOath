@@ -25,6 +25,9 @@ import { eventsAt, applyEvent, resolveSerenFate } from './core/partyFlow.js';
 import { getPool, ensurePool } from './core/jobPool.js';
 import { PARTY_STORY } from './entities/partyStory.js';
 import { JOBS } from './entities/jobs.js';
+import { claimLegacies } from './core/abilities.js';
+import { CHARACTERS, PROTAGONIST } from './entities/characters.js';
+import { getSkill } from './entities/skills.js';
 const ZONE_STORY = [ZONE1, ZONE2, ZONE3, ZONE4, ZONE5];
 import { createWorldMap } from './map/worldMap.js';
 import { createBattle } from './core/battleController.js';
@@ -58,6 +61,21 @@ partyBtn.addEventListener('click', () => {
     ? campaign.party.map((m) => createPartyUnit({ charId: m.charId, jobId: m.jobId }, 0, 0))
     : PLAYER_CLASSES.map((classId, i) => createUnit('p' + (i + 1), classId, 0, 0));
   applyRoster(party, campaign.roster);
+  {
+    const kailen = party.find((u) => u.charId === PROTAGONIST);
+    if (kailen) {
+      const gained = claimLegacies(kailen, campaign.legacies ?? []);
+      if (gained.length) {
+        campaign.news ??= [];
+        for (const skillId of gained) {
+          const leg = (campaign.legacies ?? []).find((l) => l?.skill === skillId);
+          const charName = CHARACTERS[leg?.from]?.name ?? '';
+          const skillName = getSkill(skillId)?.name ?? skillId;
+          campaign.news.push(`${charName}의 유산: ${skillName} 습득`);
+        }
+      }
+    }
+  }
   partyBtn.style.display = 'none';
   showPartyScreen({
     party,

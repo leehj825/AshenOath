@@ -80,10 +80,15 @@ export function awardBattleJp(units, { victory }) {
 }
 
 export function claimLegacies(unit, legacies) {
-  if (unit.charId !== PROTAGONIST) return;
+  if (unit.charId !== PROTAGONIST) return [];
   const mastered = unit.mastered ?? (unit.mastered = []);
-  for (const leg of legacies) {
+  const gained = [];
+  for (const leg of legacies ?? []) {
     const skill = leg?.skill;
-    if (skill && !mastered.includes(skill)) mastered.push(skill);
+    if (skill && !mastered.includes(skill)) {
+      mastered.push(skill);
+      gained.push(skill);
+    }
   }
+  return gained;
 }
