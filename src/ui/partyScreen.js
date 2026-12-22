@@ -115,10 +115,11 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
       (u.mastered ?? []).forEach((sid) => {
         if (native.has(sid)) return;
         const on = (u.subSkills ?? []).includes(sid);
+        const full = (u.subSkills?.length ?? 0) >= subSlots(u);
         const b = btn((on ? '해제: ' : '장착: ') + (getSkill(sid)?.name ?? sid), () => {
-          if (on) { unequipSub(u, sid); changed(); }
-          else if (equipSub(u, sid)) changed();
-          else b.title = '서브 스킬 칸이 가득 찼습니다.';
+          if (on) { unequipSub(u, sid); changed(); return; }
+          if (equipSub(u, sid)) changed();
+          else b.title = full ? '서브 스킬 칸이 가득 찼습니다.' : '이미 장착된 서브 스킬입니다.';
         });
         right.appendChild(b);
       });
