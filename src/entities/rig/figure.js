@@ -5,9 +5,9 @@ import { add, box, cylinder, sphere, PAL } from '../unitParts.js';
 
 const DIMS = {
   ankle: 0.1, shin: 0.34, thigh: 0.34, pelvisDrop: 0.06, pelvisHalf: 0.11, waist: 0.06, chest: 0.36, neck: 0.07,
-  shoulderHalf: 0.21, upper: 0.27, fore: 0.24, headR: 0.17, handR: 0.06, footLen: 0.24, footW: 0.12, footH: 0.08,
+  shoulderHalf: 0.21, upper: 0.27, fore: 0.24, headR: 0.17, handR: 0.075, footLen: 0.24, footW: 0.14, footH: 0.1,
 };
-const R = { pelvis: 0.1, torso: 0.15, chestX: 0.18, neck: 0.06, shoulder: 0.07, upperArm: 0.065, forearm: 0.055, thigh: 0.085, shin: 0.07 };
+const R = { pelvis: 0.12, torso: 0.17, chestX: 0.2, neck: 0.06, shoulder: 0.09, upperArm: 0.088, forearm: 0.075, thigh: 0.115, shin: 0.095 };
 const Y = new THREE.Vector3(0, 1, 0);
 
 export function buildFigure(look = {}) {
@@ -42,7 +42,7 @@ export function buildFigure(look = {}) {
   const bone = (parent, child, r, color, taper = 0.78) => {
     const dir = child.position.clone(), h = dir.length();
     if (h < 1e-6) return;
-    const m = add(parent, cylinder(taper * r, r, h, 6), color, dir.x / 2, dir.y / 2, dir.z / 2);
+    const m = add(parent, cylinder(taper * r, r, h, 8), color, dir.x / 2, dir.y / 2, dir.z / 2);
     m.quaternion.setFromUnitVectors(Y, dir.normalize());
   };
 
@@ -58,7 +58,7 @@ export function buildFigure(look = {}) {
   }
 
   // 흉부(어깨 기저부에서 목 기저부까지), 목, 머리
-  add(j.torso, box(R.chestX * 2, D.chest, R.chestX * 1.4), C.body, 0, D.chest / 2, 0);
+  add(j.torso, box(R.chestX * 2, D.chest, R.chestX * 1.6), C.body, 0, D.chest / 2, 0);
   add(j.head, cylinder(R.neck, R.neck, D.neck, 6), C.body, 0, D.neck / 2, 0);
   const headTop = neckBase + D.neck + 2 * D.headR;
   add(j.head, sphere(D.headR), C.hair, 0, D.neck + D.headR, 0);
