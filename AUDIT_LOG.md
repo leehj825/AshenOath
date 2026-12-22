@@ -3,3 +3,4 @@
 - 199g-save-compat verified: pre-M18 saves lacking jp/mastered/subSkills/owned/jobLog load safely.
   applyRoster skips missing fields (no throw) and preserves level via `entry.level ?? unit.level`;
   all consumers guard with `?? []`/`?.`, so no level/job reset. accept5 saveCompat + playthrough pass.
+199h-full-playthrough verified
