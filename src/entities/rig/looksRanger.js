@@ -4,10 +4,13 @@ import { add, box, cone, cylinder, sphere, torus, PAL } from '../unitParts.js';
 
 // 드워프: 뿔 달린 철 투구, 큰 빨간 수염/턱수염, 가죽 앞치마+금 버클, 오른손 두 손 망치.
 function dwarfGear(j, D, C) {
-  // 뿔 달린 철 투구 + 빨간 수염 (머리)
-  add(j.head, sphere(D.headR * 1.06, 0), PAL.iron, 0, D.neck + D.headR, 0);
+  // 뿔 달린 철 투구 + 빨간 수염 (머리) — 드워프 특화: 짧은 넓은 각진 얼굴
+  add(j.head, box(D.headR * 1.4, D.headR * 0.85, D.headR * 1.0), PAL.iron, 0, D.neck + D.headR, 0);
+  add(j.head, box(D.headR * 1.3, D.headR * 0.5, D.headR * 0.9), PAL.skinTan, 0, D.neck + D.headR * 0.5, D.headR * 0.15);
   add(j.head, cone(0.05, 0.22, 4), PAL.iron, D.headR * 0.55, D.neck + D.headR + 0.1, 0, 0, 0, 0.7);
   add(j.head, cone(0.05, 0.22, 4), PAL.iron, -D.headR * 0.55, D.neck + D.headR + 0.1, 0, 0, 0, -0.7);
+  // 큰 코 (드워프)
+  add(j.head, box(D.headR * 0.3, D.headR * 0.25, D.headR * 0.35), PAL.skinTan, 0, D.neck + D.headR * 0.55, D.headR * 0.95);
   add(j.head, cone(0.17, 0.3, 5), C.beard, 0, D.neck + D.headR - 0.04, 0.1, 0.35, 0, 0);
   add(j.head, box(0.24, 0.05, 0.07), C.beard, 0, D.neck + D.headR + 0.03, 0.15);
 
@@ -29,14 +32,19 @@ function dwarfGear(j, D, C) {
 
 // 궁수: 녹색 긴 무릎옷+후드, 금발, 가죽 무릎 보호대, 등 뒤 화살통, 왼손 긴 곡궁(토러스+사발).
 function archerGear(j, D, C) {
-  // 금발 + 녹색 후드 (머리)
-  add(j.head, sphere(D.headR * 1.08, 0), C.hair, 0, D.neck + D.headR, 0);
+  // 금발 + 녹색 후드 (머리) — 궁수 특화: 가늘고 긴 얼굴
+  add(j.head, box(D.headR * 0.95, D.headR * 1.15, D.headR * 0.85), C.hair, 0, D.neck + D.headR, 0);
+  add(j.head, box(D.headR * 0.8, D.headR * 0.95, D.headR * 0.55), PAL.skinTan, 0, D.neck + D.headR * 0.6, D.headR * 0.25);
   add(j.head, cone(0.2, 0.26, 6), C.hood, 0, D.neck + D.headR + 0.03, -0.03, 0.35, 0, 0);
 
   // 녹색 긴 무릎옷 (몸통)
   add(j.torso, box(D.chest * 1.08, D.chest * 1.0, D.chest * 0.6), C.body, 0, D.chest * 0.55, 0.01);
   add(j.torso, box(D.chest * 0.96, D.chest * 0.5, D.chest * 0.56), C.body, 0, -D.chest * 0.12, 0.01);
   add(j.torso, cylinder(0.19, 0.19, 0.06, 8), PAL.leather, 0, 0.04, 0);
+
+  // 가죽 어깨 보호대 (양 어깨)
+  add(j.shL, box(0.2, 0.1, 0.2), PAL.leather, 0, 0.02, 0);
+  add(j.shR, box(0.2, 0.1, 0.2), PAL.leather, 0, 0.02, 0);
 
   // 가죽 무릎 보호대 (다리)
   add(j.kneeL, cylinder(0.09, 0.08, 0.14, 6), PAL.leather, 0, -0.02, 0);

@@ -5,7 +5,8 @@ import { add, box, cone, cylinder, sphere, torus, PAL } from '../unitParts.js';
 // 도적: 검은 슬레이트 옷에 깊은 후드, 입가린 붉은 가리개, 가죽 벨트+주머니, 등 뒤 짧은 망토, 양손 단검.
 function rogueGear(j, D, C) {
   // 깊은 후드 + 가리개 + 갈색 머리 (머리)
-  add(j.head, sphere(D.headR * 1.12, 0), PAL.hairBrown, 0, D.neck + D.headR, 0);
+  add(j.head, box(D.headR * 1.1, D.headR * 1.15, D.headR * 0.85), PAL.hairBrown, 0, D.neck + D.headR, 0);
+  add(j.head, box(D.headR * 1.1, D.headR * 0.15, D.headR * 0.3), PAL.hairBrown, 0, D.neck + D.headR + 0.04, D.headR * 0.35, 0.15, 0, 0);
   add(j.head, cone(0.21, 0.3, 6), C.hood, 0, D.neck + D.headR + 0.04, -0.04, 0.3, 0, 0);
   add(j.head, box(0.3, 0.09, 0.06), C.scarf, 0, D.neck + D.headR - 0.08, 0.12, 0.1, 0, 0);
 
@@ -19,8 +20,8 @@ function rogueGear(j, D, C) {
   add(j.torso, box(0.46, 0.4, 0.04), C.cape, 0, D.chest * 0.32, -0.23, 0.14, 0, 0);
 
   // 강철 어깨 패 (양 어깨)
-  add(j.shL, sphere(0.1), PAL.iron, 0, 0.02, 0);
-  add(j.shR, sphere(0.1), PAL.iron, 0, 0.02, 0);
+  add(j.shL, box(0.18, 0.1, 0.18), PAL.iron, 0, 0.02, 0);
+  add(j.shR, box(0.18, 0.1, 0.18), PAL.iron, 0, 0.02, 0);
 
   // 양손 단검: 손잡이 + 금 횡수 + 짧은 검신
   const mkDagger = () => {

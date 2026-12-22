@@ -8,7 +8,15 @@ function mageGear(j, D, C) {
   add(j.hips, cone(0.24, 0.6, 8), C.robe, 0, D.chest * 0.4, 0, 0, 0, Math.PI);
   add(j.hips, torus(0.22, 0.03, 6, 16), PAL.gold, 0, D.chest * 0.6, 0, -Math.PI / 2);
 
-  // 높은 뾰족 모자 + 금 밴드 + 챙 (머리)
+  // 보라 망토 상의 + 금 흉배 + 금 어깨 스틸 (몸통·어깨)
+  add(j.torso, box(D.chest * 1.04, D.chest * 0.92, D.chest * 0.56), C.robe, 0, D.chest * 0.52, 0.01);
+  add(j.torso, box(D.chest * 0.7, D.chest * 0.5, D.chest * 0.1), PAL.gold, 0, D.chest * 0.58, 0.26);
+  add(j.shL, box(0.18, 0.1, 0.18), PAL.gold, 0, 0.02, 0);
+  add(j.shR, box(0.18, 0.1, 0.18), PAL.gold, 0, 0.02, 0);
+
+  // 높은 뾰족 모자 + 금 밴드 + 챙 (머리) — 마도사 특화: 높고 가늘고 각진 얼굴
+  add(j.head, box(D.headR * 0.9, D.headR * 1.25, D.headR * 0.85), C.hair, 0, D.neck + D.headR * 0.45, 0);
+  add(j.head, box(D.headR * 0.7, D.headR * 0.9, D.headR * 0.5), PAL.skinTan, 0, D.neck + D.headR * 0.4, D.headR * 0.25);
   add(j.head, cone(0.2, 0.34, 6), C.robe, 0, D.neck + D.headR + 0.12, 0.03);
   add(j.head, torus(0.13, 0.025, 6, 16), PAL.gold, 0, D.neck + D.headR + 0.02, 0, -Math.PI / 2);
   add(j.head, cone(0.26, 0.03, 8), PAL.gold, 0, D.neck + D.headR + 0.03, 0, 0, 0, Math.PI);
@@ -27,13 +35,14 @@ function clericGear(j, D, C) {
   add(j.hips, cone(0.24, 0.58, 8), C.robe, 0, D.chest * 0.38, 0, 0, 0, Math.PI);
   add(j.hips, cylinder(0.2, 0.2, 0.07, 8), PAL.gold, 0, D.chest * 0.6, 0);
 
-  // 금 관 + 금발 (머리)
+  // 금 관 + 금발 (머리) — 성직자 특화: 담백한 각진 얼굴
   add(j.head, torus(0.13, 0.028, 6, 16), PAL.gold, 0, D.neck + D.headR + 0.06, 0, -Math.PI / 2);
-  add(j.head, sphere(D.headR * 0.95), C.hair, 0, D.neck + D.headR + 0.02, 0);
+  add(j.head, box(D.headR * 1.1, D.headR * 0.95, D.headR * 1.0), C.hair, 0, D.neck + D.headR + 0.02, 0);
+  add(j.head, box(D.headR * 0.9, D.headR * 0.75, D.headR * 0.7), PAL.skinTan, 0, D.neck + D.headR * 0.55, D.headR * 0.2);
 
-  // 금 어깨 스틸 (양 어깨)
-  add(j.shL, sphere(0.11), PAL.gold, 0, 0, 0);
-  add(j.shR, sphere(0.11), PAL.gold, 0, 0, 0);
+  // 금 어깨 스틸 (각진 폴곤, 양 어깨)
+  add(j.shL, box(0.2, 0.11, 0.2), PAL.gold, 0, 0, 0);
+  add(j.shR, box(0.2, 0.11, 0.2), PAL.gold, 0, 0, 0);
 
   // 망치 (오른손): 손잡이 + spiked 머릿돌
   const mace = new THREE.Group();
