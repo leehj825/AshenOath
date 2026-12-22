@@ -184,8 +184,58 @@ export function createUnitMesh(unit) {
         add(f.j.torso, box(0.5, 0.6, 0.05), PAL.gold, 0, D.chest * 0.45, -0.24, 0.18, 0, 0);
         add(f.j.head, torus(D.headR * 0.9, 0.03, 6, 16), PAL.gold, 0, D.neck + D.headR + 0.05, 0, -Math.PI / 2);
       }
+      const JD = f.dims;
+      switch (unit.jobId) {
+        case 'swordmage':
+          add(f.j.torso, box(0.46, 0.5, 0.06), 0x3a5ad0, 0, JD.chest * 0.4, 0.26, 0.12, 0, 0);
+          add(f.j.hips, torus(0.2, 0.03, 6, 16), 0x3a5ad0, 0, JD.chest * 0.55, 0, -Math.PI / 2);
+          break;
+        case 'poisonhealer':
+          add(f.j.hips, cylinder(0.2, 0.2, 0.06, 8), 0x3a8a3a, 0, JD.chest * 0.55, 0);
+          add(f.j.hips, sphere(0.05, 8, 8), 0x66cc44, 0.12, JD.chest * 0.5, 0.1);
+          add(f.j.hips, sphere(0.05, 8, 8), 0x66cc44, -0.12, JD.chest * 0.5, 0.1);
+          break;
+        case 'shadowarcher':
+          add(f.j.head, cone(0.22, 0.3, 6), 0x2a2a34, 0, JD.neck + JD.headR, 0, 0, 0, Math.PI);
+          break;
+        case 'paladin':
+          add(f.j.torso, box(0.4, 0.5, 0.04), PAL.white, 0, JD.chest * 0.4, 0.24, 0.1, 0, 0);
+          add(f.j.head, torus(JD.headR * 1.1, 0.025, 6, 16), PAL.gold, 0, JD.neck + JD.headR + 0.08, 0, -Math.PI / 2);
+          break;
+        case 'spellsniper':
+          add(f.j.head, box(0.18, 0.08, 0.06), PAL.iron, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5, 0, 0, 0);
+          add(f.j.head, cylinder(0.03, 0.03, 0.14, 8), PAL.iron, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5, Math.PI / 2, 0, 0);
+          break;
+        case 'oathguard':
+          add(f.j.torso, box(0.4, 0.5, 0.04), PAL.steel, 0, JD.chest * 0.4, -0.28, 0, 0, 0);
+          add(f.j.torso, torus(0.22, 0.025, 6, 16), PAL.gold, 0, JD.chest * 0.4, -0.28, -Math.PI / 2);
+          break;
+        case 'ashpriest':
+          add(f.j.hips, cone(0.26, 0.5, 8), 0x8a8a8a, 0, JD.chest * 0.4, 0, 0, 0, Math.PI);
+          break;
+      }
     } else {
-      (BUILDS[unit.classId] ?? defaultBuilder)(group, color);
+      if (unit.classId === 'fallen_seren') {
+        const base = LOOKS.cleric;
+        const dark = {
+          ...base,
+          colours: {
+            body: shade(base.colours.body, 0.35),
+            robe: shade(base.colours.robe, 0.3),
+            legs: shade(base.colours.legs, 0.35),
+            hair: shade(base.colours.hair, 0.4),
+            skin: shade(base.colours.skin, 0.7),
+          },
+        };
+        const f = buildFigure(dark);
+        f.look = dark;
+        f.root.scale.setScalar(0.7);
+        group.add(f.root);
+        group.userData.rig = f;
+        group.userData.ranged = dark.attack === 'shoot' || dark.attack === 'cast';
+      } else {
+        (BUILDS[unit.classId] ?? defaultBuilder)(group, color);
+      }
     }
   }
   addTeamRing(group, unit.team);
