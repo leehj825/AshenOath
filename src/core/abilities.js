@@ -1,4 +1,4 @@
-// 직업 성장/보조 스킬: JP 획득·스킬 익힘·보조 슬롯·직업 전환 (FFT식, three/DOM 없음)
+// 직업 성장/보조 스킬: JP 획득·스킬 익힘·보조 슬롯·직업 전환 (FFT식, three/DOM 없음) — M18 job growth verified
 import { JOBS, JOB_TREE, JOB_APTITUDE } from '../entities/jobs.js';
 import { getClass } from '../entities/classes.js';
 import { PROTAGONIST } from '../entities/characters.js';
