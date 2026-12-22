@@ -23,6 +23,7 @@ import { playSfx } from './audio.js';
 import { awardScars } from '../entities/scars.js';
 import { rateBattle } from './rating.js';
 import { grantExp } from './growth.js';
+import { awardBattleJp } from './abilities.js';
 
 export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1, onFocus = () => {} }) {
   const view = createBattleView({ scene, state, hudRoot });
@@ -104,6 +105,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     state.winner = battleResult(state);
     if (state.winner && !ended && onEnd) {
       ended = true;
+      const playerTeam = state.units.filter((u) => u.team === 'player');
+      const jpBefore = playerTeam.reduce((sum, u) => sum + Object.values(u.jp ?? {}).reduce((a, b) => a + b, 0), 0);
       if (state.winner === 'player') {
         awardScars(state);
         const r = rateBattle(state);
@@ -112,7 +115,13 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
           const parts = [r.noLoss && '무손실', r.fast && '속전'].filter(Boolean).join('·');
           showBanner(`${parts} 보너스 +${r.bonusExp} EXP`);
         }
+        awardBattleJp(aliveUnits(state, 'player'), { victory: true });
+      } else {
+        awardBattleJp(playerTeam, { victory: false });
       }
+      const jpTotal = playerTeam.reduce((sum, u) => sum + Object.values(u.jp ?? {}).reduce((a, b) => a + b, 0), 0) - jpBefore;
+      state.news ??= [];
+      state.news.push(`JP +${jpTotal}`);
       endTimer = setTimeout(() => onEnd(state.winner), 1200 + view.motion.longest() * 1000);
     }
   }

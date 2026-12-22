@@ -261,7 +261,7 @@ function onEnd(winner) {
   } else {
     showDialogue(STORY.defeat, () => showResult({
       title: '패배',
-      lines: ['파티가 쓰러졌다.'],
+      lines: ['파티가 쓰러졌다.', ...(curState.news ?? [])],
       buttons: [
         { label: '다시 도전', onClick: startBattle },
         { label: '월드맵', onClick: enterWorld },
