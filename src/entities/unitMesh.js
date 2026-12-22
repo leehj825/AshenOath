@@ -12,6 +12,7 @@ import { BOSS_BUILDS } from './modelsBoss.js';
 import { MONSTER_BUILDS } from './modelsMonster.js';
 import { LOOKS } from './rig/looks.js';
 import { buildFigure } from './rig/figure.js';
+import { buildWolf } from './rig/wolfRig.js';
 import { CHARACTERS } from './characters.js';
 
 const CLASS_COLORS = {
@@ -161,22 +162,29 @@ export function createUnitMesh(unit) {
   const color = CLASS_COLORS[unit.classId] ?? 0xcccccc;
   const char = CHARACTERS[unit.charId];
 
-  const look = LOOKS[unit.classId];
-  if (look) {
-    const f = buildFigure(look);
-    f.look = look;
-    f.root.scale.setScalar(0.7);
-    if (char?.appearance) applyAppearance(f.root, look, char.appearance);
-    group.add(f.root);
-    group.userData.rig = f;
-    group.userData.ranged = look.attack === 'shoot' || look.attack === 'cast';
-    if (unit.branch) {
-      const D = f.dims;
-      add(f.j.torso, box(0.5, 0.6, 0.05), PAL.gold, 0, D.chest * 0.45, -0.24, 0.18, 0, 0);
-      add(f.j.head, torus(D.headR * 0.9, 0.03, 6, 16), PAL.gold, 0, D.neck + D.headR + 0.05, 0, -Math.PI / 2);
-    }
+  if (unit.classId === 'ash_wolf') {
+    const w = buildWolf();
+    w.root.scale.setScalar(0.9);
+    group.add(w.root);
+    group.userData.creature = w;
   } else {
-    (BUILDS[unit.classId] ?? defaultBuilder)(group, color);
+    const look = LOOKS[unit.classId];
+    if (look) {
+      const f = buildFigure(look);
+      f.look = look;
+      f.root.scale.setScalar(0.7);
+      if (char?.appearance) applyAppearance(f.root, look, char.appearance);
+      group.add(f.root);
+      group.userData.rig = f;
+      group.userData.ranged = look.attack === 'shoot' || look.attack === 'cast';
+      if (unit.branch) {
+        const D = f.dims;
+        add(f.j.torso, box(0.5, 0.6, 0.05), PAL.gold, 0, D.chest * 0.45, -0.24, 0.18, 0, 0);
+        add(f.j.head, torus(D.headR * 0.9, 0.03, 6, 16), PAL.gold, 0, D.neck + D.headR + 0.05, 0, -Math.PI / 2);
+      }
+    } else {
+      (BUILDS[unit.classId] ?? defaultBuilder)(group, color);
+    }
   }
   addTeamRing(group, unit.team);
 
