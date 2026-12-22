@@ -61,10 +61,15 @@ export function buildFigure(look = {}) {
   add(j.torso, box(R.chestX * 2, D.chest, R.chestX * 1.6), C.body, 0, D.chest / 2, 0);
   add(j.head, cylinder(R.neck, R.neck, D.neck, 6), C.body, 0, D.neck / 2, 0);
   const headTop = neckBase + D.neck + 2 * D.headR;
-  add(j.head, sphere(D.headR), C.hair, 0, D.neck + D.headR, 0);
-  add(j.head, sphere(D.headR * 0.82), C.skin, 0, D.neck + D.headR, 0.03);
-  add(j.head, box(D.headR * 0.4, D.headR * 0.16, D.headR * 0.1), PAL.eye, D.headR * 0.3, D.neck + D.headR + D.headR * 0.1, D.headR * 0.7);
-  add(j.head, box(D.headR * 0.4, D.headR * 0.16, D.headR * 0.1), PAL.eye, -D.headR * 0.3, D.neck + D.headR + D.headR * 0.1, D.headR * 0.7);
+  const s = D.headR / 0.17, hy = D.neck + D.headR;
+  add(j.head, box(0.24 * s, 0.25 * s, 0.24 * s), C.skin, 0, hy, 0);
+  add(j.head, box(0.26 * s, 0.08 * s, 0.26 * s), C.hair, 0, hy + 0.135 * s, 0);
+  add(j.head, box(0.26 * s, 0.25 * s, 0.08 * s), C.hair, 0, hy, -0.09 * s);
+  for (const sd of [1, -1]) add(j.head, box(0.06 * s, 0.18 * s, 0.22 * s), C.hair, 0.1 * s * sd, hy, -0.02 * s);
+  add(j.head, box(0.05 * s, 0.08 * s, 0.06 * s), C.skin, 0, hy - 0.01 * s, 0.135 * s);
+  add(j.head, box(0.18 * s, 0.05 * s, 0.06 * s), C.hair, 0, hy + 0.05 * s, 0.135 * s);
+  add(j.head, box(0.045 * s, 0.03 * s, 0.03 * s), PAL.eye, 0.055 * s, hy + 0.01 * s, 0.135 * s);
+  add(j.head, box(0.045 * s, 0.03 * s, 0.03 * s), PAL.eye, -0.055 * s, hy + 0.01 * s, 0.135 * s);
 
   // 손과 발
   for (const s of ['L', 'R']) {
