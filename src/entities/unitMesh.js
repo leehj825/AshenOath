@@ -169,14 +169,16 @@ export function createUnitMesh(unit) {
     group.userData.creature = w;
   } else {
     const look = LOOKS[unit.classId];
+    const ap = unit.charId ? CHARACTERS[unit.charId]?.appearance : null;
+    const lk = look && ap ? { ...look, colours: { ...look.colours, skin: ap.skin, hair: ap.hair, body: ap.accent, ...(look.colours.robe !== undefined ? { robe: ap.accent } : {}) } } : look;
     if (look) {
-      const f = buildFigure(look);
-      f.look = look;
+      const f = buildFigure(lk);
+      f.look = lk;
       f.root.scale.setScalar(0.7);
       if (char?.appearance) applyAppearance(f.root, look, char.appearance);
       group.add(f.root);
       group.userData.rig = f;
-      group.userData.ranged = look.attack === 'shoot' || look.attack === 'cast';
+      group.userData.ranged = lk.attack === 'shoot' || lk.attack === 'cast';
       if (unit.branch) {
         const D = f.dims;
         add(f.j.torso, box(0.5, 0.6, 0.05), PAL.gold, 0, D.chest * 0.45, -0.24, 0.18, 0, 0);
