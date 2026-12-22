@@ -285,6 +285,41 @@ const cases = {
       assert.ok(w(m).distanceTo(mid) < 0.01, p + '->' + c + ' limb centre must be midway between its joints');
     }
   },
+  async equipAlign() {
+    const { buildFigure } = await load('entities/rig/figure.js');
+    const { LOOKS } = await load('entities/rig/looks.js');
+    const THREE = await import('three');
+    let n = 0;
+    for (const [id, look] of Object.entries(LOOKS)) {
+      if (!look.gear) continue;
+      const f = buildFigure(look); f.root.updateMatrixWorld(true);
+      const hips = f.j.hips.getWorldPosition(new THREE.Vector3());
+      for (const jn of ['wrL', 'wrR']) {
+        f.j[jn].traverse((o) => {
+          if (!o.isMesh) return;
+          const d = o.getWorldPosition(new THREE.Vector3()).distanceTo(hips);
+          assert.ok(d < 1.6, id + ' gear on ' + jn + ' floats too far from body (' + d.toFixed(2) + ')');
+          n++;
+        });
+      }
+    }
+    assert.ok(n > 0, 'some wrist gear checked');
+  },
+  async saveCompat() {
+    const { loadCampaign, saveCampaign } = await load('core/save.js');
+    const { createPartyUnit } = await load('core/party.js');
+    const { applyRoster, collectRoster } = await load('core/roster.js');
+    const mem = { d: {}, getItem(k) { return this.d[k] ?? null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } };
+    const old = { zoneIndex: 1, nodeIndex: 2, depth: 0, cleared: [], finished: false, endlessUnlocked: false, endless: false };
+    saveCampaign(mem, old);
+    assert.ok(loadCampaign(mem), 'old save loads');
+    const u = createPartyUnit({ charId: 'kailen', jobId: 'warrior' }, 0, 0);
+    applyRoster([u], [{ id: u.id, charId: 'kailen', jobId: 'warrior', level: 3, exp: 5 }]);
+    assert.equal(u.jobId, 'warrior'); assert.ok(u.level >= 3);
+    const r = collectRoster([u]);
+    assert.equal(r.length, 1);
+    applyRoster([createPartyUnit({ charId: 'kailen', jobId: 'warrior' }, 0, 0)], JSON.parse(JSON.stringify(r)));
+  },
   async lookScale() {
     const { createUnitMesh } = await load('entities/unitMesh.js');
     const mkm = (extra) => createUnitMesh({ id: 'u', classId: 'warrior', team: 'player', ...extra });
