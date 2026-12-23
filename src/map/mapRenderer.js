@@ -8,6 +8,8 @@ import stoneUrl from '../assets/textures/stone.png';
 import waterUrl from '../assets/textures/water.png';
 import wallUrl from '../assets/textures/wall.png';
 
+export const MAP_EPS = 0.015;
+
 export function tileTopY(tile) {
   return tile.h * CONFIG.HEIGHT_STEP + CONFIG.HEIGHT_STEP;
 }
@@ -107,12 +109,13 @@ export function buildMap(grid) {
   geometries.push(trimGeo);
   disposables.push(trimMat);
 
-  const waterPlateGeo = new THREE.BoxGeometry(T * 0.98, 0.06, T * 0.98);
+  const waterPlateGeo = new THREE.BoxGeometry(T * 0.9, 0.02, T * 0.9);
   const waterPlateMat = new THREE.MeshStandardMaterial({
     color: new THREE.Color(CONFIG.tileColors.water).multiplyScalar(0.85),
     flatShading: true,
     transparent: true,
     opacity: 0.45,
+    depthWrite: false,
   });
   geometries.push(waterPlateGeo);
   disposables.push(waterPlateMat);
@@ -157,7 +160,7 @@ export function buildMap(grid) {
       // raised tiles (h>=1) and walls get a thin darker top-edge rim
       if (tile.h >= 1 || tile.type === 'wall') {
         const trim = new THREE.Mesh(trimGeo, trimMat);
-        trim.position.set(p.x, top - rimThick / 2, p.z);
+        trim.position.set(p.x, top - rimThick / 2 - MAP_EPS, p.z);
         if (!trimAdded) { trim.name = 'tileTrim'; trimAdded = true; }
         group.add(trim);
       }
@@ -165,7 +168,7 @@ export function buildMap(grid) {
       // water tiles get a thin translucent top plate sitting slightly below the top
       if (tile.type === 'water') {
         const plate = new THREE.Mesh(waterPlateGeo, waterPlateMat);
-        plate.position.set(p.x, top - 0.06, p.z);
+        plate.position.set(p.x, top + 0.012, p.z);
         group.add(plate);
       }
     }
