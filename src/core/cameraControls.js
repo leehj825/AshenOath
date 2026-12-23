@@ -50,8 +50,10 @@ export function createCameraControls(scene, canvas, bounds) {
   const pointers = new Map();
   let dragged = false;
   let pinchDist = 0;
+  let pinchMid = null;
   let area = { w: CONFIG.campaign.mapW, h: CONFIG.campaign.mapH };
   let home = null;
+  let curOffset = { ...CONFIG.camera.offset };
   const focus = { active: false, fromX: 0, fromZ: 0, toX: 0, toZ: 0, elapsed: 0, duration: 0.35 };
 
   function moveTarget(x, z) {
@@ -89,6 +91,8 @@ export function createCameraControls(scene, canvas, bounds) {
   function frame(center, points, offset) {
     focus.active = false;
     home = { center, points, offset };
+    curOffset = offset;
+    scene.setView(offset);
     const rel = points.map((p) => ({ x: p.x - center.x, y: p.y || 0, z: p.z - center.z }));
     const aspect = (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight);
     scene.setTarget(center.x, 0, center.z);
@@ -102,16 +106,23 @@ export function createCameraControls(scene, canvas, bounds) {
     frame({ x: (x0 + x1) / 2, z: (x0 + z1) / 2 }, points, CONFIG.camera.offset);
   }
   function refit() {
-    if (home) frame(home.center, home.points, home.offset);
+    if (home) frame(home.center, home.points, curOffset);
   }
   // 배율 1로 복원하고 처음 중심으로 이동
   function resetView() {
     focus.active = false;
     scene.setZoom(1);
+    curOffset = home ? home.offset : { ...CONFIG.camera.offset };
+    scene.setView(curOffset);
     if (home) moveTarget(home.center.x, home.center.z);
   }
   function zoomBy(factor) {
     scene.setZoom(scene.getZoom() * factor);
+  }
+  // 오프셋을 수직축 주위로 회전(yaw) + 고도(pitch) 변경 후 적용
+  function rotateYaw(dYaw, dPitch) {
+    curOffset = orbitOffset(curOffset, dYaw, dPitch);
+    scene.setView(curOffset);
   }
 
   canvas.style.touchAction = 'none';
@@ -120,11 +131,13 @@ export function createCameraControls(scene, canvas, bounds) {
     zoomBy(Math.exp(e.deltaY * 0.0015));
   }, { passive: false });
   canvas.addEventListener('pointerdown', (e) => {
-    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY });
+    const mode = e.pointerType === 'touch' ? 'touch' : (e.button === 0 ? 'rotate' : 'pan');
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, mode });
     if (pointers.size === 1) dragged = false;
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
+      pinchMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       dragged = true;
     }
   });
@@ -133,26 +146,32 @@ export function createCameraControls(scene, canvas, bounds) {
     if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (pointers.size === 1) {
-      // 임계값을 넘기 전에는 시작점을 유지해 첫 이동량이 사라지지 않게 한다
       if (!dragged && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < DRAG_PX) return;
       dragged = true;
       p.x = e.clientX; p.y = e.clientY;
-      pan(dx, dy);
+      if (p.mode === 'pan') pan(dx, dy);
+      else rotateYaw(dx * 0.008, dy * 0.005);
     } else if (pointers.size === 2) {
       p.x = e.clientX; p.y = e.clientY;
       const [a, b] = [...pointers.values()];
+      const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      if (pinchMid) { pan(mid.x - pinchMid.x, mid.y - pinchMid.y); pinchMid = mid; }
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinchDist > 0 && d > 0) zoomBy(pinchDist / d);
       pinchDist = d;
     }
   });
-  const end = (e) => pointers.delete(e.pointerId);
+  const end = (e) => {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) { pinchMid = null; pinchDist = 0; }
+  };
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
   // 드래그 끝의 click은 타일/노드 선택으로 처리하지 않는다
   canvas.addEventListener('click', (e) => {
     if (dragged) { e.stopImmediatePropagation(); dragged = false; }
   }, true);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   const KEYS = {
     arrowup: [0, 40], w: [0, 40], arrowdown: [0, -40], s: [0, -40],
@@ -163,6 +182,8 @@ export function createCameraControls(scene, canvas, bounds) {
     if (KEYS[key]) pan(...KEYS[key]);
     else if (key === '+' || key === '=') zoomBy(0.9);
     else if (key === '-') zoomBy(1.1);
+    else if (key === 'q') rotateYaw(-0.2, 0);
+    else if (key === 'e') rotateYaw(0.2, 0);
     else if (key === 'f' || key === 'home') refit();
     else if (key === 'r') resetView();
   });
