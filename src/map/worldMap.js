@@ -38,20 +38,48 @@ function makeLabel(text) {
   return sprite;
 }
 
-function makeNodeGeo(type, cleared) {
-  if (cleared) return new THREE.TorusGeometry(0.45, 0.12, 6, 12);
-  if (type === 'boss') return new THREE.CylinderGeometry(0.85, 1.0, 0.7, 6);
-  if (type === 'camp') return new THREE.ConeGeometry(0.7, 0.9, 4);
-  return new THREE.BoxGeometry(0.7, 0.7, 0.7);
+function makeNodeGeo() {
+  return new THREE.CylinderGeometry(0.75, 0.85, 0.18, 10);
 }
 
 function makeNode(zi, ni, type, x, z, cleared) {
-  const geo = makeNodeGeo(type, cleared);
+  const node = new THREE.Mesh(makeNodeGeo(), new THREE.MeshStandardMaterial({ color: 0x55555c, flatShading: true }));
   const y = cleared ? 0.35 : 0.3;
-  const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x55555c, flatShading: true }));
-  mesh.position.set(x, y, z);
-  mesh.userData = { zoneIndex: zi, nodeIndex: ni, baseY: y, type, isBoss: type === 'boss', cleared: !!cleared };
-  return mesh;
+  node.position.set(x, y, z);
+  node.userData = { zoneIndex: zi, nodeIndex: ni, baseY: y, type, isBoss: type === 'boss', cleared: !!cleared };
+  const padTop = 0.09;
+  const child = (geo, color, px, py, pz, rotX, rotZ) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, flatShading: true }));
+    m.position.set(px, py, pz);
+    if (rotX) m.rotation.x = rotX;
+    if (rotZ) m.rotation.z = rotZ;
+    m.userData = { zoneIndex: zi, nodeIndex: ni };
+    node.add(m);
+  };
+  if (type === 'boss') {
+    child(new THREE.BoxGeometry(0.7, 0.3, 0.7), 0x3a3a42, 0, padTop + 0.15, 0);
+    child(new THREE.BoxGeometry(0.55, 0.3, 0.55), 0x33333a, 0, padTop + 0.45, 0);
+    child(new THREE.BoxGeometry(0.4, 0.3, 0.4), 0x2a2a30, 0, padTop + 0.75, 0);
+    for (const [cx, cz] of [[0.15, 0.15], [-0.15, 0.15], [0.15, -0.15], [-0.15, -0.15]]) {
+      child(new THREE.BoxGeometry(0.1, 0.12, 0.1), 0x22222a, cx, padTop + 0.96, cz);
+    }
+    child(new THREE.BoxGeometry(0.08, 0.08, 0.03), 0xff2020, 0.12, padTop + 0.6, 0.25);
+    child(new THREE.BoxGeometry(0.08, 0.08, 0.03), 0xff2020, -0.12, padTop + 0.6, 0.25);
+    child(new THREE.BoxGeometry(0.16, 0.16, 0.14), 0xd0c8b0, 0, padTop + 1.06, 0);
+  } else if (type === 'camp') {
+    child(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 6), 0x5a3a22, 0.18, padTop + 0.05, 0, Math.PI / 2);
+    child(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 6), 0x5a3a22, -0.18, padTop + 0.05, 0, Math.PI / 2);
+    child(new THREE.CylinderGeometry(0.06, 0.06, 0.5, 6), 0x5a3a22, 0, padTop + 0.05, 0.18, 0, Math.PI / 2);
+    child(new THREE.ConeGeometry(0.18, 0.4, 4), 0xffa030, 0, padTop + 0.2, 0);
+    child(new THREE.ConeGeometry(0.55, 0.6, 4), 0x3a4a5a, 0.1, padTop + 0.3, -0.3);
+  } else {
+    child(new THREE.ConeGeometry(0.5, 0.7, 4), 0x6a2a2a, 0, padTop + 0.35, 0);
+    child(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 5), 0x8a8a92, 0.35, padTop + 0.5, 0, Math.PI / 7);
+    child(new THREE.CylinderGeometry(0.03, 0.03, 1.0, 5), 0x8a8a92, -0.35, padTop + 0.5, 0, -Math.PI / 7);
+    child(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 5), 0x6a4a2a, 0, padTop + 0.6, 0.35);
+    child(new THREE.BoxGeometry(0.35, 0.25, 0.02), 0x4f8a2a, 0, padTop + 1.05, 0.35);
+  }
+  return node;
 }
 
 function makeEndlessNode(x, z) {
