@@ -2,10 +2,6 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 
-const EMBER_COUNT = 140;
-const BOUND = 14;
-const RISE = 0.6;
-
 // grey-brown, dark green, blue-black, red-orange, black-red
 const ZONE_PALETTES = [
   { sky: 0x2b2822, fog: 0x2b2822 },
@@ -15,39 +11,74 @@ const ZONE_PALETTES = [
   { sky: 0x1a0808, fog: 0x1a0808 },
 ];
 
-export function createAtmosphere(scene, zoneIndex) {
-  const palette = ZONE_PALETTES[zoneIndex] || ZONE_PALETTES[0];
+const WARM = new THREE.Color(0xff8844);
+const RISE = 0.6;
+const ASH_TOP = 7;
+
+export function createAtmosphere(scene, zoneIndex, size = { w: 12, h: 12 }) {
+  const w = size.w, h = size.h;
+  const spanX = w - 1;
+  const spanZ = h - 1;
+  const emberCount = Math.round((140 * w * h) / 144);
+  const ashCount = Math.round((60 * w * h) / 144);
+
   const torchMax = CONFIG.torch.max;
   const baseIntensity = CONFIG.zones.ashfield.lightIntensity;
   const lightColor = CONFIG.zones.ashfield.lightColor;
 
-  scene.background = new THREE.Color(palette.sky);
-  scene.fog = new THREE.FogExp2(palette.fog, CONFIG.zones.ashfield.fogDensity);
+  // 저녁 분위기: 권역 팔레트를 따뜻한 색으로 살짝 비틀어 준다.
+  const palette = ZONE_PALETTES[zoneIndex] || ZONE_PALETTES[0];
+  scene.background = new THREE.Color(palette.sky).lerp(WARM, 0.08);
+  scene.fog = new THREE.FogExp2(new THREE.Color(palette.fog).lerp(WARM, 0.08), CONFIG.zones.ashfield.fogDensity);
+
+  // 저무는 햇빛: 장면의 DirectionalLight 색/높이를 조정한다 (scene.js는 건드리지 않는다).
+  scene.traverse((o) => {
+    if (o.isDirectionalLight) {
+      o.color.lerp(WARM, 0.18);
+      o.position.y *= 0.8;
+    }
+  });
 
   const light = new THREE.PointLight(lightColor, 0, 18, 1.6);
   scene.add(light);
 
-  const positions = new Float32Array(EMBER_COUNT * 3);
-  const seeds = new Float32Array(EMBER_COUNT * 2);
-  for (let i = 0; i < EMBER_COUNT; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * BOUND;
-    positions[i * 3 + 1] = Math.random() * BOUND;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * BOUND;
-    seeds[i * 2] = Math.random() * Math.PI * 2;
-    seeds[i * 2 + 1] = 0.4 + Math.random() * 0.8;
+  // 불똥(embers): 바닥에서 위로 떠오른다.
+  const ePos = new Float32Array(emberCount * 3);
+  const eSeed = new Float32Array(emberCount * 2);
+  for (let i = 0; i < emberCount; i++) {
+    ePos[i * 3] = Math.random() * spanX;
+    ePos[i * 3 + 1] = Math.random() * ASH_TOP;
+    ePos[i * 3 + 2] = Math.random() * spanZ;
+    eSeed[i * 2] = Math.random() * Math.PI * 2;
+    eSeed[i * 2 + 1] = 0.4 + Math.random() * 0.8;
   }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({
-    color: lightColor,
-    size: 0.12,
-    transparent: true,
-    opacity: 0.7,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  const points = new THREE.Points(geo, mat);
-  scene.add(points);
+  ePos[0] = 0; ePos[3] = spanX; // 전역 스팬 보정을 위한 구석 고정
+  const eGeo = new THREE.BufferGeometry();
+  eGeo.setAttribute('position', new THREE.BufferAttribute(ePos, 3));
+  const eMat = new THREE.PointsMaterial({ color: lightColor, size: 0.12, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending });
+  const embers = new THREE.Points(eGeo, eMat);
+  scene.add(embers);
+
+  // 재(ash): 위에서 천천히 내려앉으며 옆으로 흩날린다.
+  const aPos = new Float32Array(ashCount * 3);
+  const aSeed = new Float32Array(ashCount * 2);
+  for (let i = 0; i < ashCount; i++) {
+    aPos[i * 3] = Math.random() * spanX;
+    aPos[i * 3 + 1] = Math.random() * ASH_TOP;
+    aPos[i * 3 + 2] = Math.random() * spanZ;
+    aSeed[i * 2] = Math.random() * Math.PI * 2;
+    aSeed[i * 2 + 1] = 0.4 + Math.random() * 0.8;
+  }
+  const aGeo = new THREE.BufferGeometry();
+  aGeo.setAttribute('position', new THREE.BufferAttribute(aPos, 3));
+  const aMat = new THREE.PointsMaterial({ color: 0x8a8a86, size: 0.25, transparent: true, opacity: 0.25, depthWrite: false });
+  const ash = new THREE.Points(aGeo, aMat);
+  scene.add(ash);
+
+  const layers = [
+    { obj: embers, geo: eGeo, mat: eMat },
+    { obj: ash, geo: aGeo, mat: aMat },
+  ];
 
   let elapsed = 0;
 
@@ -58,24 +89,33 @@ export function createAtmosphere(scene, zoneIndex) {
     light.intensity = baseIntensity * lvl * flicker;
     light.position.y = 2 + Math.sin(elapsed * 5) * 0.2;
 
-    const p = positions;
-    for (let i = 0; i < EMBER_COUNT; i++) {
-      const s = seeds[i * 2];
-      const r = seeds[i * 2 + 1];
-      p[i * 3] += Math.sin(elapsed * s + r) * 0.004;
-      p[i * 3 + 1] += dt * RISE * r;
-      p[i * 3 + 2] += Math.cos(elapsed * s) * 0.004;
-      if (p[i * 3 + 1] > BOUND) p[i * 3 + 1] = 0;
+    for (let i = 0; i < emberCount; i++) {
+      const s = eSeed[i * 2], r = eSeed[i * 2 + 1];
+      ePos[i * 3] += Math.sin(elapsed * s + r) * 0.004;
+      ePos[i * 3 + 1] += dt * RISE * r;
+      ePos[i * 3 + 2] += Math.cos(elapsed * s) * 0.004;
+      if (ePos[i * 3 + 1] > ASH_TOP) ePos[i * 3 + 1] = 0;
     }
-    geo.attributes.position.needsUpdate = true;
-    mat.opacity = 0.4 + 0.3 * lvl;
+    eGeo.attributes.position.needsUpdate = true;
+    eMat.opacity = 0.4 + 0.3 * lvl;
+
+    for (let i = 0; i < ashCount; i++) {
+      const s = aSeed[i * 2], r = aSeed[i * 2 + 1];
+      aPos[i * 3] += Math.cos(elapsed * s) * 0.003;
+      aPos[i * 3 + 1] -= dt * 0.3 * r;
+      aPos[i * 3 + 2] += Math.sin(elapsed * s) * 0.003;
+      if (aPos[i * 3 + 1] < 0) aPos[i * 3 + 1] = ASH_TOP;
+    }
+    aGeo.attributes.position.needsUpdate = true;
   }
 
   function dispose() {
     scene.remove(light);
-    scene.remove(points);
-    geo.dispose();
-    mat.dispose();
+    for (const l of layers) {
+      scene.remove(l.obj);
+      l.geo.dispose();
+      l.mat.dispose();
+    }
     light.dispose();
   }
 

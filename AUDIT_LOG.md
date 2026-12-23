@@ -12,3 +12,4 @@ shield-guard-head-box verified: replaced closed-helmet sphere with box in shield
 201c2-cam-touch verified
 201d3-decor-crypt verified
 201e-decor-b verified
+201f-atmosphere verified: createAtmosphere takes size {w,h}, full-map ember + falling ash layers, evening-mood warmth + DirectionalLight traverse, dispose clears both; battleView passes grid dims. atmoScale + playthrough pass.

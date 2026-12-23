@@ -61,7 +61,7 @@ export function createBattleView({ scene, state, hudRoot }) {
   const intent = createIntentLines(scene.scene, grid);
   const chant = createChantRenderer(scene.scene, grid);
   const hud = createHud(hudRoot);
-  const atmo = createAtmosphere(scene.scene, state.zoneIndex);
+  const atmo = createAtmosphere(scene.scene, state.zoneIndex, { w: grid.w, h: grid.h });
 
   let exitMarker = null;
   let pulseT = 0;
