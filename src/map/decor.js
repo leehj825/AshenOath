@@ -157,10 +157,70 @@ const THORNWOOD = {
   ],
 };
 
-// 복합(THREE.Group) 소품 테마: 각 프로토타입 3개 이상 메시. ashfield/thornwood.
+// crypt 복합 소품: 각 프로토타입은 3개 이상 메시를 갖춘 THREE.Group.
+// 묘비·뼈 더미·촛대(발광) 등 지하 묘지 분위기를 연출.
+const CRYPT = {
+  walk: [
+    {
+      name: 'tombstone',
+      parts: [
+        { g: 'box', c: 0x888888, s: 0.7, y: 0.25 }, // 묘비 슬래브
+        { g: 'box', c: 0x6a6a64, s: 0.85, y: 0.06 }, // 받침
+        { g: 'box', c: 0x9a9a90, s: 0.3, y: 0.5 }, // 새겨진 십자가
+      ],
+    },
+    {
+      name: 'bonePile',
+      parts: [
+        { g: 'box', c: 0xcfc8b0, s: 0.35, y: 0.06, ox: -0.14, oz: 0.1 },
+        { g: 'box', c: 0xdfd8c0, s: 0.3, y: 0.08, ox: 0.16, oz: -0.1 },
+        { g: 'ico', c: 0xe8e0d0, s: 0.4, y: 0.1 }, // 두개골
+      ],
+    },
+    {
+      name: 'candleStand',
+      parts: [
+        { g: 'cyl', c: 0x4a4030, s: 0.8, y: 0.18 }, // 촛대
+        { g: 'cyl', c: 0xe0d0a0, s: 0.25, y: 0.45 }, // 왁스
+        { g: 'cone', c: 0xff8020, e: 0xff8020, s: 0.2, y: 0.6 }, // 발광 불꽃
+      ],
+    },
+  ],
+  block: [
+    {
+      name: 'mausoleum',
+      parts: [
+        { g: 'box', c: 0x7a7a82, s: 1.1, y: 0.25 }, // 받침대
+        { g: 'cyl', c: 0x8a8a92, s: 1.2, y: 0.7 }, // 몸체
+        { g: 'cone', c: 0x6a6a72, s: 0.8, y: 1.15 }, // 지붕
+        { g: 'cone', c: 0x5a5a60, s: 0.4, y: 1.35 }, // 꼭대기 장식품
+      ],
+    },
+    {
+      name: 'brokenPillar',
+      parts: [
+        { g: 'cyl', c: 0x909098, s: 1.3, y: 0.5 }, // 기둥
+        { g: 'cyl', c: 0x808088, s: 1.0, y: 1.0, ox: 0.05, oz: 0.05 }, // 상단 파편
+        { g: 'box', c: 0x6a6a70, s: 0.5, y: 0.06, ox: -0.2, oz: 0.16 }, // 뿌리 잔해
+        { g: 'ico', c: 0x707078, s: 0.45, y: 0.1, ox: 0.18, oz: -0.16 },
+      ],
+    },
+    {
+      name: 'boneMound',
+      parts: [
+        { g: 'ico', c: 0xcfc8b0, s: 0.8, y: 0.2 }, // 뼈 더미
+        { g: 'box', c: 0xdfd8c0, s: 0.4, y: 0.35, ox: 0.12, oz: 0.1 },
+        { g: 'box', c: 0x888888, s: 0.5, y: 0.06, ox: -0.16, oz: 0.14 }, // 주변 돌
+      ],
+    },
+  ],
+};
+
+// 복합(THREE.Group) 소품 테마: 각 프로토타입 3개 이상 메시. ashfield/thornwood/crypt.
 const COMPOUND = {
   ashfield: ASHFIELD,
   thornwood: THORNWOOD,
+  crypt: CRYPT,
 };
 
 function makeGeos() {
