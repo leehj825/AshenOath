@@ -486,7 +486,9 @@ const cases = {
     assert.ok(pitch(down) >= 0.2 - 1e-6 && pitch(down) <= 1.4, 'pitch clamped low ' + pitch(down));
     assert.ok(Math.abs(Math.hypot(up.x, up.y, up.z) - len) < 1e-6);
   },
-  async camInput() {
+  async camInputMouse() { await this.camInputSub(false); },
+  async camInput() { await this.camInputSub(true); },
+  async camInputSub(touch) {
     const THREE = await import('three');
     const { createCameraControls } = await load('core/cameraControls.js');
     const wl = {};
@@ -516,6 +518,7 @@ const cases = {
     // contextmenu suppressed
     let prevented = false; fire(cl, 'contextmenu', { preventDefault() { prevented = true; } });
     assert.ok(prevented, 'contextmenu must be prevented');
+    if (!touch) return;
     // two-finger touch moving together = pan
     const t1 = target.clone(), v1 = calls.view;
     fire(cl, 'pointerdown', { pointerId: 3, pointerType: 'touch', button: 0, buttons: 1, clientX: 300, clientY: 300 });
@@ -528,6 +531,14 @@ const cases = {
     // one-finger touch drag = rotate
     drag({ pointerId: 5, pointerType: 'touch', button: 0, buttons: 1, clientX: 400, clientY: 300 }, [{ pointerId: 5, pointerType: 'touch', button: 0, buttons: 1, clientX: 470, clientY: 300 }]);
     assert.ok(calls.view > v1, 'one-finger drag must rotate');
+  },
+  async mapCfg16() {
+    const { CONFIG } = await load('config.js');
+    const c = CONFIG.campaign;
+    assert.equal(c.mapW, 16); assert.equal(c.mapH, 16);
+    assert.deepEqual(c.playerStarts.map((p) => [...p]), [[1, 13], [2, 14], [0, 14], [0, 13], [1, 14], [3, 13]]);
+    assert.deepEqual({ ...c.enemyArea }, { x0: 11, y0: 0, x1: 15, y1: 4 });
+    assert.deepEqual(c.spawns.map((p) => [...p]), [[15, 0], [14, 0], [15, 1], [15, 2]]);
   },
   async mapSize16() {
     const { CONFIG } = await load('config.js');
@@ -567,6 +578,9 @@ const cases = {
       assert.ok(colors.size >= 5 && shapes.size >= 2, zone + ' colour/shape variety ' + colors.size + '/' + shapes.size);
     }
   },
+  async decorPropsA1() { await this.decorPropsSub(['ashfield']); },
+  async decorPropsA2() { await this.decorPropsSub(['thornwood']); },
+  async decorPropsA3() { await this.decorPropsSub(['crypt']); },
   async decorPropsA() { await this.decorPropsSub(['ashfield', 'thornwood', 'crypt']); },
   async decorPropsB() { await this.decorPropsSub(['fortress', 'throne']); },
   async atmoScale() {
@@ -583,7 +597,9 @@ const cases = {
     const left = []; sc.traverse((o) => { if (o.isPoints) left.push(o); });
     assert.equal(left.length, 0, 'dispose removes all particle layers');
   },
-  async worldWalk() {
+  async worldParty() { await this.worldWalkSub(false); },
+  async worldWalk() { await this.worldWalkSub(true); },
+  async worldWalkSub(walk) {
     const THREE = await import('three');
     const { createWorldMap } = await load('map/worldMap.js');
     const { createCampaign } = await load('core/campaign.js');
@@ -598,6 +614,7 @@ const cases = {
     assert.ok(figs >= 3, 'party of 3+ small figures, got ' + figs);
     let meshes = 0; party.traverse((o) => { if (o.isMesh) meshes++; });
     assert.ok(meshes >= 30, 'figures are jointed boxy models, meshes ' + meshes);
+    if (!walk) { w.hide(); w.dispose(); return; }
     const start = party.position.clone();
     assert.equal(typeof w.walkTo, 'function', 'walkTo(zoneIndex,nodeIndex,onDone) must exist');
     let done = false;
