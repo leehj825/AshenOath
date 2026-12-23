@@ -14,3 +14,4 @@ shield-guard-head-box verified: replaced closed-helmet sphere with box in shield
 201e-decor-b verified
 201f-atmosphere verified: createAtmosphere takes size {w,h}, full-map ember + falling ash layers, evening-mood warmth + DirectionalLight traverse, dispose clears both; battleView passes grid dims. atmoScale + playthrough pass.
 201g2-map-trim verified
+201g2-map-trim verified (re-confirmed: tileTrim rim, 6 VARIANTS hue shifts, water top plate, geoCache+disposables; check 0 problems)
