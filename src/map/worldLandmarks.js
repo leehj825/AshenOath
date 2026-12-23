@@ -179,6 +179,53 @@ export function buildWorldLandmarks(disposables = []) {
     box(g, 0.42, 0.12, 0.26, 0x7e6e58, 0, 0.36, 1.28);
   }
 
+  // landmark-throne: black dais, tall-backed stone throne, four purple spires, floating shards, violet orb
+  {
+    const px = zoneX(4) + 1.6, pz = -1.6;
+    const g = new THREE.Group();
+    g.name = 'landmark-throne';
+    g.position.set(px, islandHeight(px, pz) ?? 0, pz);
+    group.add(g);
+    // black dais: 3 stacked steps
+    box(g, 1.4, 0.16, 1.4, 0x1a1a22, 0, 0.08, 0);
+    box(g, 1.1, 0.16, 1.1, 0x202028, 0, 0.24, 0);
+    box(g, 0.8, 0.16, 0.8, 0x262630, 0, 0.40, 0);
+    // tall-backed stone throne on the dais
+    box(g, 0.64, 0.12, 0.64, 0x34343e, 0, 0.52, 0);
+    box(g, 0.58, 0.1, 0.58, 0x3a3a44, 0, 0.6, 0);
+    box(g, 0.16, 0.7, 0.58, 0x34343e, 0, 0.98, -0.25);
+    box(g, 0.1, 0.36, 0.58, 0x3a3a44, -0.3, 0.8, 0);
+    box(g, 0.1, 0.36, 0.58, 0x3a3a44, 0.3, 0.8, 0);
+    // four purple spires (stacked cones, emissive), different heights at the corners
+    const spireMat = new THREE.MeshStandardMaterial({ color: 0x6a3fa0, emissive: 0x2a1050, emissiveIntensity: 0.7, flatShading: true });
+    disposables.push(spireMat);
+    const spires = [[0.6, 0.6, 1.1], [-0.6, 0.6, 0.8], [0.6, -0.6, 1.3], [-0.6, -0.6, 0.95]];
+    for (const [sx, sz, totalH] of spires) {
+      let baseY = 0.48;
+      for (let s = 0; s < 3; s += 1) {
+        const h = totalH * (0.5 - s * 0.12);
+        const r = 0.16 - s * 0.04;
+        const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), spireMat);
+        c.position.set(sx, baseY + h / 2, sz); g.add(c); disposables.push(c);
+        baseY += h * 0.85;
+      }
+    }
+    // ring of floating dark shards, lifted above the ground
+    for (let i = 0; i < 8; i += 1) {
+      const a = (i / 8) * Math.PI * 2;
+      const sx = Math.cos(a) * 0.85, sz = Math.sin(a) * 0.85;
+      const lift = 0.2 + (i % 3) * 0.12;
+      const shard = box(g, 0.1, 0.18, 0.06, 0x2a2a34, sx, lift, sz);
+      shard.rotation.y = -a;
+      shard.rotation.z = 0.3;
+    }
+    // emissive violet orb hovering above the throne
+    const orbMat = new THREE.MeshStandardMaterial({ color: 0xa060ff, emissive: 0xa060ff, emissiveIntensity: 1.0, flatShading: true });
+    disposables.push(orbMat);
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), orbMat);
+    orb.position.set(0, 1.6, 0); g.add(orb); disposables.push(orb);
+  }
+
   return group;
 }
 
