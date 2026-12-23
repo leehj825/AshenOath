@@ -150,7 +150,7 @@ export function createCameraControls(scene, canvas, bounds) {
       dragged = true;
       p.x = e.clientX; p.y = e.clientY;
       if (p.mode === 'pan') pan(dx, dy);
-      else rotateYaw(dx * 0.008, dy * 0.005);
+      else rotateYaw(-dx * 0.008, dy * 0.005);
     } else if (pointers.size === 2) {
       p.x = e.clientX; p.y = e.clientY;
       const [a, b] = [...pointers.values()];
@@ -182,8 +182,8 @@ export function createCameraControls(scene, canvas, bounds) {
     if (KEYS[key]) pan(...KEYS[key]);
     else if (key === '+' || key === '=') zoomBy(0.9);
     else if (key === '-') zoomBy(1.1);
-    else if (key === 'q') rotateYaw(-0.2, 0);
-    else if (key === 'e') rotateYaw(0.2, 0);
+    else if (key === 'q') rotateYaw(0.2, 0);
+    else if (key === 'e') rotateYaw(-0.2, 0);
     else if (key === 'f' || key === 'home') refit();
     else if (key === 'r') resetView();
   });
