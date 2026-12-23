@@ -5,3 +5,4 @@
   all consumers guard with `?? []`/`?.`, so no level/job reset. accept5 saveCompat + playthrough pass.
 199h-full-playthrough verified
 goblin-head-boxes verified
+shield-guard-head-box verified: replaced closed-helmet sphere with box in shieldGuardGear; headBoxB2 + playthrough pass.

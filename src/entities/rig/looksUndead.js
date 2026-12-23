@@ -58,7 +58,7 @@ function shieldGuardGear(j, D, C) {
   add(j.shR, sphere(0.15), C.armor, 0, 0.02, 0);
 
   // 폐쇄 투구 + 망사 슬릿 (머리)
-  add(j.head, sphere(D.headR * 1.06), C.helmet, 0, D.neck + D.headR + 0.02, 0);
+  add(j.head, box(D.headR * 1.5, D.headR * 1.6, D.headR * 1.2), C.helmet, 0, D.neck + D.headR + 0.02, 0);
   add(j.head, box(D.headR * 1.5, 0.03, D.headR * 0.5), PAL.eye, 0, D.neck + D.headR + 0.06, D.headR * 0.58);
 
   // 큰 타워 방패 (왼손): 방패판 + 문장 테두리 + 금 방패대
