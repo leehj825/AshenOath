@@ -92,15 +92,108 @@ function makeEndlessNode(x, z) {
   return mesh;
 }
 
-function makeConnector(from, to, disposables) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(0.1, 0.05, from.distanceTo(to)),
-    new THREE.MeshStandardMaterial({ color: 0x888890, flatShading: true }),
-  );
-  mesh.position.copy(from).add(to).multiplyScalar(0.5);
-  mesh.lookAt(to);
-  disposables.push(mesh);
-  return mesh;
+function buildRoad(from, to, disposables) {
+  const g = new THREE.Group();
+  g.name = 'road';
+  const dx = to.x - from.x;
+  const dz = to.z - from.z;
+  const len = Math.hypot(dx, dz);
+  const dirx = len > 0 ? dx / len : 0;
+  const dirz = len > 0 ? dz / len : 1;
+  const perpx = -dirz;
+  const perpz = dirx;
+  const segs = Math.max(3, Math.round(len / 0.5));
+  for (let i = 0; i < segs; i += 1) {
+    const t = (i + 0.5) / segs;
+    const wob = Math.sin(t * Math.PI * 6) * 0.18;
+    const cx = from.x + dx * t + perpx * wob;
+    const cz = from.z + dz * t + perpz * wob;
+    const seg = new THREE.Mesh(
+      new THREE.BoxGeometry(0.35, 0.05, 0.5),
+      new THREE.MeshStandardMaterial({ color: 0x6a5a44, flatShading: true }),
+    );
+    seg.position.set(cx, 0.06, cz);
+    seg.rotation.y = Math.atan2(dirx, dirz);
+    g.add(seg);
+    disposables.push(seg);
+    for (const s of [-1, 1]) {
+      const stone = new THREE.Mesh(
+        new THREE.BoxGeometry(0.08, 0.06, 0.08),
+        new THREE.MeshStandardMaterial({ color: 0x777780, flatShading: true }),
+      );
+      stone.position.set(cx + perpx * 0.2 * s, 0.05, cz + perpz * 0.2 * s);
+      g.add(stone);
+      disposables.push(stone);
+    }
+  }
+  return g;
+}
+
+function buildMountain(x, z, h, disposables) {
+  const g = new THREE.Group();
+  g.position.set(x, 0, z);
+  const shades = [0x4a5568, 0x55607a, 0x404a5c];
+  const layers = h > 2.2 ? 3 : 2;
+  for (let i = 0; i < layers; i += 1) {
+    const f = 1 - i / layers;
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(1.2 * f, h * (1.4 / layers), 6),
+      new THREE.MeshStandardMaterial({ color: shades[i % shades.length], flatShading: true }),
+    );
+    cone.position.y = (h * i) / layers + (h / layers) * 0.7;
+    g.add(cone);
+    disposables.push(cone);
+  }
+  if (h > 2.2) {
+    const cap = new THREE.Mesh(
+      new THREE.ConeGeometry(0.4, 0.5, 6),
+      new THREE.MeshStandardMaterial({ color: 0xe8ecf4, flatShading: true }),
+    );
+    cap.position.y = h + 0.1;
+    g.add(cap);
+    disposables.push(cap);
+  }
+  return g;
+}
+
+function buildMountains(disposables) {
+  const g = new THREE.Group();
+  g.name = 'worldMountains';
+  const ring = [];
+  for (let i = 0; i < 8; i += 1) {
+    ring.push([-13 + i * (26 / 7), -6 + Math.sin(i * 1.3) * 1.2]);
+  }
+  for (const z of [-1.5, 0, 1.5]) ring.push([-13.5, z]);
+  for (const z of [-1.5, 0, 1.5]) ring.push([13.5, z]);
+  for (let i = 0; i < ring.length; i += 1) {
+    const h = 1.5 + ((i * 37) % 11) * 0.2;
+    g.add(buildMountain(ring[i][0], ring[i][1], h, disposables));
+  }
+  return g;
+}
+
+function buildRiver(disposables) {
+  const g = new THREE.Group();
+  g.name = 'worldRiver';
+  for (const z of [-3.6, -2.6, -1.6, 1.6, 2.6, 3.6]) {
+    const m = new THREE.Mesh(
+      new THREE.BoxGeometry(0.5, 0.04, 0.9),
+      new THREE.MeshStandardMaterial({ color: 0x2f5f8f, flatShading: true, transparent: true, opacity: 0.7 }),
+    );
+    m.position.set(0.25, 0.02, z);
+    g.add(m);
+    disposables.push(m);
+  }
+  for (const z of [-2.4, 2.4]) {
+    const plank = new THREE.Mesh(
+      new THREE.BoxGeometry(0.8, 0.06, 1.0),
+      new THREE.MeshStandardMaterial({ color: 0x6a4a2a, flatShading: true }),
+    );
+    plank.position.set(0.25, 0.05, z);
+    g.add(plank);
+    disposables.push(plank);
+  }
+  return g;
 }
 
 function clearAll(scene, group, disposables) {
@@ -170,6 +263,11 @@ export function createWorldMap(scene) {
     group.add(buildWorldProps(disposables));
 
     const zoneNodesByZone = [];
+    const roadsGroup = new THREE.Group();
+    roadsGroup.name = 'worldRoads';
+    group.add(roadsGroup);
+    disposables.push(roadsGroup);
+
     for (let zi = 0; zi < ZONES.length; zi += 1) {
       const zx = -9.6 + zi * 4.8;
       const zoneNodes = [];
@@ -182,13 +280,13 @@ export function createWorldMap(scene) {
         zoneNodes.push(node);
       }
       for (let i = 1; i < zoneNodes.length; i += 1) {
-        group.add(makeConnector(zoneNodes[i - 1].position, zoneNodes[i].position, disposables));
+        roadsGroup.add(buildRoad(zoneNodes[i - 1].position, zoneNodes[i].position, disposables));
       }
       if (zi > 0) {
         const prevBoss = nodes.find(n => n.userData.zoneIndex === zi - 1 && n.userData.isBoss);
         const first = nodes.find(n => n.userData.zoneIndex === zi && n.userData.nodeIndex === 0);
         if (prevBoss && first) {
-          group.add(makeConnector(prevBoss.position, first.position, disposables));
+          roadsGroup.add(buildRoad(prevBoss.position, first.position, disposables));
         }
       }
       const sprite = makeLabel(ZONES[zi].name);
@@ -197,6 +295,13 @@ export function createWorldMap(scene) {
       disposables.push(sprite);
       zoneNodesByZone.push(zoneNodes);
     }
+
+    const mtns = buildMountains(disposables);
+    group.add(mtns);
+    disposables.push(mtns);
+    const river = buildRiver(disposables);
+    group.add(river);
+    disposables.push(river);
 
     for (const node of nodes) {
       const { zoneIndex, nodeIndex, isBoss } = node.userData;
