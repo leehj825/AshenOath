@@ -7,3 +7,4 @@
 goblin-head-boxes verified
 shield-guard-head-box verified: replaced closed-helmet sphere with box in shieldGuardGear; headBoxB2 + playthrough pass.
 200e3-head-boss verified: replaced ash_knight closed-helmet sphere with box (1.3×1.5×1.3 of headR); headBoxB3 + playthrough pass.
+200e-head-priest verified: replaced necromancer skull sphere with box (0.19×0.2×0.16) in necromancerGear; headBoxB4 + headVariety + playthrough pass.

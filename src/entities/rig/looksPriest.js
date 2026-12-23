@@ -8,9 +8,9 @@ function necromancerGear(j, D, C) {
   add(j.hips, cone(0.26, 0.62, 8), C.robe, 0, D.chest * 0.4, 0, 0, 0, Math.PI);
   add(j.hips, torus(0.22, 0.03, 6, 16), C.belt, 0, D.chest * 0.6, 0, -Math.PI / 2);
 
-  // 깊은 후드 + 창백한 얼굴 + 초록 눈 (머리)
+  // 깊은 후드 + 창백한 박스 얼굴 + 초록 눈 (머리)
   add(j.head, cone(0.22, 0.3, 6), C.robe, 0, D.neck + D.headR + 0.08, -0.02);
-  add(j.head, sphere(D.headR * 0.85), C.skin, 0, D.neck + D.headR + 0.02, 0.02);
+  add(j.head, box(0.19, 0.2, 0.16), C.skin, 0, D.neck + D.headR + 0.02, 0.02);
   add(j.head, box(0.05, 0.03, 0.03), C.eyes, 0.06, D.neck + D.headR + 0.04, D.headR * 0.62);
   add(j.head, box(0.05, 0.03, 0.03), C.eyes, -0.06, D.neck + D.headR + 0.04, D.headR * 0.62);
 
