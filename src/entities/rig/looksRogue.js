@@ -23,6 +23,14 @@ function rogueGear(j, D, C) {
   add(j.shL, box(0.18, 0.1, 0.18), PAL.iron, 0, 0.02, 0);
   add(j.shR, box(0.18, 0.1, 0.18), PAL.iron, 0, 0.02, 0);
 
+  // 허벅지 갑옷 (고환 tasset, 양쪽)
+  add(j.hips, box(0.14, 0.18, 0.14), PAL.iron, 0.12, -0.04, 0.02);
+  add(j.hips, box(0.14, 0.18, 0.14), PAL.iron, -0.12, -0.04, 0.02);
+
+  // 강철 전완 갑옷 (vambrace)
+  add(j.elL, box(0.09, 0.16, 0.09), PAL.iron, 0, 0, 0);
+  add(j.elR, box(0.09, 0.16, 0.09), PAL.iron, 0, 0, 0);
+
   // 양손 단검: 손잡이 + 금 횡수 + 짧은 검신
   const mkDagger = () => {
     const g = new THREE.Group();

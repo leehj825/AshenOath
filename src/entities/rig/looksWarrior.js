@@ -21,6 +21,17 @@ function warriorGear(j, D, C) {
   add(j.shL, box(0.22, 0.12, 0.22), PAL.steel, 0, 0.02, 0);
   add(j.shR, box(0.22, 0.12, 0.22), PAL.steel, 0, 0.02, 0);
 
+  // 겹쳐진 흉부 갑판 (두 번째 철판)
+  add(j.torso, box(D.chest * 1.02, D.chest * 0.6, D.chest * 0.5), PAL.iron, 0, D.chest * 0.28, 0.03);
+
+  // 허벅지 갑옷 (고환 tasset, 양쪽)
+  add(j.hips, box(0.16, 0.2, 0.16), PAL.steel, 0.12, -0.04, 0.02);
+  add(j.hips, box(0.16, 0.2, 0.16), PAL.steel, -0.12, -0.04, 0.02);
+
+  // 강철 전완 갑옷 (vambrace)
+  add(j.elL, box(0.1, 0.18, 0.1), PAL.steel, 0, 0, 0);
+  add(j.elR, box(0.1, 0.18, 0.1), PAL.steel, 0, 0, 0);
+
   // 붉은 망토 (몸통 뒤 -z)
   add(j.torso, box(0.5, 0.62, 0.05), PAL.red, 0, D.chest * 0.45, -0.24, 0.18, 0, 0);
 

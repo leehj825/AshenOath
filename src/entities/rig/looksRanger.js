@@ -20,6 +20,18 @@ function dwarfGear(j, D, C) {
   add(j.torso, box(0.09, 0.09, 0.05), PAL.gold, 0, D.chest * 0.56, 0.29);
   add(j.torso, cylinder(0.19, 0.19, 0.07, 8), PAL.gold, 0, 0.04, 0);
 
+  // 철 어깨 갑옷 (각진 폴곤, 양 어깨)
+  add(j.shL, box(0.22, 0.12, 0.22), PAL.iron, 0, 0.02, 0);
+  add(j.shR, box(0.22, 0.12, 0.22), PAL.iron, 0, 0.02, 0);
+
+  // 허벅지 갑옷 (고환 tasset, 양쪽)
+  add(j.hips, box(0.16, 0.2, 0.16), PAL.iron, 0.12, -0.04, 0.02);
+  add(j.hips, box(0.16, 0.2, 0.16), PAL.iron, -0.12, -0.04, 0.02);
+
+  // 철 전완 갑옷 (vambrace)
+  add(j.elL, box(0.1, 0.18, 0.1), PAL.iron, 0, 0, 0);
+  add(j.elR, box(0.1, 0.18, 0.1), PAL.iron, 0, 0, 0);
+
   // 두 손 망치 (오른손): 나무 자루 + 철 머릿돌
   const hammer = new THREE.Group();
   add(hammer, cylinder(0.03, 0.035, 0.56, 6), PAL.wood, 0, 0.12, 0);
@@ -49,6 +61,14 @@ function archerGear(j, D, C) {
   // 가죽 무릎 보호대 (다리)
   add(j.kneeL, cylinder(0.09, 0.08, 0.14, 6), PAL.leather, 0, -0.02, 0);
   add(j.kneeR, cylinder(0.09, 0.08, 0.14, 6), PAL.leather, 0, -0.02, 0);
+
+  // 허벅지 갑옷 (고환 tasset, 양쪽)
+  add(j.hips, box(0.14, 0.18, 0.14), PAL.leather, 0.12, -0.04, 0.02);
+  add(j.hips, box(0.14, 0.18, 0.14), PAL.leather, -0.12, -0.04, 0.02);
+
+  // 가죽 전완 갑옷 (vambrace)
+  add(j.elL, box(0.09, 0.16, 0.09), PAL.leather, 0, 0, 0);
+  add(j.elR, box(0.09, 0.16, 0.09), PAL.leather, 0, 0, 0);
 
   // 등 뒤 화살통 + 화살 (몸통 뒤 -z)
   add(j.torso, cylinder(0.06, 0.06, 0.5, 6), PAL.wood, 0.1, D.chest * 0.4, -0.24, 0.3, 0, 0);
