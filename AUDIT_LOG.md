@@ -18,3 +18,4 @@ shield-guard-head-box verified: replaced closed-helmet sphere with box in shield
 201h1-map-config verified
 201h3-map-tests verified
 201i-unit-scale verified: CONFIG.unitScale=0.65 applied to baseScale (unitMesh.js) and all unit-relative body-height offsets in effects.js (floatText +1.2, burst +0.5, slash +0.7, sparks +0.7, projectile +0.5); ground-anchored effects (chant marker +0.15, dust +0.1, explosion ring +0.1) left unscaled; readyRing auto-scales as group child. unitScale + readyRing + playthrough pass (0 problems).
+201m-full-check verified
