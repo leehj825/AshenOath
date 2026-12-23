@@ -19,3 +19,4 @@ shield-guard-head-box verified: replaced closed-helmet sphere with box in shield
 201h3-map-tests verified
 201i-unit-scale verified: CONFIG.unitScale=0.65 applied to baseScale (unitMesh.js) and all unit-relative body-height offsets in effects.js (floatText +1.2, burst +0.5, slash +0.7, sparks +0.7, projectile +0.5); ground-anchored effects (chant marker +0.15, dust +0.1, explosion ring +0.1) left unscaled; readyRing auto-scales as group child. unitScale + readyRing + playthrough pass (0 problems).
 201m-full-check verified
+202e-world-terrain verified: worldTerrain.js builds 5 zone strips (11 meshes each) + worldSkirt 4 tapered slabs; worldMap.js thin base slab + buildWorldTerrain() in build(); worldTerrain + worldWalk + 271 vitest pass.

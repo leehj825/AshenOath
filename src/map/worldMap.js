@@ -6,6 +6,7 @@ import { ZONES } from '../entities/zones.js';
 import { isNodeAvailable, nodeId } from '../core/campaign.js';
 import { buildFigure } from '../entities/rig/figure.js';
 import { LOOKS } from '../entities/rig/looks.js';
+import { buildWorldTerrain } from './worldTerrain.js';
 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
 const PARTY_HEIGHT = 0.7;
@@ -130,12 +131,13 @@ export function createWorldMap(scene) {
     group.name = 'worldMapDiorama';
 
     const base = new THREE.Mesh(
-      new THREE.BoxGeometry(24, 0.4, 9),
+      new THREE.BoxGeometry(24, 0.12, 9),
       new THREE.MeshStandardMaterial({ color: 0x2a2a30, flatShading: true }),
     );
     base.position.set(0, -0.2, 0);
     group.add(base);
     disposables.push(base);
+    group.add(buildWorldTerrain(disposables));
 
     const zoneNodesByZone = [];
     for (let zi = 0; zi < ZONES.length; zi += 1) {
