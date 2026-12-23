@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
-- Current Milestone: M19
-- Loop state: verifying 200i-job-decor-box
-- Session ID: ses_d5f0e5913ffe3n6ne6Se37Awh4
-- Done (last 3): 200f-gear-a,200g-gear-b,200h-gear-c
+- Current Milestone: M21
+- Loop state: verifying 201a-ready-ring
+- Session ID: ses_d5efcfc06ffe6FvXdi0utkDRqU
+- Done (last 3): 200g-gear-b,200h-gear-c,200i-job-decor-box
 - Known Bugs: tasks/199c-wolf-look-fix.md.blocked
-- Next Task: tasks/200i-job-decor-box.md
+- Next Task: tasks/201a-ready-ring.md

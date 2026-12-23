@@ -250,12 +250,59 @@ export function createUnitMesh(unit) {
   }
   addTeamRing(group, unit.team);
 
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.5, 0.62, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0x66ffee,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    }),
+  );
+  ring.name = 'readyRing';
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.04;
+  ring.userData.readyRing = true;
+  group.add(ring);
+  group.userData.ringUpdate = (time = 0) => {
+    if (unit.team !== 'player' || !ring.visible || !unit.alive || unit.acted) return;
+    const p = 0.5 + 0.5 * Math.sin((time || 0) * 4);
+    ring.material.opacity = 0.55 + 0.45 * p;
+    ring.scale.setScalar(1 + 0.12 * p);
+  };
+
   group.userData.unitId = unit.id;
   const ap = unit.charId ? CHARACTERS[unit.charId]?.appearance : null;
   const baseScale = (CLASS_SIZES[unit.classId] ?? 1) * (ap?.scale ?? 1);
   group.userData.baseScale = baseScale;
   group.scale.setScalar(baseScale);
   return group;
+}
+
+function applyReadyRing(group, unit) {
+  const ring = group.getObjectByName('readyRing');
+  if (!ring) return;
+  const alive = unit.alive;
+  const canAct = alive && !unit.acted;
+  if (unit.team === 'enemy') {
+    ring.visible = alive;
+    ring.material.color.setHex(0xff5544);
+    ring.material.opacity = alive ? 0.7 : 0;
+    ring.scale.setScalar(alive ? 1 : 0.6);
+    return;
+  }
+  if (canAct) {
+    ring.visible = true;
+    ring.material.color.setHex(0x66ffee);
+    ring.material.opacity = 0.85;
+    ring.scale.setScalar(1);
+  } else {
+    ring.visible = true;
+    ring.material.color.setHex(0x777777);
+    ring.material.opacity = 0.35;
+    ring.scale.setScalar(0.85);
+  }
 }
 
 export function placeUnitMesh(mesh, grid, unit) {
@@ -266,20 +313,19 @@ export function placeUnitMesh(mesh, grid, unit) {
 
 export function setUnitMeshState(mesh, unit) {
   mesh.visible = unit.alive;
-  const base = mesh.userData.baseScale ?? 1;
-  const s = unit.acted ? base * 0.85 : base;
-  mesh.scale.set(s, s, s);
 
   mesh.traverse((o) => {
     if (!o.isMesh) return;
+    if (o.userData.readyRing) return;
     if (!mesh.userData.colorsReady) {
       o.material = o.material.clone();
       o.material.userData.baseColor = o.material.color.clone();
     }
     const bc = o.material.userData.baseColor;
-    if (bc) o.material.color.copy(unit.acted ? bc.clone().multiplyScalar(0.4) : bc);
+    if (bc) o.material.color.copy(unit.acted ? bc.clone().multiplyScalar(0.6) : bc);
   });
   mesh.userData.colorsReady = true;
+  applyReadyRing(mesh, unit);
 }
 
 export function animateAttack(mesh, targetPos, done) {
