@@ -11,3 +11,4 @@ shield-guard-head-box verified: replaced closed-helmet sphere with box in shield
 201c1-cam-mouse verified
 201c2-cam-touch verified
 201d3-decor-crypt verified
+201e-decor-b verified

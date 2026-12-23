@@ -216,11 +216,127 @@ const CRYPT = {
   ],
 };
 
-// 복합(THREE.Group) 소품 테마: 각 프로토타입 3개 이상 메시. ashfield/thornwood/crypt.
+// fortress 복합 소품: 각 프로토타입 3개 이상 메시를 갖춘 THREE.Group.
+// 부서진 성벽·쓸쓸한 기둥·무기대 등 폐허 분위기를 연출.
+const FORTRESS = {
+  walk: [
+    {
+      name: 'brokenWall',
+      parts: [
+        { g: 'box', c: 0x6a6a72, s: 0.5, y: 0.1, ox: -0.2, oz: 0.1 }, // 부서진 벽 하단
+        { g: 'box', c: 0x5a5a62, s: 0.5, y: 0.4, ox: -0.05, oz: -0.1 }, // 벽 중단(꺾임)
+        { g: 'box', c: 0x60606a, s: 0.45, y: 0.7, ox: 0.12, oz: 0.08 }, // 벽 상단 파편
+        { g: 'ico', c: 0x4a4a52, s: 0.35, y: 0.05, ox: 0.22, oz: -0.16 }, // 흩어진 돌
+      ],
+    },
+    {
+      name: 'toppledPillar',
+      parts: [
+        { g: 'box', c: 0x70707a, s: 0.5, y: 0.08 }, // 받침
+        { g: 'cyl', c: 0x80808a, s: 1.0, y: 0.18, rz: Math.PI / 2 }, // 쓰러진 기둥
+        { g: 'cyl', c: 0x75757d, s: 0.7, y: 0.2, ox: 0.3, rz: Math.PI / 2 }, // 옆으로 쓰러진 파편
+        { g: 'ico', c: 0x60606a, s: 0.35, y: 0.05, ox: -0.24, oz: 0.14 },
+      ],
+    },
+    {
+      name: 'weaponRack',
+      parts: [
+        { g: 'box', c: 0x4a3a2a, s: 0.5, y: 0.12 }, // 무기대
+        { g: 'box', c: 0x8a8a90, s: 0.15, y: 0.3, ox: -0.12, rx: Math.PI / 6 }, // 꽂힌 창
+        { g: 'box', c: 0x9a9aa0, s: 0.15, y: 0.3, ox: 0.12, rx: -Math.PI / 6 },
+        { g: 'cyl', c: 0x5a4030, s: 0.3, y: 0.06, ox: 0.2, oz: -0.14 }, // 방패
+      ],
+    },
+    {
+      name: 'rubble',
+      parts: [
+        { g: 'ico', c: 0x5a5a5a, s: 0.5, y: 0.1, ox: -0.14, oz: 0.1 },
+        { g: 'box', c: 0x6a6a72, s: 0.4, y: 0.06, ox: 0.16, oz: -0.1 },
+        { g: 'ico', c: 0x4a4a52, s: 0.45, y: 0.08, ox: 0.1, oz: 0.16 },
+      ],
+    },
+  ],
+  block: [
+    {
+      name: 'brazier',
+      parts: [
+        { g: 'box', c: 0x2a2a30, s: 0.7, y: 0.04 }, // 바닥 판
+        { g: 'cyl', c: 0x3a3a42, s: 0.9, y: 0.12 }, // 화로 몸체
+        { g: 'cyl', c: 0x4a4038, s: 0.5, y: 0.3, sx: 1.2, sy: 0.6, sz: 1.2 }, // 그릇
+        { g: 'cone', c: 0xff6020, e: 0xff6020, s: 0.35, y: 0.48 }, // 발광 불꽃
+      ],
+    },
+    {
+      name: 'fortWall',
+      parts: [
+        { g: 'box', c: 0x6a6a72, s: 1.2, y: 0.3 }, // 성벽
+        { g: 'box', c: 0x5a5a62, s: 0.4, y: 0.62, ox: -0.4 }, // 성벽 마루
+        { g: 'box', c: 0x5a5a62, s: 0.4, y: 0.62, ox: 0.4 },
+        { g: 'ico', c: 0x4a4a52, s: 0.4, y: 0.06, ox: 0.3, oz: 0.3 }, // 흩어진 돌
+      ],
+    },
+  ],
+};
+
+// throne 복합 소품: 각 프로토타입 3개 이상 메시를 갖춘 THREE.Group.
+// 검은 바위 첨두·용암 균열·부서진 기둥 등 지옥 왕좌 분위기를 연출.
+const THRONE = {
+  walk: [
+    {
+      name: 'obsidianSpikes',
+      parts: [
+        { g: 'cone', c: 0x1a1a22, s: 1.0, y: 0.3, sx: 0.4, sy: 1.6, sz: 0.4 }, // 검은 바위 첨두
+        { g: 'cone', c: 0x22222a, s: 1.0, y: 0.25, ox: 0.2, sx: 0.35, sy: 1.3, sz: 0.35 },
+        { g: 'cone', c: 0x15151c, s: 1.0, y: 0.22, ox: -0.18, sx: 0.3, sy: 1.1, sz: 0.3 },
+        { g: 'ico', c: 0x2a2a34, s: 0.4, y: 0.06, ox: 0.1, oz: 0.16 },
+      ],
+    },
+    {
+      name: 'lavaCrack',
+      parts: [
+        { g: 'box', c: 0xff4020, e: 0xff3010, s: 1.0, y: 0.04, sx: 1.4, sy: 0.2, sz: 0.3 }, // 용암 균열
+        { g: 'box', c: 0xff5030, e: 0xff4020, s: 1.0, y: 0.04, ox: 0.3, sx: 0.6, sy: 0.2, sz: 0.25 },
+        { g: 'ico', c: 0x3a3a42, s: 0.4, y: 0.05, ox: -0.2, oz: 0.1 },
+      ],
+    },
+    {
+      name: 'skullPile',
+      parts: [
+        { g: 'ico', c: 0xcfc8b0, s: 0.4, y: 0.1 }, // 두개골
+        { g: 'ico', c: 0xdfd8c0, s: 0.35, y: 0.08, ox: 0.16, oz: 0.1 },
+        { g: 'box', c: 0x888888, s: 0.45, y: 0.05, ox: -0.14, oz: -0.12 },
+      ],
+    },
+  ],
+  block: [
+    {
+      name: 'shatteredPillar',
+      parts: [
+        { g: 'cyl', c: 0x7a7a84, s: 1.1, y: 0.25, sx: 1.3, sy: 1.0, sz: 1.3 }, // 넓은 밑
+        { g: 'cyl', c: 0x8a8a92, s: 1.1, y: 0.6, sx: 0.9, sy: 1.2, sz: 0.9 }, // 중간
+        { g: 'cyl', c: 0x6a6a72, s: 1.1, y: 0.95, sx: 0.6, sy: 1.0, sz: 0.6 }, // 좁은 꼭대기
+        { g: 'ico', c: 0x5a5a60, s: 0.4, y: 0.06, ox: 0.3, oz: -0.2 },
+      ],
+    },
+    {
+      name: 'throneSeat',
+      parts: [
+        { g: 'box', c: 0x3a3a42, s: 0.6, y: 0.04 }, // 받침
+        { g: 'box', c: 0x2a2a34, s: 0.8, y: 0.2 }, // 왕좌 의자
+        { g: 'cone', c: 0x1a1a22, s: 0.5, y: 0.5, sx: 0.6, sy: 1.4, sz: 0.3 }, // 등
+        { g: 'cone', c: 0x15151c, s: 0.5, y: 0.4, ox: 0.3, sx: 0.4, sy: 1.2, sz: 0.3 },
+      ],
+    },
+  ],
+};
+
+// 복합(THREE.Group) 소품 테마: 각 프로토타입 3개 이상 메시. 5권역 전부.
 const COMPOUND = {
   ashfield: ASHFIELD,
   thornwood: THORNWOOD,
   crypt: CRYPT,
+  fortress: FORTRESS,
+  throne: THRONE,
 };
 
 function makeGeos() {
@@ -284,7 +400,10 @@ export function buildDecor(grid, zoneId) {
     for (const part of template.parts) {
       const mesh = new THREE.Mesh(geos[part.g], mat(part.c, part.e));
       mesh.scale.setScalar(part.s || 1);
+      if (part.sx || part.sy || part.sz) mesh.scale.set(part.sx || part.s, part.sy || part.s, part.sz || part.s);
       mesh.position.set(part.ox || 0, part.y || 0, part.oz || 0);
+      if (part.rx) mesh.rotation.x = part.rx;
+      if (part.rz) mesh.rotation.z = part.rz;
       sub.add(mesh);
     }
     group.add(sub);
