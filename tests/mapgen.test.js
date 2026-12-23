@@ -26,7 +26,7 @@ function floodReach(grid, sx, sy) {
 }
 
 function inPlayerArea(x, y) {
-  return x >= 0 && x <= 3 && y >= 8 && y <= 11;
+  return x >= 0 && x <= 3 && y >= 12 && y <= 15;
 }
 
 function inEnemyArea(x, y, area) {
@@ -34,11 +34,11 @@ function inEnemyArea(x, y, area) {
 }
 
 describe('mapgen', () => {
-  it('사이즈는 12x12', () => {
+  it('사이즈는 16x16', () => {
     const g = generateMap(1, 'ashfield');
-    expect(g.w).toBe(12);
-    expect(g.h).toBe(12);
-    expect(g.tiles.length).toBe(144);
+    expect(g.w).toBe(16);
+    expect(g.h).toBe(16);
+    expect(g.tiles.length).toBe(256);
   });
 
   it('같은 시드+테마는 결정론적', () => {
@@ -73,11 +73,11 @@ describe('mapgen', () => {
     }
   });
 
-  it('flood (1,9)가 (9,2) 도달 (seed 1..30)', () => {
+  it('flood (1,13)가 (13,2) 도달 (seed 1..30)', () => {
     for (let s = 1; s <= 30; s++) {
       const g = generateMap(s, 'throne');
-      const seen = floodReach(g, 1, 9);
-      expect(seen.has('9,2')).toBe(true);
+      const seen = floodReach(g, 1, 13);
+      expect(seen.has('13,2')).toBe(true);
     }
   });
 

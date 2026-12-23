@@ -1,4 +1,4 @@
-// 절차적 맵 생성: 시드/테마 기반 결정론적 12x12 격자 (three/DOM 없음)
+// 절차적 맵 생성: 시드/테마 기반 결정론적 16x16 격자 (three/DOM 없음)
 import { createGrid, setTile, getTile, neighbors4 } from './grid.js';
 import { makeRng, randInt } from '../core/rng.js';
 import { CONFIG } from '../config.js';
@@ -25,7 +25,7 @@ function baseType(themeId) {
 }
 
 function inPlayerArea(x, y) {
-  return x >= 0 && x <= 3 && y >= 8 && y <= 11;
+  return x >= 0 && x <= 3 && y >= 12 && y <= 15;
 }
 
 function inEnemyArea(x, y, area) {
@@ -59,7 +59,7 @@ export function generateMap(seed, themeId) {
   const area = CONFIG.campaign.enemyArea;
   const spawns = CONFIG.campaign.spawns;
   const btype = baseType(themeId);
-  const target = [9, 2];
+  const target = [13, 2];
   const grid = createGrid(w, h);
 
   for (let y = 0; y < h; y++) {
@@ -126,7 +126,7 @@ export function generateMap(seed, themeId) {
   }
 
   for (let iter = 0; iter < 60; iter++) {
-    const reached = floodReach(grid, 1, 9);
+    const reached = floodReach(grid, 1, 13);
     let need = false;
     for (let y = area.y0; y <= area.y1 && !need; y++) {
       for (let x = area.x0; x <= area.x1; x++) {
