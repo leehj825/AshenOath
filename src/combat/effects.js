@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { tileToWorld } from '../map/grid.js';
 import { tileTopY } from '../map/mapRenderer.js';
+import { CONFIG } from '../config.js';
 
 export function createEffects(scene, grid) {
   const markers = new Map();
@@ -78,7 +79,7 @@ export function createEffects(scene, grid) {
     const sprite = new THREE.Sprite(mat);
     sprite.scale.set(sx, sy, 1);
     const w = tileToWorld(x, y);
-    sprite.position.set(w.x, tileTopY(tileOf(x, y)) + 1.2, w.z);
+    sprite.position.set(w.x, tileTopY(tileOf(x, y)) + 1.2 * CONFIG.unitScale, w.z);
     scene.add(sprite);
     floaters.push({ obj: sprite, t: 0, pop: true, sx, sy });
   }
@@ -94,7 +95,7 @@ export function createEffects(scene, grid) {
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
     const mesh = new THREE.Mesh(geo, mat);
     const w = tileToWorld(x, y);
-    mesh.position.set(w.x, tileTopY(tileOf(x, y)) + 0.5, w.z);
+    mesh.position.set(w.x, tileTopY(tileOf(x, y)) + 0.5 * CONFIG.unitScale, w.z);
     scene.add(mesh);
     bursts.push({ obj: mesh, t: 0 });
   }
@@ -102,8 +103,8 @@ export function createEffects(scene, grid) {
   function slash(fromX, fromY, toX, toY) {
     const wa = tileToWorld(fromX, fromY);
     const wb = tileToWorld(toX, toY);
-    const ya = tileTopY(tileOf(fromX, fromY)) + 0.7;
-    const yb = tileTopY(tileOf(toX, toY)) + 0.7;
+    const ya = tileTopY(tileOf(fromX, fromY)) + 0.7 * CONFIG.unitScale;
+    const yb = tileTopY(tileOf(toX, toY)) + 0.7 * CONFIG.unitScale;
     const pts = [new THREE.Vector3(wa.x, ya, wa.z), new THREE.Vector3(wb.x, yb, wb.z)];
     const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 12, 0.07, 6, false);
     const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 1 });
@@ -114,7 +115,7 @@ export function createEffects(scene, grid) {
 
   function sparks(x, y, color = 0xffd060) {
     const w = tileToWorld(x, y);
-    const baseY = tileTopY(tileOf(x, y)) + 0.7;
+    const baseY = tileTopY(tileOf(x, y)) + 0.7 * CONFIG.unitScale;
     for (let i = 0; i < 14; i++) {
       const geo = new THREE.BoxGeometry(0.08, 0.08, 0.08);
       const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
@@ -151,8 +152,8 @@ export function createEffects(scene, grid) {
   function projectile(fromX, fromY, toX, toY, color = 0xffd060, arc = 0.8) {
     const wa = tileToWorld(fromX, fromY);
     const wb = tileToWorld(toX, toY);
-    const ya = tileTopY(tileOf(fromX, fromY)) + 0.5;
-    const yb = tileTopY(tileOf(toX, toY)) + 0.5;
+    const ya = tileTopY(tileOf(fromX, fromY)) + 0.5 * CONFIG.unitScale;
+    const yb = tileTopY(tileOf(toX, toY)) + 0.5 * CONFIG.unitScale;
     const geo = new THREE.SphereGeometry(0.18, 10, 8);
     const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 1 });
     const mesh = new THREE.Mesh(geo, mat);

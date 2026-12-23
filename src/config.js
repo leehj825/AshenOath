@@ -1,6 +1,7 @@
 // Global game constants (pure, no imports)
 export const CONFIG = Object.freeze({
   TILE: 1,
+  unitScale: 0.65,
   HEIGHT_STEP: 0.5,
   camera: Object.freeze({
     fov: 40,

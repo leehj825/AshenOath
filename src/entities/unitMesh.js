@@ -274,7 +274,7 @@ export function createUnitMesh(unit) {
 
   group.userData.unitId = unit.id;
   const ap = unit.charId ? CHARACTERS[unit.charId]?.appearance : null;
-  const baseScale = (CLASS_SIZES[unit.classId] ?? 1) * (ap?.scale ?? 1);
+  const baseScale = (CLASS_SIZES[unit.classId] ?? 1) * (ap?.scale ?? 1) * CONFIG.unitScale;
   group.userData.baseScale = baseScale;
   group.scale.setScalar(baseScale);
   return group;
