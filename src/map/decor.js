@@ -51,6 +51,51 @@ const DEFS = {
   },
 };
 
+// ashfield 복합 소품: 각 프로토타입은 3개 이상의 메시를 갖춘 THREE.Group.
+// part: { g, c, e?, s?, y?, ox?, oz? } — 그룹 내 상대 오프셋(ox/oz)으로 배치.
+const ASHFIELD = {
+  walk: [
+    {
+      name: 'ashMound',
+      parts: [
+        { g: 'ico', c: 0x3a3a3a, s: 0.9, y: 0.12 }, // 잿더미
+        { g: 'cone', c: 0x4a5238, s: 0.55, y: 0.1, ox: -0.22, oz: 0.16 }, // 죽은 풀
+        { g: 'box', c: 0x55554a, s: 0.45, y: 0.06, ox: 0.2, oz: -0.16 }, // 깨진 돌
+      ],
+    },
+    {
+      name: 'rubble',
+      parts: [
+        { g: 'box', c: 0x5a5a50, s: 0.55, y: 0.07, ox: -0.16, oz: 0.12 },
+        { g: 'box', c: 0x6a6a5a, s: 0.42, y: 0.05, ox: 0.19, oz: 0.13 },
+        { g: 'ico', c: 0x4a4a44, s: 0.55, y: 0.08, ox: 0.12, oz: -0.2 },
+        { g: 'cone', c: 0x2a2a2a, s: 0.45, y: 0.1, ox: -0.2, oz: -0.14 },
+      ],
+    },
+  ],
+  block: [
+    {
+      name: 'deadTree',
+      parts: [
+        { g: 'cyl', c: 0x3a2a1a, s: 1.4, y: 0.35 }, // 말라 죽은 통나무
+        { g: 'cone', c: 0x4a3a2a, s: 0.6, y: 0.7, ox: 0.16, oz: 0.1 }, // 마른 가지
+        { g: 'cone', c: 0x4a3a2a, s: 0.5, y: 0.5, ox: -0.18, oz: -0.12 },
+        { g: 'ico', c: 0x2f4a2f, s: 0.4, y: 0.85, ox: 0.1, oz: -0.16 }, // 잔존 잎
+        { g: 'box', c: 0x5a5a50, s: 0.45, y: 0.06, ox: -0.22, oz: 0.18 }, // 뿌리 잔해
+      ],
+    },
+    {
+      name: 'bannerPole',
+      parts: [
+        { g: 'cyl', c: 0x5a4030, s: 1.3, y: 0.32 }, // 부서진 깃대
+        { g: 'box', c: 0x6a2020, s: 0.5, y: 0.62, ox: 0.13, oz: 0.05 }, // 나부끼는 깃발
+        { g: 'box', c: 0x4a3a2a, s: 0.3, y: 0.06, ox: 0.2, oz: -0.16 }, // 주검 위 돌
+        { g: 'cone', c: 0x3a3a3a, s: 0.5, y: 0.1, ox: -0.16, oz: 0.14 }, // 잿더미
+      ],
+    },
+  ],
+};
+
 function makeGeos() {
   return {
     box: new THREE.BoxGeometry(0.4, 0.5, 0.4),
@@ -60,8 +105,13 @@ function makeGeos() {
   };
 }
 
+// 결정론적 스케일 가변 ±20% (유닛 ~0.65 대비 소품 가독성)
+function jitterScale(x, y) {
+  const v = ((x * 5 + y * 3) % 5) / 5; // 0..0.8
+  return 0.8 + v * 0.4; // 0.8..1.2
+}
+
 export function buildDecor(grid, zoneId) {
-  const def = DEFS[zoneId] || DEFS.ashfield;
   const group = new THREE.Group();
   const geos = makeGeos();
   const matCache = new Map();
@@ -92,9 +142,48 @@ export function buildDecor(grid, zoneId) {
     group.add(mesh);
   }
 
+  // 복합 그룹: 3개 이상 메시를 갖춘 THREE.Group. 공유 geo/mat 재사용.
+  function buildCompound(template, x, y, tile, corner) {
+    const sub = new THREE.Group();
+    const p = tileToWorld(x, y, tile.h);
+    const top = tileTopY(tile);
+    sub.position.set(
+      p.x + (corner ? corner[0] : 0),
+      top,
+      p.z + (corner ? corner[1] : 0),
+    );
+    sub.rotation.y = ((x * 3 + y * 5) % 6) * (Math.PI / 3);
+    sub.scale.setScalar(jitterScale(x, y));
+    for (const part of template.parts) {
+      const mesh = new THREE.Mesh(geos[part.g], mat(part.c, part.e));
+      mesh.scale.setScalar(part.s || 1);
+      mesh.position.set(part.ox || 0, part.y || 0, part.oz || 0);
+      sub.add(mesh);
+    }
+    group.add(sub);
+    return sub;
+  }
+
+  const useCompound = zoneId === 'ashfield';
+
   for (let y = 0; y < grid.h; y++) {
     for (let x = 0; x < grid.w; x++) {
       const tile = grid.tiles[y * grid.w + x];
+
+      if (useCompound) {
+        if (tile.blocked) {
+          const t = ASHFIELD.block[(x * 7 + y * 3) % ASHFIELD.block.length];
+          buildCompound(t, x, y, tile, null);
+          continue;
+        }
+        const slot = (x * 3 + y * 5) % 4;
+        if (slot !== 0) continue; // 가행 타일은 1/4 밀도만
+        const t = ASHFIELD.walk[(x * 7 + y * 3) % ASHFIELD.walk.length];
+        buildCompound(t, x, y, tile, CORNERS[slot]);
+        continue;
+      }
+
+      const def = DEFS[zoneId] || DEFS.ashfield;
       if (tile.blocked) {
         apply(def.block, x, y, 0, 0, tile);
         continue;

@@ -1,7 +1,7 @@
 # DEV STATUS (auto-written by tools/run_loop.sh)
 - Current Milestone: M21
-- Loop state: verifying 201c2-cam-touch
-- Session ID: ses_d5eaa8d3cffet33FxlhQQZ5iAh
-- Done (last 3): 201a-ready-ring,201b-cam-orbit-math,201c1-cam-mouse
+- Loop state: verifying 201d1-decor-ashfield
+- Session ID: ses_d5ea7136affeLdvbhcsS4gaOio
+- Done (last 3): 201b-cam-orbit-math,201c1-cam-mouse,201c2-cam-touch
 - Known Bugs: tasks/199c-wolf-look-fix.md.blocked
-- Next Task: tasks/201c2-cam-touch.md
+- Next Task: tasks/201d1-decor-ashfield.md
