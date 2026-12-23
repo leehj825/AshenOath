@@ -17,6 +17,11 @@ function goblinGear(j, D, C) {
   add(j.torso, box(D.chest * 0.5, D.chest * 0.4, 0.04), C.patch, 0.16, D.chest * 0.36, 0.28, 0.1, 0, 0);
   add(j.torso, cylinder(0.19, 0.19, 0.06, 8), PAL.leather, 0, 0.04, 0);
 
+  // 갈라진 철 어깨 갑옷 (양 어깨) + 허리 방어판
+  add(j.shL, box(D.chest * 0.34, D.chest * 0.3, D.chest * 0.34), C.body, 0, 0.04, 0);
+  add(j.shR, box(D.chest * 0.34, D.chest * 0.3, D.chest * 0.34), C.body, 0, 0.04, 0);
+  add(j.hips, box(D.chest * 0.9, D.chest * 0.3, D.chest * 0.5), C.patch, 0, 0.05, 0);
+
   // 둔한 단검 (오른손)
   const knife = new THREE.Group();
   add(knife, cylinder(0.022, 0.028, 0.16, 5), PAL.leather, 0, -0.05, 0);
@@ -33,8 +38,11 @@ function orcGear(j, D, C) {
 
   // 두꺼운 검은 가죽 갑옷 + 철 어깨 가시 (양 어깨)
   add(j.torso, box(D.chest * 1.12, D.chest * 0.98, D.chest * 0.62), C.body, 0, D.chest * 0.52, 0.01);
-  add(j.shL, cone(0.05, 0.18, 4), PAL.iron, 0, 0.08, 0, 0, 0, -0.3);
-  add(j.shR, cone(0.05, 0.18, 4), PAL.iron, 0, 0.08, 0, 0, 0, 0.3);
+  add(j.shL, box(D.chest * 0.5, D.chest * 0.32, D.chest * 0.5), PAL.iron, 0, 0.04, 0);
+  add(j.shR, box(D.chest * 0.5, D.chest * 0.32, D.chest * 0.5), PAL.iron, 0, 0.04, 0);
+  add(j.shL, cone(0.05, 0.18, 4), PAL.iron, 0, 0.18, 0, 0, 0, -0.3);
+  add(j.shR, cone(0.05, 0.18, 4), PAL.iron, 0, 0.18, 0, 0, 0, 0.3);
+  add(j.hips, box(D.chest * 1.0, D.chest * 0.3, D.chest * 0.6), PAL.leather, 0, D.chest * 0.2, 0);
 
   // 양손 도끼 (오른손): 나무 자루 + 강철 도끼머리
   const axe = new THREE.Group();
@@ -57,6 +65,9 @@ function goblinArcherGear(j, D, C) {
 
   // 조끼 + 등 뒤 화살통 + 화살 (몸통)
   add(j.torso, box(D.chest * 0.96, D.chest * 0.9, D.chest * 0.54), C.body, 0, D.chest * 0.5, 0.01);
+  add(j.shL, box(D.chest * 0.3, D.chest * 0.26, D.chest * 0.3), C.body, 0, 0.03, 0);
+  add(j.shR, box(D.chest * 0.3, D.chest * 0.26, D.chest * 0.3), C.body, 0, 0.03, 0);
+  add(j.hips, box(D.chest * 0.9, D.chest * 0.3, D.chest * 0.5), C.body, 0, D.chest * 0.2, 0);
   add(j.torso, cylinder(0.06, 0.06, 0.46, 6), PAL.leather, 0.1, D.chest * 0.4, -0.24, 0.3, 0, 0);
   add(j.torso, cone(0.03, 0.09, 3), PAL.steel, 0.1, D.chest * 0.64, -0.24, 0.3, 0, 0);
 

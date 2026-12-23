@@ -18,6 +18,11 @@ function goblinShamanGear(j, D, C) {
   add(j.hips, cone(0.22, 0.5, 6), C.cloth, 0, D.chest * 0.35, 0, 0, 0, Math.PI);
   add(j.torso, cylinder(0.2, 0.2, 0.06, 8), PAL.bone, 0, 0.05, 0);
 
+  // 어깨 갑옷 (박스 판막) + 골반 벨트 슬랩
+  add(j.shL, box(D.chest * 0.3, D.chest * 0.28, D.chest * 0.3), C.cloth, 0, 0.02, 0);
+  add(j.shR, box(D.chest * 0.3, D.chest * 0.28, D.chest * 0.3), C.cloth, 0, 0.02, 0);
+  add(j.hips, box(D.chest * 0.95, D.chest * 0.4, D.chest * 0.56), C.cloth, 0, D.chest * 0.35, 0.02);
+
   // 뼈 지팡이 (오른손): 나무 자루 + 머리뼈 장식
   const staff = new THREE.Group();
   add(staff, cylinder(0.025, 0.03, 1.0, 6), PAL.wood, 0, 0.46, 0);
@@ -53,9 +58,10 @@ function shieldGuardGear(j, D, C) {
   add(j.torso, box(D.chest * 1.3, D.chest * 1.0, D.chest * 0.72), C.armor, 0, D.chest * 0.55, 0.02);
   add(j.torso, box(D.chest * 1.22, 0.06, D.chest * 0.68), C.helmet, 0, D.chest * 0.66, 0.02);
 
-  // 어깨 갑옷
-  add(j.shL, sphere(0.15), C.armor, 0, 0.02, 0);
-  add(j.shR, sphere(0.15), C.armor, 0, 0.02, 0);
+  // 어깨 갑옷 (박스 파울드론)
+  add(j.shL, box(D.chest * 0.5, D.chest * 0.36, D.chest * 0.5), C.armor, 0, 0.02, 0);
+  add(j.shR, box(D.chest * 0.5, D.chest * 0.36, D.chest * 0.5), C.armor, 0, 0.02, 0);
+  add(j.hips, box(D.chest * 1.1, D.chest * 0.5, D.chest * 0.7), C.armor, 0, D.chest * 0.35, 0.02);
 
   // 폐쇄 투구 + 망사 슬릿 (머리)
   add(j.head, box(D.headR * 1.5, D.headR * 1.6, D.headR * 1.2), C.helmet, 0, D.neck + D.headR + 0.02, 0);

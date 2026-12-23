@@ -5,15 +5,19 @@ import { add, box, cone, cylinder, sphere, torus, PAL } from '../unitParts.js';
 // 오그르: 넓은 몸통, 큰 배, 작은 머리+아킬, 가죽 주머니, 거대한 스파이크 클럽.
 function ogreGear(j, D, C) {
   // 큰 배 (몸통 앞 +z)
-  add(j.torso, sphere(0.3), C.body, 0, D.chest * 0.3, 0.14);
+  add(j.torso, box(D.chest * 0.7, D.chest * 0.6, D.chest * 0.7), C.body, 0, D.chest * 0.3, 0.14);
   // 넓은 가슴판
   add(j.torso, box(D.chest * 1.4, D.chest * 0.9, D.chest * 0.7), C.body, 0, D.chest * 0.5, 0);
+  // 어깨 가죽 판막 (박스 파울드론)
+  add(j.shL, box(D.chest * 0.5, D.chest * 0.34, D.chest * 0.5), C.leather, 0, 0.02, 0);
+  add(j.shR, box(D.chest * 0.5, D.chest * 0.34, D.chest * 0.5), C.leather, 0, 0.02, 0);
   // 아킬 (머리 양옆)
   add(j.head, cone(0.03, 0.13, 4), PAL.bone, D.headR * 0.35, D.neck + D.headR - 0.05, D.headR * 0.78, 0.3, 0, 0.4);
   add(j.head, cone(0.03, 0.13, 4), PAL.bone, -D.headR * 0.35, D.neck + D.headR - 0.05, D.headR * 0.78, 0.3, 0, -0.4);
   // 가죽 주머니 (골반)
   add(j.hips, cone(0.3, 0.5, 8), C.loincloth, 0, D.chest * 0.35, 0, 0, 0, Math.PI);
   add(j.hips, torus(0.24, 0.035, 6, 16), C.leather, 0, D.chest * 0.55, 0, -Math.PI / 2);
+  add(j.hips, box(D.chest * 1.0, D.chest * 0.5, D.chest * 0.7), C.leather, 0, D.chest * 0.35, 0.02);
   // 거대한 스파이크 클럽 (오른손): 나무 자루 + 돌머리 + 스파이크
   const club = new THREE.Group();
   add(club, cylinder(0.05, 0.06, 1.1, 6), PAL.wood, 0, 0.5, 0);
@@ -30,9 +34,10 @@ function ashKnightGear(j, D, C) {
   // 가슴 판금
   add(j.torso, box(D.chest * 1.2, D.chest * 0.95, D.chest * 0.66), C.armor, 0, D.chest * 0.52, 0.01);
   add(j.torso, torus(0.2, 0.03, 6, 16), C.armor2, 0, D.chest * 0.6, 0.04, -Math.PI / 2);
-  // 어깨 갑옷
-  add(j.shL, sphere(0.14), C.armor, 0, 0.02, 0);
-  add(j.shR, sphere(0.14), C.armor, 0, 0.02, 0);
+  // 어깨 갑옷 (박스형 폴드론)
+  add(j.shL, box(D.chest * 0.5, D.chest * 0.36, D.chest * 0.5), C.armor, 0, 0.02, 0);
+  add(j.shR, box(D.chest * 0.5, D.chest * 0.36, D.chest * 0.5), C.armor, 0, 0.02, 0);
+  add(j.hips, box(D.chest * 1.1, D.chest * 0.5, D.chest * 0.7), C.armor, 0, D.chest * 0.3, 0);
   // 뿔 달린 박스형 그레이트 헬멧 + 발광 눈틈 (머리)
   add(j.head, box(D.headR * 1.3, D.headR * 1.5, D.headR * 1.3), C.helm, 0, D.neck + D.headR, 0);
   add(j.head, cone(0.03, 0.18, 4), C.armor2, D.headR * 0.5, D.neck + D.headR + 0.1, 0, 0, 0, 0.4);
@@ -55,6 +60,10 @@ function ashLordGear(j, D, C) {
   // 검은 로브 치마 (골반)
   add(j.hips, cone(0.3, 0.7, 8), C.robe, 0, D.chest * 0.3, 0, 0, 0, Math.PI);
   add(j.hips, torus(0.24, 0.03, 6, 16), C.belt, 0, D.chest * 0.5, 0, -Math.PI / 2);
+  add(j.hips, box(D.chest * 1.0, D.chest * 0.4, D.chest * 0.6), C.robe, 0, D.chest * 0.15, 0);
+  // 어깨 로브 (박스형)
+  add(j.shL, box(D.chest * 0.45, D.chest * 0.34, D.chest * 0.45), C.robe, 0, 0.02, 0);
+  add(j.shR, box(D.chest * 0.45, D.chest * 0.34, D.chest * 0.45), C.robe, 0, 0.02, 0);
   // 발광 눈 (머리)
   add(j.head, box(D.headR * 0.4, D.headR * 0.18, D.headR * 0.12), C.eye, D.headR * 0.3, D.neck + D.headR + D.headR * 0.1, D.headR * 0.72);
   add(j.head, box(D.headR * 0.4, D.headR * 0.18, D.headR * 0.12), C.eye, -D.headR * 0.3, D.neck + D.headR + D.headR * 0.1, D.headR * 0.72);
