@@ -486,6 +486,14 @@ const cases = {
     assert.ok(pitch(down) >= 0.2 - 1e-6 && pitch(down) <= 1.4, 'pitch clamped low ' + pitch(down));
     assert.ok(Math.abs(Math.hypot(up.x, up.y, up.z) - len) < 1e-6);
   },
+  async camDragDir() {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(new URL('../src/core/cameraControls.js', import.meta.url), 'utf8');
+    assert.ok(/rotateYaw\(\s*-\s*dx\s*\*/.test(src), 'pointer drag must call rotateYaw(-dx * k, ...) so dragging right rotates the world right');
+    const { orbitOffset } = await load('core/cameraControls.js');
+    const r = orbitOffset({ x: 9, y: 11, z: 9 }, Math.PI / 2, 0);
+    assert.ok(Math.abs(r.x - 9) < 1e-6 && Math.abs(r.z + 9) < 1e-6, 'orbitOffset math must stay unchanged');
+  },
   async camInputMouse() { await this.camInputSub(false); },
   async camInput() { await this.camInputSub(true); },
   async camInputSub(touch) {
