@@ -189,37 +189,39 @@ export function createUnitMesh(unit) {
       switch (unit.jobId) {
         case 'swordmage':
           add(f.j.torso, box(0.46, 0.5, 0.06), 0x3a5ad0, 0, JD.chest * 0.4, 0.26, 0.12, 0, 0);
-          add(f.j.hips, torus(0.2, 0.03, 6, 16), 0x3a5ad0, 0, JD.chest * 0.55, 0, -Math.PI / 2);
-          add(f.j.torso, sphere(0.04, 8, 8), 0x88bbff, 0, JD.chest * 0.4, 0.28);
+          add(f.j.hips, box(0.42, 0.08, 0.42), 0x3a5ad0, 0, JD.chest * 0.55, 0, -0.18, 0, 0);
+          add(f.j.torso, box(0.06, 0.06, 0.06), 0x88bbff, 0, JD.chest * 0.4, 0.28);
           break;
         case 'poisonhealer':
-          add(f.j.hips, cylinder(0.2, 0.2, 0.06, 8), 0x3a8a3a, 0, JD.chest * 0.55, 0);
-          add(f.j.hips, sphere(0.05, 8, 8), 0x66cc44, 0.12, JD.chest * 0.5, 0.1);
-          add(f.j.hips, sphere(0.05, 8, 8), 0x66cc44, -0.12, JD.chest * 0.5, 0.1);
-          add(f.j.hips, cylinder(0.02, 0.02, 0.06, 6), 0x886633, 0, JD.chest * 0.5, 0.16);
+          add(f.j.hips, box(0.44, 0.08, 0.44), 0x3a8a3a, 0, JD.chest * 0.55, 0);
+          add(f.j.hips, box(0.06, 0.06, 0.06), 0x66cc44, 0.12, JD.chest * 0.5, 0.1);
+          add(f.j.hips, box(0.06, 0.06, 0.06), 0x66cc44, -0.12, JD.chest * 0.5, 0.1);
+          add(f.j.hips, box(0.03, 0.06, 0.03), 0x886633, 0, JD.chest * 0.5, 0.16);
           break;
         case 'shadowarcher':
-          add(f.j.head, cone(0.22, 0.3, 6), 0x2a2a34, 0, JD.neck + JD.headR, 0, 0, 0, Math.PI);
-          add(f.j.head, torus(0.18, 0.02, 6, 12), 0x1a1a22, 0, JD.neck + JD.headR + 0.1, 0, -Math.PI / 2);
+          add(f.j.head, box(0.24, 0.24, 0.24), 0x2a2a34, 0, JD.neck + JD.headR, 0, 0, 0, 0);
+          add(f.j.head, cone(0.16, 0.22, 4), 0x2a2a34, 0, JD.neck + JD.headR + 0.2, 0, 0, 0, 0);
+          add(f.j.head, box(0.4, 0.04, 0.4), 0x1a1a22, 0, JD.neck + JD.headR + 0.08, 0);
           break;
         case 'paladin':
           add(f.j.torso, box(0.46, 0.54, 0.05), PAL.white, 0, JD.chest * 0.4, 0.26, 0.12, 0, 0);
           add(f.j.torso, box(0.06, 0.4, 0.06), PAL.gold, 0, JD.chest * 0.4, 0.28, 0, 0, 0);
-          add(f.j.head, torus(JD.headR * 1.1, 0.03, 6, 16), PAL.gold, 0, JD.neck + JD.headR + 0.08, 0, -Math.PI / 2);
+          add(f.j.head, box(0.42, 0.06, 0.42), PAL.gold, 0, JD.neck + JD.headR + 0.08, 0, -Math.PI / 2, 0, 0);
           break;
         case 'spellsniper':
           add(f.j.head, box(0.2, 0.1, 0.07), PAL.iron, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5, 0, 0, 0);
-          add(f.j.head, cylinder(0.035, 0.035, 0.16, 8), PAL.iron, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5, Math.PI / 2, 0, 0);
-          add(f.j.head, sphere(0.03, 8, 8), PAL.gem, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5 + 0.09);
+          add(f.j.head, box(0.06, 0.06, 0.16), PAL.iron, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5 + 0.08, 0, 0, 0);
+          add(f.j.head, box(0.05, 0.05, 0.05), PAL.gem, 0, JD.neck + JD.headR * 0.6, JD.headR * 0.5 + 0.16);
           break;
         case 'oathguard':
           add(f.j.torso, box(0.44, 0.56, 0.05), PAL.steel, 0, JD.chest * 0.4, -0.28, 0, 0, 0);
           add(f.j.torso, box(0.1, 0.1, 0.06), PAL.gold, 0, JD.chest * 0.4, -0.3, 0, 0, 0);
-          add(f.j.torso, torus(0.24, 0.03, 6, 16), PAL.gold, 0, JD.chest * 0.4, -0.28, -Math.PI / 2);
+          add(f.j.torso, box(0.46, 0.06, 0.46), PAL.gold, 0, JD.chest * 0.4, -0.28);
           break;
         case 'ashpriest':
-          add(f.j.hips, cone(0.28, 0.52, 8), 0x8a8a8a, 0, JD.chest * 0.4, 0, 0, 0, Math.PI);
-          add(f.j.head, torus(JD.headR * 0.9, 0.03, 6, 16), 0x5a5a5a, 0, JD.neck + JD.headR + 0.06, 0, -Math.PI / 2);
+          add(f.j.hips, box(0.4, 0.4, 0.4), 0x8a8a8a, 0, JD.chest * 0.4, 0, 0, 0, 0);
+          add(f.j.hips, cone(0.3, 0.4, 6), 0x8a8a8a, 0, JD.chest * 0.4 + 0.3, 0, 0, 0, 0);
+          add(f.j.head, box(0.4, 0.05, 0.4), 0x5a5a5a, 0, JD.neck + JD.headR + 0.06, 0);
           break;
       }
     } else {
