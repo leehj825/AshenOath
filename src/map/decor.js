@@ -96,6 +96,73 @@ const ASHFIELD = {
   ],
 };
 
+// thornwood 복합 소품: 각 프로토타입은 3개 이상의 메시를 갖춘 THREE.Group.
+// 굽은 가시나무·가시덤불·이끼 돌무더기 등 숲 분위기를 연출.
+const THORNWOOD = {
+  walk: [
+    {
+      name: 'thornBush',
+      parts: [
+        { g: 'cone', c: 0x2f4a2f, s: 0.5, y: 0.15 }, // 가시덤불
+        { g: 'cone', c: 0x3a5a3a, s: 0.45, y: 0.12, ox: 0.18, oz: 0.1 },
+        { g: 'cone', c: 0x354f35, s: 0.4, y: 0.1, ox: -0.16, oz: -0.12 },
+      ],
+    },
+    {
+      name: 'mossRock',
+      parts: [
+        { g: 'box', c: 0x5a5a50, s: 0.5, y: 0.08, ox: -0.12, oz: 0.1 }, // 이끼 돌
+        { g: 'ico', c: 0x6a6a5a, s: 0.45, y: 0.06, ox: 0.15, oz: -0.08 },
+        { g: 'cone', c: 0x4a6a3a, s: 0.4, y: 0.14, ox: 0.05, oz: 0.16 }, // 이끼
+      ],
+    },
+    {
+      name: 'fallenTwig',
+      parts: [
+        { g: 'cyl', c: 0x3a2a1a, s: 0.7, y: 0.08 }, // 쓰러진 가시 가시나무
+        { g: 'cone', c: 0x2f4a2f, s: 0.4, y: 0.1, ox: 0.2, oz: 0.1 },
+        { g: 'box', c: 0x55554a, s: 0.35, y: 0.05, ox: -0.18, oz: -0.14 },
+      ],
+    },
+  ],
+  block: [
+    {
+      name: 'thornTree',
+      parts: [
+        { g: 'cyl', c: 0x3a2a1a, s: 1.3, y: 0.35 }, // 굽은 통나무
+        { g: 'cone', c: 0x2f4a2f, s: 0.8, y: 0.75 }, // 아래 수관
+        { g: 'cone', c: 0x355a35, s: 0.6, y: 1.0, ox: 0.06, oz: 0.05 }, // 중간 수관
+        { g: 'cone', c: 0x406a40, s: 0.45, y: 1.2, ox: -0.05, oz: -0.04 }, // 상단 수관
+        { g: 'box', c: 0x5a5a50, s: 0.4, y: 0.06, ox: -0.2, oz: 0.16 }, // 뿌리 잔해
+      ],
+    },
+    {
+      name: 'thornPit',
+      parts: [
+        { g: 'box', c: 0x4a3a2a, s: 0.9, y: 0.25 }, // 가시 덩굴 무덤
+        { g: 'cone', c: 0x3a5a3a, s: 0.5, y: 0.55, ox: 0.12, oz: 0.1 },
+        { g: 'cone', c: 0x2f4a2f, s: 0.45, y: 0.5, ox: -0.14, oz: -0.1 },
+        { g: 'ico', c: 0x5a5a50, s: 0.4, y: 0.1, ox: 0.18, oz: -0.16 },
+      ],
+    },
+    {
+      name: 'gnarledStump',
+      parts: [
+        { g: 'cyl', c: 0x4a3524, s: 1.1, y: 0.3 }, // 굵은 벌거목
+        { g: 'cone', c: 0x3a2a1a, s: 0.6, y: 0.7, ox: 0.16, oz: 0.08 }, // 마른 가지
+        { g: 'cone', c: 0x3a2a1a, s: 0.5, y: 0.6, ox: -0.18, oz: -0.12 },
+        { g: 'box', c: 0x5a5a50, s: 0.45, y: 0.06, ox: -0.22, oz: 0.18 }, // 뿌리 잔해
+      ],
+    },
+  ],
+};
+
+// 복합(THREE.Group) 소품 테마: 각 프로토타입 3개 이상 메시. ashfield/thornwood.
+const COMPOUND = {
+  ashfield: ASHFIELD,
+  thornwood: THORNWOOD,
+};
+
 function makeGeos() {
   return {
     box: new THREE.BoxGeometry(0.4, 0.5, 0.4),
@@ -164,7 +231,8 @@ export function buildDecor(grid, zoneId) {
     return sub;
   }
 
-  const useCompound = zoneId === 'ashfield';
+  const theme = COMPOUND[zoneId];
+  const useCompound = !!theme;
 
   for (let y = 0; y < grid.h; y++) {
     for (let x = 0; x < grid.w; x++) {
@@ -172,13 +240,13 @@ export function buildDecor(grid, zoneId) {
 
       if (useCompound) {
         if (tile.blocked) {
-          const t = ASHFIELD.block[(x * 7 + y * 3) % ASHFIELD.block.length];
+          const t = theme.block[(x * 7 + y * 3) % theme.block.length];
           buildCompound(t, x, y, tile, null);
           continue;
         }
         const slot = (x * 3 + y * 5) % 4;
         if (slot !== 0) continue; // 가행 타일은 1/4 밀도만
-        const t = ASHFIELD.walk[(x * 7 + y * 3) % ASHFIELD.walk.length];
+        const t = theme.walk[(x * 7 + y * 3) % theme.walk.length];
         buildCompound(t, x, y, tile, CORNERS[slot]);
         continue;
       }
