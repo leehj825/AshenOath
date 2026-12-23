@@ -96,6 +96,7 @@ let battle = null;
 let curState = null;
 let lastPhase = null;
 let curNode = null;
+let walking = false;
 
 function cameraTick() {
   const s = curState;
@@ -124,6 +125,7 @@ function setPartyButton() {
 function enterWorld() {
   mode = 'world';
   campaign.endless = false;
+  walking = false;
   worldMap.show(campaign);
   playZoneMusic(campaign.zoneIndex);
   scene.setView(CONFIG.camera.worldOffset);
@@ -297,12 +299,21 @@ canvas.addEventListener('click', (e) => {
     camera,
   );
   const n = worldMap.pick(raycaster);
+  if (walking) return;
   if (n && n.endless && campaign.endlessUnlocked) {
     if (!campaign.endless) startEndless(campaign);
     saveCampaign(localStorage, campaign);
     startBattle();
   } else if (n && !n.endless && isNodeAvailable(campaign, n.zoneIndex, n.nodeIndex)) {
-    startBattle();
+    if (typeof worldMap.walkTo !== 'function') {
+      startBattle();
+    } else {
+      walking = true;
+      worldMap.walkTo(n.zoneIndex, n.nodeIndex, () => {
+        walking = false;
+        startBattle();
+      });
+    }
   }
 });
 
