@@ -25,7 +25,9 @@ function baseType(themeId) {
 }
 
 function inPlayerArea(x, y) {
-  return x >= 0 && x <= 3 && y >= 12 && y <= 15;
+  const w = CONFIG.campaign.mapW;
+  const h = CONFIG.campaign.mapH;
+  return x >= 0 && x <= w - 13 && y >= h - 4 && y <= h - 1;
 }
 
 function inEnemyArea(x, y, area) {
@@ -59,7 +61,8 @@ export function generateMap(seed, themeId) {
   const area = CONFIG.campaign.enemyArea;
   const spawns = CONFIG.campaign.spawns;
   const btype = baseType(themeId);
-  const target = [13, 2];
+  const [psx, psy] = CONFIG.campaign.playerStarts[0];
+  const target = [(area.x0 + area.x1) / 2, (area.y0 + area.y1) / 2];
   const grid = createGrid(w, h);
 
   for (let y = 0; y < h; y++) {
@@ -68,7 +71,7 @@ export function generateMap(seed, themeId) {
     }
   }
 
-  const obstacleCount = randInt(rng, 6, 10);
+  const obstacleCount = randInt(rng, 12, 20);
   for (let c = 0; c < obstacleCount; c++) {
     const cx = randInt(rng, 0, w - 1);
     const cy = randInt(rng, 0, h - 1);
@@ -83,7 +86,7 @@ export function generateMap(seed, themeId) {
     }
   }
 
-  const hillCount = randInt(rng, 3, 6);
+  const hillCount = randInt(rng, 6, 11);
   for (let i = 0; i < hillCount; i++) {
     const hx = randInt(rng, 0, w - 1);
     const hy = randInt(rng, 0, h - 1);
@@ -92,7 +95,7 @@ export function generateMap(seed, themeId) {
   }
 
   for (const [type, patches] of TERRAIN[themeId] ?? []) {
-    for (let i = 0; i < patches; i++) {
+    for (let i = 0; i < Math.round(patches * 1.8); i++) {
       const cx = randInt(rng, 0, w - 1);
       const cy = randInt(rng, 0, h - 1);
       for (const p of [{ x: cx, y: cy }, ...neighbors4(grid, cx, cy)]) {
@@ -126,7 +129,7 @@ export function generateMap(seed, themeId) {
   }
 
   for (let iter = 0; iter < 60; iter++) {
-    const reached = floodReach(grid, 1, 13);
+    const reached = floodReach(grid, psx, psy);
     let need = false;
     for (let y = area.y0; y <= area.y1 && !need; y++) {
       for (let x = area.x0; x <= area.x1; x++) {
