@@ -527,18 +527,82 @@ const cases = {
     let prevented = false; fire(cl, 'contextmenu', { preventDefault() { prevented = true; } });
     assert.ok(prevented, 'contextmenu must be prevented');
     if (!touch) return;
-    // two-finger touch moving together = pan
+    // one-finger touch drag = pan (target moves, view unchanged)
     const t1 = target.clone(), v1 = calls.view;
+    drag({ pointerId: 5, pointerType: 'touch', button: 0, buttons: 1, clientX: 400, clientY: 300 }, [{ pointerId: 5, pointerType: 'touch', button: 0, buttons: 1, clientX: 470, clientY: 300 }, { pointerId: 5, pointerType: 'touch', button: 0, buttons: 1, clientX: 520, clientY: 330 }]);
+    assert.ok(target.distanceTo(t1) > 0.01, 'one-finger drag must pan');
+    assert.equal(calls.view, v1, 'one-finger drag must not rotate');
+    // two-finger twist = rotate (view changes, target unchanged)
+    const t2 = target.clone(), v2 = calls.view;
     fire(cl, 'pointerdown', { pointerId: 3, pointerType: 'touch', button: 0, buttons: 1, clientX: 300, clientY: 300 });
-    fire(cl, 'pointerdown', { pointerId: 4, pointerType: 'touch', button: 0, buttons: 1, clientX: 400, clientY: 300 });
-    fire(cl, 'pointermove', { pointerId: 3, pointerType: 'touch', button: 0, buttons: 1, clientX: 340, clientY: 340 });
-    fire(cl, 'pointermove', { pointerId: 4, pointerType: 'touch', button: 0, buttons: 1, clientX: 440, clientY: 340 });
+    fire(cl, 'pointerdown', { pointerId: 4, pointerType: 'touch', button: 0, buttons: 1, clientX: 500, clientY: 300 });
+    fire(cl, 'pointermove', { pointerId: 3, pointerType: 'touch', button: 0, buttons: 1, clientX: 300, clientY: 340 });
+    fire(cl, 'pointermove', { pointerId: 4, pointerType: 'touch', button: 0, buttons: 1, clientX: 500, clientY: 260 });
     fire(wl, 'pointerup', { pointerId: 3 }); fire(wl, 'pointerup', { pointerId: 4 });
-    assert.ok(target.distanceTo(t1) > 0.01, 'two-finger drag must pan');
-    assert.equal(calls.view, v1, 'two-finger parallel drag must not rotate');
-    // one-finger touch drag = rotate
-    drag({ pointerId: 5, pointerType: 'touch', button: 0, buttons: 1, clientX: 400, clientY: 300 }, [{ pointerId: 5, pointerType: 'touch', button: 0, buttons: 1, clientX: 470, clientY: 300 }]);
-    assert.ok(calls.view > v1, 'one-finger drag must rotate');
+    assert.ok(calls.view > v2, 'two-finger twist must rotate');
+    assert.ok(target.distanceTo(t2) < 1e-6, 'two-finger twist must not pan');
+  },
+  async mapNoZFight() {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(new URL('../src/map/mapRenderer.js', import.meta.url), 'utf8');
+    assert.ok(/export const MAP_EPS\s*=\s*0\.015/.test(src), 'MAP_EPS exported');
+    assert.ok(/top - rimThick \/ 2 - MAP_EPS/.test(src), 'trim must sit below the tile top by MAP_EPS');
+    assert.ok(/top \+ 0\.012/.test(src), 'water plate sits above tile top');
+  },
+  async camNear() {
+    const { CONFIG } = await load('config.js');
+    assert.equal(CONFIG.camera.near, 0.5); assert.equal(CONFIG.camera.far, 160);
+  },
+  async hlDepth() {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(new URL('../src/map/highlights.js', import.meta.url), 'utf8');
+    assert.ok(/polygonOffset:\s*true/.test(src) && /depthWrite:\s*false/.test(src), 'highlight polygonOffset + depthWrite false');
+    assert.ok(/0\.035/.test(src), 'plane offset 0.035');
+  },
+  async worldShow() {
+    const THREE = await import('three');
+    const { createWorldMap } = await load('map/worldMap.js');
+    const { createCampaign } = await load('core/campaign.js');
+    globalThis.document ||= { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {} }), width: 0, height: 0 }) };
+    const sc = new THREE.Scene();
+    const w = createWorldMap(sc);
+    w.show(createCampaign());
+    const count = (o) => { let n = 0; o.traverse((m) => { if (m.isMesh) n++; }); return n; };
+    return { sc, w, THREE, count, root: sc.getObjectByName('worldMapDiorama') };
+  },
+  async worldTerrain() {
+    const { sc, w, count } = await this.worldShow();
+    const t = sc.getObjectByName('worldTerrain');
+    assert.ok(t, 'worldTerrain group');
+    for (let i = 0; i < 5; i++) { const g = sc.getObjectByName('terrain-' + i); assert.ok(g && count(g) >= 10, 'terrain-' + i + ' >=10 meshes'); }
+    assert.ok(sc.getObjectByName('worldSkirt'), 'worldSkirt');
+    w.hide(); w.dispose();
+  },
+  async worldProps() {
+    const { sc, w, count } = await this.worldShow();
+    assert.ok(sc.getObjectByName('worldProps'), 'worldProps group');
+    for (const id of ['ashfield', 'thornwood', 'crypt', 'fortress', 'throne']) { const g = sc.getObjectByName('props-' + id); assert.ok(g && count(g) >= 25, 'props-' + id + ' >=25 meshes'); }
+    w.hide(); w.dispose();
+  },
+  async worldNodes() {
+    const { sc, w, count, THREE } = await this.worldShow();
+    const root = sc.getObjectByName('worldMapDiorama');
+    let nodes = 0;
+    root.traverse((o) => { if (o.userData && o.userData.zoneIndex !== undefined && o.isMesh && o.userData.type) {
+      nodes++;
+      const need = o.userData.type === 'boss' ? 8 : 4;
+      assert.ok(count(o) - 1 >= need, o.userData.type + ' node needs >=' + need + ' landmark child meshes, got ' + (count(o) - 1));
+      o.children.forEach((c) => c.isMesh && assert.equal(c.userData.zoneIndex, o.userData.zoneIndex, 'child keeps node userData for picking'));
+    } });
+    assert.ok(nodes >= 15, 'nodes found ' + nodes);
+    w.hide(); w.dispose();
+  },
+  async worldRoads() {
+    const { sc, w, count } = await this.worldShow();
+    const r = sc.getObjectByName('worldRoads'); assert.ok(r && count(r) >= 40, 'worldRoads >=40 meshes');
+    const m = sc.getObjectByName('worldMountains'); assert.ok(m && count(m) >= 10, 'worldMountains >=10 meshes');
+    assert.ok(sc.getObjectByName('worldRiver'), 'worldRiver');
+    w.hide(); w.dispose();
   },
   async mapCfg16() {
     const { CONFIG } = await load('config.js');
