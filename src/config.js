@@ -9,8 +9,8 @@ export const CONFIG = Object.freeze({
     worldOffset: Object.freeze({ x: 0, y: 13, z: 11 }),
     minZoom: 0.3,
     maxZoom: 4,
-    near: 0.1,
-    far: 200,
+    near: 0.5,
+    far: 160,
   }),
   tileColors: Object.freeze({
     floor: 0x6b6f5a,
