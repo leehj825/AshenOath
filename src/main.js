@@ -174,6 +174,7 @@ function startBattle() {
   // 대사 뒤에 빈 화면이 보이지 않도록 전장을 먼저 만든다 (대사 중 클릭은 컨트롤러가 무시)
   scene.setView(CONFIG.camera.offset);
   camCtl.fitToMap(state.grid.w, state.grid.h);
+  camCtl.frameUnits(state.units.filter((u) => u.team === 'player').map((u) => ({ x: u.x, y: u.y })));
   curState = state;
   lastPhase = state.phase;
   battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: state.zoneIndex, onFocus: (x, y) => camCtl.ensureVisible(x, y) });

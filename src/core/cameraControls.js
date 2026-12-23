@@ -87,23 +87,46 @@ export function createCameraControls(scene, canvas, bounds) {
     const p = cam.position.clone().set(x * CONFIG.TILE, 0.5, y * CONFIG.TILE).project(cam);
     if (Math.abs(p.x) > 0.8 || Math.abs(p.y) > 0.8) focusOn(x, y);
   }
+  // points(월드 좌표)를 center 기준으로 offset 배율에 맞춰 필요한 배율 계산
+  function fitZoomFor(points, center, offset) {
+    const rel = points.map((p) => ({ x: p.x - center.x, y: p.y || 0, z: p.z - center.z }));
+    const aspect = (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight);
+    return computeFitZoom(rel, offset, cam.fov, aspect);
+  }
+  // 지도 전체 모서리(높이 0/2) 월드 좌표들과 중심
+  function mapPoints(width, height) {
+    const x1 = (width - 0.5) * CONFIG.TILE, z1 = (height - 0.5) * CONFIG.TILE, x0 = -0.5 * CONFIG.TILE;
+    const points = [];
+    for (const x of [x0, x1]) for (const z of [x0, z1]) for (const y of [0, 2]) points.push({ x, y, z });
+    return { center: { x: (x0 + x1) / 2, z: (x0 + z1) / 2 }, points };
+  }
   // points(월드 좌표) 전체가 보이도록 center를 바라보고 배율을 맞춘다
   function frame(center, points, offset) {
     focus.active = false;
     home = { center, points, offset };
     curOffset = offset;
     scene.setView(offset);
-    const rel = points.map((p) => ({ x: p.x - center.x, y: p.y || 0, z: p.z - center.z }));
-    const aspect = (canvas.clientWidth || window.innerWidth) / (canvas.clientHeight || window.innerHeight);
     scene.setTarget(center.x, 0, center.z);
-    scene.setZoom(computeFitZoom(rel, offset, cam.fov, aspect));
+    scene.setZoom(fitZoomFor(points, center, offset));
   }
   function fitToMap(width = area.w, height = area.h) {
     area = { w: width, h: height };
-    const x1 = (width - 0.5) * CONFIG.TILE, z1 = (height - 0.5) * CONFIG.TILE, x0 = -0.5 * CONFIG.TILE;
-    const points = [];
-    for (const x of [x0, x1]) for (const z of [x0, z1]) for (const y of [0, 2]) points.push({ x, y, z });
-    frame({ x: (x0 + x1) / 2, z: (x0 + z1) / 2 }, points, CONFIG.camera.offset);
+    const { center, points } = mapPoints(width, height);
+    frame(center, points, CONFIG.camera.offset);
+  }
+  // 파티(타일 좌표)를 화면 중앙에 맞춤, home은 전체 맵으로 유지(F키·리사이즈에서 전체 뷰 복원)
+  function frameUnits(tiles, closeness = 0.55) {
+    focus.active = false;
+    if (!tiles || tiles.length === 0) { fitToMap(); return; }
+    const whole = mapPoints(area.w, area.h);
+    home = { center: whole.center, points: whole.points, offset: curOffset };
+    scene.setView(curOffset);
+    const cx = tiles.reduce((s, t) => s + t.x, 0) / tiles.length;
+    const cz = tiles.reduce((s, t) => s + t.y, 0) / tiles.length;
+    const center = { x: cx * CONFIG.TILE, z: cz * CONFIG.TILE };
+    const worldTiles = tiles.map((t) => ({ x: t.x * CONFIG.TILE, z: t.y * CONFIG.TILE }));
+    scene.setTarget(center.x, 0, center.z);
+    scene.setZoom(Math.max(CONFIG.camera.minZoom, fitZoomFor(worldTiles, center, curOffset) * closeness));
   }
   function refit() {
     if (home) frame(home.center, home.points, curOffset);
@@ -198,7 +221,7 @@ export function createCameraControls(scene, canvas, bounds) {
     if (t >= 1) focus.active = false;
   }
 
-  return { fitToMap, frame, resetView, focusOn, ensureVisible, update };
+  return { fitToMap, frame, frameUnits, resetView, focusOn, ensureVisible, update };
 }
 
 export default createCameraControls;
