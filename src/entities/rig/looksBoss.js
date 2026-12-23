@@ -33,11 +33,11 @@ function ashKnightGear(j, D, C) {
   // 어깨 갑옷
   add(j.shL, sphere(0.14), C.armor, 0, 0.02, 0);
   add(j.shR, sphere(0.14), C.armor, 0, 0.02, 0);
-  // 뿔 달린 풀헬멧 + 발광 눈틈 (머리)
-  add(j.head, sphere(D.headR * 1.15), C.helm, 0, D.neck + D.headR, 0);
-  add(j.head, cone(0.03, 0.18, 4), C.armor2, D.headR * 0.5, D.neck + D.headR + 0.06, 0, 0, 0, 0.4);
-  add(j.head, cone(0.03, 0.18, 4), C.armor2, -D.headR * 0.5, D.neck + D.headR + 0.06, 0, 0, 0, -0.4);
-  add(j.head, box(D.headR * 0.7, D.headR * 0.12, D.headR * 0.1), C.glow, 0, D.neck + D.headR + 0.02, D.headR * 0.95);
+  // 뿔 달린 박스형 그레이트 헬멧 + 발광 눈틈 (머리)
+  add(j.head, box(D.headR * 1.3, D.headR * 1.5, D.headR * 1.3), C.helm, 0, D.neck + D.headR, 0);
+  add(j.head, cone(0.03, 0.18, 4), C.armor2, D.headR * 0.5, D.neck + D.headR + 0.1, 0, 0, 0, 0.4);
+  add(j.head, cone(0.03, 0.18, 4), C.armor2, -D.headR * 0.5, D.neck + D.headR + 0.1, 0, 0, 0, -0.4);
+  add(j.head, box(D.headR * 0.7, D.headR * 0.12, D.headR * 0.1), C.glow, 0, D.neck + D.headR + 0.02, D.headR * 0.7);
   // 찢어진 검은 망토 (몸통 뒤 -z)
   add(j.torso, box(0.52, 0.7, 0.05), C.cape, 0, D.chest * 0.4, -0.26, 0.22, 0, 0);
   // 거대 검 (오른손): 긴 검자 + 금색 횡수 + 넓은 검신
