@@ -4,9 +4,19 @@ import { add, box, cone, cylinder, sphere, torus, PAL } from '../unitParts.js';
 
 // 검은 수습자: 흑청 로브+치마, 깊은 후드, 창백한 얼굴, 초록빛 눈, 두개골 지팡이(낫).
 function necromancerGear(j, D, C) {
-  // 흑청 로브 치마 + 은색 허리띠 (골반)
-  add(j.hips, cone(0.26, 0.62, 8), C.robe, 0, D.chest * 0.4, 0, 0, 0, Math.PI);
-  add(j.hips, torus(0.22, 0.03, 6, 16), C.belt, 0, D.chest * 0.6, 0, -Math.PI / 2);
+  // 흑청 로브 치마 + 은색 허리띠 (골반 박스 레이어)
+  add(j.hips, box(D.chest * 1.1, D.chest * 0.5, D.chest * 0.68), C.robe, 0, D.chest * 0.38, 0);
+  add(j.hips, box(D.chest * 0.72, D.chest * 0.13, D.chest * 0.5), C.belt, 0, D.chest * 0.56, 0);
+
+  // 로브 상의 + 은색 흉배 (몸통 박스 레이어)
+  add(j.torso, box(D.chest * 1.04, D.chest * 0.92, D.chest * 0.56), C.robe, 0, D.chest * 0.52, 0.01);
+  add(j.torso, box(D.chest * 0.66, D.chest * 0.46, D.chest * 0.1), C.belt, 0, D.chest * 0.58, 0.26);
+
+  // 각진 어깨 갑옷 + 팔꿈치 무 (양쪽)
+  add(j.shL, box(0.2, 0.11, 0.2), C.robe, 0, 0.02, 0);
+  add(j.shR, box(0.2, 0.11, 0.2), C.robe, 0, 0.02, 0);
+  add(j.elL, box(0.1, 0.08, 0.12), C.belt, 0, 0, 0);
+  add(j.elR, box(0.1, 0.08, 0.12), C.belt, 0, 0, 0);
 
   // 깊은 후드 + 창백한 박스 얼굴 + 초록 눈 (머리)
   add(j.head, cone(0.22, 0.3, 6), C.robe, 0, D.neck + D.headR + 0.08, -0.02);
@@ -27,9 +37,19 @@ function necromancerGear(j, D, C) {
 
 // 잿빛 사제: 연보라 로브+치마, 높은 미트라, 잿빛 가면, 사슬 달린 향로, 고리 지팡이.
 function ashPriestGear(j, D, C) {
-  // 연보라 로브 치마 + 금 허리띠 (골반)
-  add(j.hips, cone(0.25, 0.6, 8), C.robe, 0, D.chest * 0.4, 0, 0, 0, Math.PI);
-  add(j.hips, torus(0.21, 0.03, 6, 16), PAL.gold, 0, D.chest * 0.6, 0, -Math.PI / 2);
+  // 연보라 로브 치마 + 금 허리띠 (골반 박스 레이어)
+  add(j.hips, box(D.chest * 1.1, D.chest * 0.5, D.chest * 0.68), C.robe, 0, D.chest * 0.38, 0);
+  add(j.hips, box(D.chest * 0.72, D.chest * 0.13, D.chest * 0.5), PAL.gold, 0, D.chest * 0.56, 0);
+
+  // 로브 상의 + 금 흉배 (몸통 박스 레이어)
+  add(j.torso, box(D.chest * 1.04, D.chest * 0.92, D.chest * 0.56), C.robe, 0, D.chest * 0.52, 0.01);
+  add(j.torso, box(D.chest * 0.66, D.chest * 0.46, D.chest * 0.1), PAL.gold, 0, D.chest * 0.58, 0.26);
+
+  // 각진 어깨 갑옷 + 팔꿈치 무 (양쪽)
+  add(j.shL, box(0.2, 0.11, 0.2), C.robe, 0, 0.02, 0);
+  add(j.shR, box(0.2, 0.11, 0.2), C.robe, 0, 0.02, 0);
+  add(j.elL, box(0.1, 0.08, 0.12), PAL.gold, 0, 0, 0);
+  add(j.elR, box(0.1, 0.08, 0.12), PAL.gold, 0, 0, 0);
 
   // 높은 미트라 + 금 밴드 + 챙 + 잿빛 가면 (머리)
   add(j.head, cone(0.16, 0.4, 6), C.robe, 0, D.neck + D.headR + 0.16, 0.02);

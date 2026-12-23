@@ -4,9 +4,9 @@ import { add, box, cone, cylinder, sphere, torus, PAL } from '../unitParts.js';
 
 // 마도사: 보라 망토(허리에서 퍼지는 치마), 높은 뾰족 모자+금 밴드, 오른손 나무 지팡이(파란 수정).
 function mageGear(j, D, C) {
-  // 보라 망토 치마 (골반에서 허벅지 덮음)
-  add(j.hips, cone(0.24, 0.6, 8), C.robe, 0, D.chest * 0.4, 0, 0, 0, Math.PI);
-  add(j.hips, torus(0.22, 0.03, 6, 16), PAL.gold, 0, D.chest * 0.6, 0, -Math.PI / 2);
+  // 보라 망토 치마+금 사시 (골반 박스 레이어)
+  add(j.hips, box(D.chest * 1.1, D.chest * 0.5, D.chest * 0.68), C.robe, 0, D.chest * 0.38, 0);
+  add(j.hips, box(D.chest * 0.7, D.chest * 0.13, D.chest * 0.46), PAL.gold, 0, D.chest * 0.56, 0);
 
   // 보라 망토 상의 + 금 흉배 + 금 어깨 스틸 (몸통·어깨)
   add(j.torso, box(D.chest * 1.04, D.chest * 0.92, D.chest * 0.56), C.robe, 0, D.chest * 0.52, 0.01);
@@ -31,9 +31,13 @@ function mageGear(j, D, C) {
 
 // 성직자: 하양/크림 로브, 금 어깨 스틸, 금 관, 금발, 오른손 망치/태양 지팡이, 골반에 붉은 책.
 function clericGear(j, D, C) {
-  // 크림 로브 치마 + 금 허리띠 (골반)
-  add(j.hips, cone(0.24, 0.58, 8), C.robe, 0, D.chest * 0.38, 0, 0, 0, Math.PI);
-  add(j.hips, cylinder(0.2, 0.2, 0.07, 8), PAL.gold, 0, D.chest * 0.6, 0);
+  // 크림 로브 치마 + 금 사시 (골반 박스 레이어)
+  add(j.hips, box(D.chest * 1.1, D.chest * 0.5, D.chest * 0.68), C.robe, 0, D.chest * 0.38, 0);
+  add(j.hips, box(D.chest * 0.82, D.chest * 0.13, D.chest * 0.52), PAL.gold, 0, D.chest * 0.58, 0);
+
+  // 크림 로브 상의 + 금 흉배 (몸통)
+  add(j.torso, box(D.chest * 1.04, D.chest * 0.92, D.chest * 0.56), C.robe, 0, D.chest * 0.52, 0.01);
+  add(j.torso, box(D.chest * 0.7, D.chest * 0.5, D.chest * 0.1), PAL.gold, 0, D.chest * 0.58, 0.26);
 
   // 금 관 + 금발 (머리) — 성직자 특화: 담백한 각진 얼굴
   add(j.head, torus(0.13, 0.028, 6, 16), PAL.gold, 0, D.neck + D.headR + 0.06, 0, -Math.PI / 2);

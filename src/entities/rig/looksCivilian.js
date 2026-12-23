@@ -14,15 +14,15 @@ function refugeeGear(j, D, C) {
   add(j.torso, box(0.08, 0.1, 0.05), C.patch, -D.chest * 0.28, D.chest * 0.2, 0.28, -0.1, 0, 0);
   add(j.torso, cylinder(0.18, 0.18, 0.05, 8), PAL.leather, 0, 0.04, 0);
 
-  // 잿빛 망토 (양 어깨 + 몸통 뒤 -z)
-  add(j.shL, cone(0.12, 0.2, 6), C.shawl, 0, 0.02, 0, 0, 0, 0);
-  add(j.shR, cone(0.12, 0.2, 6), C.shawl, 0, 0.02, 0, 0, 0, 0);
+  // 잿빛 망토: 각진 어깨 갑옷 + 몸통 뒤 패널 (박스 레이어)
+  add(j.shL, box(0.18, 0.1, 0.18), C.shawl, 0, 0.02, 0);
+  add(j.shR, box(0.18, 0.1, 0.18), C.shawl, 0, 0.02, 0);
   add(j.torso, box(0.46, 0.6, 0.05), C.shawl, 0, D.chest * 0.42, -0.24, 0.16, 0, 0);
 
   // 등에 지닌 짐가방 (몸통 뒤 -z): 소품 묶음 + 끈
   const sack = new THREE.Group();
-  add(sack, sphere(0.13, 0), C.patch, 0, 0, 0);
-  add(sack, torus(0.08, 0.02, 6, 12), PAL.leather, 0, 0.1, 0, -Math.PI / 2);
+  add(sack, box(0.18, 0.22, 0.14), C.patch, 0, 0, 0);
+  add(sack, box(0.05, 0.2, 0.05), PAL.leather, 0, 0.13, 0);
   sack.position.set(0.06, D.chest * 0.5, -0.3);
   j.torso.add(sack);
 }
