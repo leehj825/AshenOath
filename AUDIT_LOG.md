@@ -24,3 +24,4 @@ shield-guard-head-box verified: replaced closed-helmet sphere with box in shield
 202e-world-terrain verified: worldTerrain.js builds 5 zone strips (11 meshes each) + worldSkirt 4 tapered slabs; worldMap.js thin base slab + buildWorldTerrain() in build(); worldTerrain + worldWalk + 271 vitest pass.
 203a-island-height verified
 203b-island-voxels verified: buildWorldIsland() added to worldIsland.js (two InstancedMeshes islandTop 0.15 slab + islandBody tapered column, zone/beach/back-ridge colours + deterministic speckle, nested under worldTerrain group); worldMap.js now imports/calls buildWorldIsland (worldTerrain.js unused); worldIsland + worldIslandH + worldTerrain + 271 vitest pass.
+203e-landmarks-b verified: landmark-crypt and landmark-fortress added to worldLandmarks.js (>=25 meshes each, footprint <=2x2, base y from islandHeight, at x=zoneX+1.6 z=-1.6); cyl/ebox helpers added; worldLandB + worldLandA + 271 vitest pass.

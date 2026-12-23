@@ -16,6 +16,15 @@ export function buildWorldLandmarks(disposables = []) {
     const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), mat(c));
     m.position.set(x, y, z); t.add(m); disposables.push(m); return m;
   };
+  const cyl = (t, r, h, c, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 8), mat(c));
+    m.position.set(x, y, z); t.add(m); disposables.push(m); return m;
+  };
+  const ebox = (t, w, h, d, c, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d),
+      new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: 0.9, flatShading: true }));
+    m.position.set(x, y, z); t.add(m); disposables.push(m); return m;
+  };
 
   // landmark-ashfield: palisade camp around a fire pit
   {
@@ -86,7 +95,90 @@ export function buildWorldLandmarks(disposables = []) {
     box(g, 0.06, 0.22, 0.06, 0x9a2a2a, 0, 2.65, 0);
   }
 
-  // Future zones: crypt / fortress / throne clusters added in later steps.
+  // landmark-crypt: ruined stone crypt with pillars, broken arch, glowing crystal
+  {
+    const px = zoneX(2) + 1.6, pz = -1.6;
+    const g = new THREE.Group();
+    g.name = 'landmark-crypt';
+    g.position.set(px, islandHeight(px, pz) ?? 0, pz);
+    group.add(g);
+    // stepped stone base (3 stacked boxes)
+    box(g, 1.6, 0.15, 1.6, 0x555550, 0, 0.075, 0);
+    box(g, 1.3, 0.15, 1.3, 0x5e5e58, 0, 0.225, 0);
+    box(g, 1.0, 0.15, 1.0, 0x666660, 0, 0.375, 0);
+    // two pillars with capitals
+    cyl(g, 0.12, 1.0, 0x7a7a72, -0.4, 0.875, 0);
+    cyl(g, 0.12, 1.0, 0x7a7a72, 0.4, 0.875, 0);
+    box(g, 0.28, 0.1, 0.28, 0x888880, -0.4, 1.42, 0);
+    box(g, 0.28, 0.1, 0.28, 0x888880, 0.4, 1.42, 0);
+    // broken arch: intact side (3 segments) + crumbled side (2 segments)
+    box(g, 0.1, 0.5, 0.28, 0x707068, -0.1, 1.7, 0);
+    box(g, 0.1, 0.4, 0.28, 0x707068, 0.1, 1.7, 0);
+    box(g, 0.1, 0.3, 0.28, 0x6a6a62, 0.28, 1.6, 0);
+    box(g, 0.1, 0.3, 0.28, 0x60605a, 0.46, 1.45, 0);
+    // fallen arch blocks scattered on the floor
+    box(g, 0.16, 0.1, 0.16, 0x60605a, 0.55, 0.42, 0.3);
+    box(g, 0.14, 0.09, 0.14, 0x585852, 0.6, 0.4, -0.35);
+    box(g, 0.15, 0.1, 0.15, 0x60605a, -0.55, 0.42, -0.3);
+    box(g, 0.13, 0.08, 0.13, 0x585852, -0.6, 0.4, 0.32);
+    // glowing blue-green crystal in the center
+    ebox(g, 0.16, 0.4, 0.16, 0x44ffcc, 0, 0.6, 0);
+    // six tombstones around the crypt floor
+    box(g, 0.14, 0.34, 0.06, 0x8a8a80, -0.6, 0.56, 0.6);
+    box(g, 0.14, 0.3, 0.06, 0x808078, 0.6, 0.54, 0.55);
+    box(g, 0.14, 0.36, 0.06, 0x8a8a80, 0.6, 0.58, -0.6);
+    box(g, 0.14, 0.3, 0.06, 0x808078, -0.6, 0.54, -0.55);
+    box(g, 0.14, 0.32, 0.06, 0x888880, 0, 0.56, 0.7);
+    box(g, 0.14, 0.32, 0.06, 0x888880, 0, 0.56, -0.7);
+    // moss patches on the floor
+    box(g, 0.3, 0.04, 0.3, 0x3f5a2c, -0.7, 0.39, 0.0);
+    box(g, 0.26, 0.04, 0.26, 0x456a30, 0.7, 0.39, 0.0);
+    box(g, 0.28, 0.04, 0.28, 0x3f5a2c, 0.0, 0.39, 0.75);
+    box(g, 0.24, 0.04, 0.24, 0x456a30, 0.0, 0.39, -0.75);
+    box(g, 0.22, 0.04, 0.22, 0x3f5a2c, 0.0, 0.39, 0.0);
+  }
+
+  // landmark-fortress: curtain wall with crenellations, two towers, lit gate
+  {
+    const px = zoneX(3) + 1.6, pz = -1.6;
+    const g = new THREE.Group();
+    g.name = 'landmark-fortress';
+    g.position.set(px, islandHeight(px, pz) ?? 0, pz);
+    group.add(g);
+    // base platform
+    box(g, 1.7, 0.12, 1.7, 0x6a5a44, 0, 0.06, 0);
+    // curtain wall: 4 segments along the back and sides
+    box(g, 0.12, 1.0, 1.6, 0x8a7a64, -0.7, 0.6, 0);
+    box(g, 1.6, 1.0, 0.12, 0x8a7a64, 0, 0.6, -0.7);
+    box(g, 0.12, 1.0, 0.6, 0x8a7a64, 0.7, 0.6, -0.5);
+    box(g, 0.6, 1.0, 0.12, 0x8a7a64, 0.4, 0.6, -0.7);
+    // crenellations: 8 merlons along the wall tops
+    for (let i = 0; i < 4; i += 1) box(g, 0.12, 0.18, 0.12, 0x9a8a74, -0.7, 1.14, -0.6 + i * 0.4);
+    for (let i = 0; i < 4; i += 1) box(g, 0.12, 0.18, 0.12, 0x9a8a74, -0.5 + i * 0.4, 1.14, -0.7);
+    // two corner towers: cylindrical body + conical roof
+    cyl(g, 0.28, 1.4, 0x7a4a3a, -0.7, 0.82, -0.7);
+    cone(g, 0.36, 0.5, 0x5a3328, -0.7, 1.65, -0.7);
+    cyl(g, 0.28, 1.2, 0x7a4a3a, 0.7, 0.72, 0.7);
+    cone(g, 0.36, 0.45, 0x5a3328, 0.7, 1.45, 0.7);
+    // gate: two jambs + lintel, dark opening between
+    box(g, 0.14, 0.9, 0.14, 0x4a3a2a, -0.3, 0.56, 0.84);
+    box(g, 0.14, 0.9, 0.14, 0x4a3a2a, 0.3, 0.56, 0.84);
+    box(g, 0.78, 0.16, 0.14, 0x5a4a38, 0, 1.08, 0.84);
+    // lit window row on the back wall
+    ebox(g, 0.1, 0.16, 0.04, 0xffa040, -0.4, 0.7, -0.64);
+    ebox(g, 0.1, 0.16, 0.04, 0xffa040, -0.1, 0.7, -0.64);
+    ebox(g, 0.1, 0.16, 0.04, 0xffa040, 0.2, 0.7, -0.64);
+    ebox(g, 0.1, 0.16, 0.04, 0xffa040, 0.5, 0.7, -0.64);
+    // flag on the tallest tower: pole + finial + cloth
+    box(g, 0.04, 0.5, 0.04, 0x6b5030, -0.7, 1.9, -0.7);
+    cone(g, 0.05, 0.1, 0xc9a227, -0.7, 2.15, -0.7);
+    box(g, 0.02, 0.24, 0.16, 0xb23b3b, -0.62, 1.95, -0.7);
+    // rampart steps leading up to the gate
+    box(g, 0.5, 0.12, 0.3, 0x6a5a44, 0, 0.12, 1.0);
+    box(g, 0.46, 0.12, 0.28, 0x746450, 0, 0.24, 1.15);
+    box(g, 0.42, 0.12, 0.26, 0x7e6e58, 0, 0.36, 1.28);
+  }
+
   return group;
 }
 
