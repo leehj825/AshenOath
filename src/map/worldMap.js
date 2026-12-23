@@ -10,6 +10,10 @@ import { LOOKS } from '../entities/rig/looks.js';
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
 const PARTY_HEIGHT = 0.7;
 const PARTY_SPACING = 0.5;
+const WALK_SPEED = 3; // party 이동 속도(초당 세계 단위)
+const WALK_HOP = 0.18; // 보행 홑(bob) 높이
+const WALK_SWING = 0.12; // 보행 사이클 몸체/다리 스윙 각도(rad)
+const WALK_FREQ = 14; // 스윙·홑 주파수
 
 void CONFIG;
 
@@ -87,6 +91,8 @@ export function createWorldMap(scene) {
   const bobbers = [];
   const disposables = [];
   let time = 0;
+  let walk = null;
+  let worldParty = null;
 
   function buildParty(campaign) {
     let anchor = null;
@@ -190,7 +196,10 @@ export function createWorldMap(scene) {
     }
 
     const party = buildParty(campaign);
-    if (party) group.add(party);
+    if (party) {
+      worldParty = party;
+      group.add(party);
+    }
 
     scene.add(group);
   }
@@ -217,8 +226,40 @@ export function createWorldMap(scene) {
     return null;
   }
 
+  function walkTo(zoneIndex, nodeIndex, onDone) {
+    if (!worldParty) return;
+    const target = nodes.find(
+      n => n.userData.zoneIndex === zoneIndex && n.userData.nodeIndex === nodeIndex,
+    );
+    if (!target) return;
+    walk = {
+      from: worldParty.position.clone(),
+      to: target.position.clone(),
+      elapsed: 0,
+      onDone,
+    };
+  }
+
   function update(dt) {
     time += dt;
+    if (walk && worldParty) {
+      const dist = walk.from.distanceTo(walk.to);
+      walk.elapsed += dt;
+      const frac = dist > 0 ? walk.elapsed * WALK_SPEED / dist : 1;
+      if (frac >= 1) {
+        worldParty.position.copy(walk.to);
+        worldParty.position.y = 0;
+        const cb = walk.onDone;
+        walk = null;
+        if (cb) cb();
+      } else {
+        worldParty.position.lerpVectors(walk.from, walk.to, frac);
+        worldParty.position.y = Math.abs(Math.sin(walk.elapsed * WALK_FREQ)) * WALK_HOP;
+        for (const child of worldParty.children) {
+          child.rotation.x = Math.sin(walk.elapsed * WALK_FREQ) * WALK_SWING;
+        }
+      }
+    }
     for (const node of bobbers) {
       node.position.y = node.userData.baseY + Math.sin(time * 2.0) * 0.15;
     }
@@ -231,7 +272,7 @@ export function createWorldMap(scene) {
     bobbers.length = 0;
   }
 
-  return { show, hide, pick, update, dispose };
+  return { show, hide, pick, update, walkTo, dispose };
 }
 
 export default createWorldMap;
