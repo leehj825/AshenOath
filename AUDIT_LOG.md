@@ -4,3 +4,4 @@
   applyRoster skips missing fields (no throw) and preserves level via `entry.level ?? unit.level`;
   all consumers guard with `?? []`/`?.`, so no level/job reset. accept5 saveCompat + playthrough pass.
 199h-full-playthrough verified
+goblin-head-boxes verified
