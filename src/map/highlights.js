@@ -19,6 +19,9 @@ export function createHighlighter(scene, grid) {
         transparent: true,
         opacity: CONFIG.highlight.opacity,
         depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -2,
       });
       materialCache.set(kind, mat);
     }
@@ -38,7 +41,7 @@ export function createHighlighter(scene, grid) {
       if (!tile) continue;
       const p = tileToWorld(t.x, t.y, tile.h);
       const mesh = new THREE.Mesh(geometry, mat);
-      mesh.position.set(p.x, tileTopY(tile) + 0.02, p.z);
+      mesh.position.set(p.x, tileTopY(tile) + 0.035, p.z);
       scene.add(mesh);
       meshes.push(mesh);
     }
