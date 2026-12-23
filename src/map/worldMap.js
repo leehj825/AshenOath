@@ -4,6 +4,12 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { ZONES } from '../entities/zones.js';
 import { isNodeAvailable, nodeId } from '../core/campaign.js';
+import { buildFigure } from '../entities/rig/figure.js';
+import { LOOKS } from '../entities/rig/looks.js';
+
+const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
+const PARTY_HEIGHT = 0.7;
+const PARTY_SPACING = 0.5;
 
 void CONFIG;
 
@@ -82,6 +88,34 @@ export function createWorldMap(scene) {
   const disposables = [];
   let time = 0;
 
+  function buildParty(campaign) {
+    let anchor = null;
+    for (let i = campaign.cleared.length - 1; i >= 0; i -= 1) {
+      const found = nodes.find(n => n.userData.zoneIndex !== undefined
+        && nodeId(n.userData.zoneIndex, n.userData.nodeIndex) === campaign.cleared[i]);
+      if (found) { anchor = found; break; }
+    }
+    if (!anchor) anchor = nodes[0];
+    if (!anchor) return null;
+
+    const party = new THREE.Group();
+    party.name = 'worldParty';
+    party.position.set(anchor.position.x, 0, anchor.position.z);
+
+    const offset = ((PARTY_LOOKS.length - 1) / 2) * PARTY_SPACING;
+    for (let i = 0; i < PARTY_LOOKS.length; i += 1) {
+      const built = buildFigure(LOOKS[PARTY_LOOKS[i]]);
+      const scale = PARTY_HEIGHT / built.headTop;
+      built.root.scale.setScalar(scale);
+      built.root.position.set(i * PARTY_SPACING - offset, 0, 0);
+      party.add(built.root);
+      built.root.traverse((obj) => {
+        if (obj.geometry) disposables.push(obj);
+      });
+    }
+    return party;
+  }
+
   function build(campaign) {
     clearAll(scene, group, disposables);
     nodes.length = 0;
@@ -154,6 +188,9 @@ export function createWorldMap(scene) {
       disposables.push(sprite);
       if (campaign.endless) bobbers.push(endless);
     }
+
+    const party = buildParty(campaign);
+    if (party) group.add(party);
 
     scene.add(group);
   }
