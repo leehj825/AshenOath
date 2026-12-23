@@ -31,6 +31,20 @@ export function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
+// 순수: 카메라 오프셋을 수직축 주위로 dYaw 회전 + 고도 dPitch 변경(0.2~1.4 rad 클램프), 벡터 길이 보존
+export function orbitOffset(offset, dYaw, dPitch) {
+  const L = Math.hypot(offset.x, offset.y, offset.z) || 1;
+  const e0 = Math.asin(Math.max(-1, Math.min(1, offset.y / L)));
+  const elev = Math.max(0.2, Math.min(1.4, e0 + dPitch));
+  const rh0 = Math.hypot(offset.x, offset.z);
+  const c = Math.cos(dYaw), s = Math.sin(dYaw);
+  const rx = offset.x * c + offset.z * s;
+  const rz = -offset.x * s + offset.z * c;
+  const rh1 = L * Math.cos(elev);
+  const scale = rh0 > 1e-9 ? rh1 / rh0 : 0;
+  return { x: rx * scale, y: L * Math.sin(elev), z: rz * scale };
+}
+
 export function createCameraControls(scene, canvas, bounds) {
   const cam = scene.camera;
   const pointers = new Map();
