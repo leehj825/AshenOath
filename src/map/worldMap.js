@@ -6,7 +6,7 @@ import { ZONES } from '../entities/zones.js';
 import { isNodeAvailable, nodeId } from '../core/campaign.js';
 import { buildFigure } from '../entities/rig/figure.js';
 import { LOOKS } from '../entities/rig/looks.js';
-import { buildWorldTerrain } from './worldTerrain.js';
+import { buildWorldIsland } from './worldIsland.js';
 import { buildWorldProps } from './worldProps.js';
 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
@@ -259,7 +259,7 @@ export function createWorldMap(scene) {
     base.position.set(0, -0.2, 0);
     group.add(base);
     disposables.push(base);
-    group.add(buildWorldTerrain(disposables));
+    group.add(buildWorldIsland(disposables));
     group.add(buildWorldProps(disposables));
 
     const zoneNodesByZone = [];
