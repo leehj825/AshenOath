@@ -16,11 +16,22 @@ export function tileTopY(tile) {
 const TEX_URL = { grass: grassUrl, floor: floorUrl, stone: stoneUrl, water: waterUrl, wall: wallUrl };
 
 // brightness/rotation variants so repetition is less visible (deterministic pick)
+// 6 variants: first 3 neutral, next 3 add small hue/sat shifts to break up the grid
 const VARIANTS = [
-  { bright: 1.18, rot: 0 },
-  { bright: 1.34, rot: Math.PI / 2 },
-  { bright: 1.06, rot: Math.PI },
+  { bright: 1.18, rot: 0, hue: 0 },
+  { bright: 1.34, rot: Math.PI / 2, hue: 0 },
+  { bright: 1.06, rot: Math.PI, hue: 0 },
+  { bright: 1.24, rot: Math.PI / 3, hue: 0.03 },
+  { bright: 1.10, rot: Math.PI / 4, hue: -0.04 },
+  { bright: 1.30, rot: 5 * Math.PI / 6, hue: 0.05 },
 ];
+
+// small hue/saturation shift layered onto the grayscale variant colour
+function variantColor(spec) {
+  const c = new THREE.Color(spec.bright, spec.bright, spec.bright);
+  if (spec.hue) c.offsetHSL(spec.hue, 0.05, 0);
+  return c;
+}
 
 let baseTex = null; // module-level cached base textures (loaded once, guarded for node)
 
@@ -58,14 +69,14 @@ function buildMatArray(type, variant, tex, disposables) {
   const sideTex = rotTex(tex?.wall, spec.rot, disposables);
   const top = new THREE.MeshStandardMaterial({
     map: topTex,
-    color: new THREE.Color(spec.bright, spec.bright, spec.bright),
+    color: variantColor(spec),
     flatShading: true,
     transparent: type === 'water',
     opacity: type === 'water' ? CONFIG.shallowWaterOpacity : 1,
   });
   const side = new THREE.MeshStandardMaterial({
     map: sideTex,
-    color: new THREE.Color(spec.bright * 0.88, spec.bright * 0.88, spec.bright * 0.88),
+    color: variantColor(spec).multiplyScalar(0.88),
     flatShading: true,
   });
   disposables.push(top, side);
@@ -88,6 +99,25 @@ export function buildMap(grid) {
   geometries.push(bowlGeo, flameGeo);
   disposables.push(bowlMat, flameMat);
 
+  // shared thin top-edge rim for raised tiles / walls, and a translucent water top plate
+  const T = CONFIG.TILE;
+  const rimThick = 0.08;
+  const trimGeo = new THREE.BoxGeometry(T * 1.0, rimThick, T * 1.0);
+  const trimMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(CONFIG.tileColors.wall).multiplyScalar(0.55), flatShading: true });
+  geometries.push(trimGeo);
+  disposables.push(trimMat);
+
+  const waterPlateGeo = new THREE.BoxGeometry(T * 0.98, 0.06, T * 0.98);
+  const waterPlateMat = new THREE.MeshStandardMaterial({
+    color: new THREE.Color(CONFIG.tileColors.water).multiplyScalar(0.85),
+    flatShading: true,
+    transparent: true,
+    opacity: 0.45,
+  });
+  geometries.push(waterPlateGeo);
+  disposables.push(waterPlateMat);
+
+  let trimAdded = false;
   for (let y = 0; y < grid.h; y++) {
     for (let x = 0; x < grid.w; x++) {
       const tile = grid.tiles[y * grid.w + x];
@@ -123,8 +153,62 @@ export function buildMap(grid) {
         flame.position.set(p.x, top + CONFIG.HEIGHT_STEP * 0.4, p.z);
         group.add(flame);
       }
+
+      // raised tiles (h>=1) and walls get a thin darker top-edge rim
+      if (tile.h >= 1 || tile.type === 'wall') {
+        const trim = new THREE.Mesh(trimGeo, trimMat);
+        trim.position.set(p.x, top - rimThick / 2, p.z);
+        if (!trimAdded) { trim.name = 'tileTrim'; trimAdded = true; }
+        group.add(trim);
+      }
+
+      // water tiles get a thin translucent top plate sitting slightly below the top
+      if (tile.type === 'water') {
+        const plate = new THREE.Mesh(waterPlateGeo, waterPlateMat);
+        plate.position.set(p.x, top - 0.06, p.z);
+        group.add(plate);
+      }
     }
   }
+
+  // floating diorama: dark base slab + stepped rock skirt under the whole map
+  const mapW = grid.w * T;
+  const mapD = grid.h * T;
+  const cx = mapW / 2;
+  const cz = mapD / 2;
+  const overhang = 0.6;
+  const baseThick = 1.2;
+
+  function addSlab(name, w, h, d, color, y, parent) {
+    const key = `${name}:${w.toFixed(3)}:${h}:${d.toFixed(3)}`;
+    let geo = geoCache.get(key);
+    if (!geo) { geo = new THREE.BoxGeometry(w, h, d); geoCache.set(key, geo); geometries.push(geo); }
+    const mat = new THREE.MeshStandardMaterial({ color, flatShading: true });
+    disposables.push(mat);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.name = name;
+    mesh.position.set(cx, y, cz);
+    parent.add(mesh);
+    return mesh;
+  }
+
+  addSlab('mapBase', mapW + overhang * 2, baseThick, mapD + overhang * 2,
+    new THREE.Color(CONFIG.tileColors.wall).multiplyScalar(0.8), -baseThick / 2, group);
+
+  const skirt = new THREE.Group();
+  skirt.name = 'mapSkirt';
+  const skirtLevels = [
+    { scale: 0.84, thick: 0.5, shade: 0.7 },
+    { scale: 0.62, thick: 0.6, shade: 0.55 },
+    { scale: 0.4, thick: 0.7, shade: 0.4 },
+  ];
+  let topY = -baseThick;
+  for (const lvl of skirtLevels) {
+    const color = new THREE.Color(CONFIG.tileColors.wall).multiplyScalar(lvl.shade);
+    addSlab(`skirt-${lvl.scale}`, mapW * lvl.scale, lvl.thick, mapD * lvl.scale, color, topY - lvl.thick / 2, skirt);
+    topY -= lvl.thick;
+  }
+  group.add(skirt);
 
   group.userData.disposables = [...geometries, ...disposables];
   return group;
