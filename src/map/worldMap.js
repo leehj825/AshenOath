@@ -10,6 +10,7 @@ import { buildWorldIsland } from './worldIsland.js';
 import { buildWorldProps } from './worldProps.js';
 import { buildWorldLandmarks } from './worldLandmarks.js';
 import { buildWorldFeatures } from './worldFeatures.js';
+import { buildWorldTrees } from './worldTrees.js';
 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
 const PARTY_HEIGHT = 0.7;
@@ -265,6 +266,7 @@ export function createWorldMap(scene) {
     group.add(buildWorldProps(disposables));
     group.add(buildWorldLandmarks(disposables));
     group.add(buildWorldFeatures(disposables));
+    group.add(buildWorldTrees(disposables));
 
     const zoneNodesByZone = [];
     const roadsGroup = new THREE.Group();
