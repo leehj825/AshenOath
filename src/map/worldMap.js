@@ -41,6 +41,46 @@ function makeLabel(text) {
   return sprite;
 }
 
+const ZONE_RIBBON_COLORS = [0x6b5f55, 0x3f5a35, 0x4a5560, 0x7a4a3a, 0x3a2f45];
+
+function brighten(hex, factor) {
+  const c = new THREE.Color(hex);
+  const r = Math.round(Math.min(1, c.r * factor) * 255);
+  const g = Math.round(Math.min(1, c.g * factor) * 255);
+  const b = Math.round(Math.min(1, c.b * factor) * 255);
+  return (r << 16) | (g << 8) | b;
+}
+
+function makeBanner(zi, x, y, z, disposables) {
+  const g = new THREE.Group();
+  g.name = 'banner-' + zi;
+  g.position.set(x, y, z - 0.05);
+  const ribbonColor = Math.min(0xffffff, brighten(ZONE_RIBBON_COLORS[zi] ?? 0x6b5f55, 1.5));
+  const ribbonMat = new THREE.MeshStandardMaterial({ color: ribbonColor, flatShading: true });
+  const tailMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2f, flatShading: true });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x4a3524, flatShading: true });
+  const ribbon = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.5, 0.08), ribbonMat);
+  g.add(ribbon);
+  const tailGeo = new THREE.BoxGeometry(0.4, 0.4, 0.06);
+  const tailL = new THREE.Mesh(tailGeo, tailMat);
+  tailL.position.set(-1.5, 0, 0);
+  tailL.rotation.z = Math.PI / 4;
+  g.add(tailL);
+  const tailR = new THREE.Mesh(tailGeo, tailMat);
+  tailR.position.set(1.5, 0, 0);
+  tailR.rotation.z = -Math.PI / 4;
+  g.add(tailR);
+  const poleGeo = new THREE.BoxGeometry(0.08, 0.9, 0.08);
+  const poleL = new THREE.Mesh(poleGeo, poleMat);
+  poleL.position.set(-1.4, 0, 0);
+  g.add(poleL);
+  const poleR = new THREE.Mesh(poleGeo, poleMat);
+  poleR.position.set(1.4, 0, 0);
+  g.add(poleR);
+  disposables.push(ribbon, tailL, tailR, poleL, poleR, ribbonMat, tailMat, poleMat, tailGeo, poleGeo);
+  return g;
+}
+
 function makeNodeGeo() {
   return new THREE.CylinderGeometry(0.75, 0.85, 0.18, 10);
 }
@@ -299,6 +339,9 @@ export function createWorldMap(scene) {
       sprite.position.set(zx, 1.6, -3.6);
       group.add(sprite);
       disposables.push(sprite);
+      const banner = makeBanner(zi, zx, 1.6, -3.6, disposables);
+      group.add(banner);
+      disposables.push(banner);
       zoneNodesByZone.push(zoneNodes);
     }
 
