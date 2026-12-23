@@ -16,3 +16,4 @@ shield-guard-head-box verified: replaced closed-helmet sphere with box in shield
 201g2-map-trim verified
 201g2-map-trim verified (re-confirmed: tileTrim rim, 6 VARIANTS hue shifts, water top plate, geoCache+disposables; check 0 problems)
 201h1-map-config verified
+201h3-map-tests verified
