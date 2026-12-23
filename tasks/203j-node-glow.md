@@ -1,0 +1,7 @@
+milestone: M23
+check: node tools/accept5.mjs worldGlow && node tools/accept5.mjs worldNodes && node tools/accept5.mjs worldWalk && npx vitest run
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean.
+
+Part 10/12: glowing node pads. Edit ONLY src/map/worldMap.js (grep makeNode, lines ~45-85, and the update() function). In makeNode add a child mesh named 'nodeGlow': a flat CylinderGeometry(0.75, 0.75, 0.04, 20) disc under the node at local y just above ground, MeshStandardMaterial with emissive. IMPORTANT: copy the node's userData onto the child (child.userData = parent.userData) so picking and the worldNodes check still work, and do not change existing child meshes or counts. In build(), where node colours are set for cleared / available / locked, also set the glow colour+emissive: cleared green 0x4f7a3a, available gold 0xffd060, locked dark 0x333333 with no emissive. In update(dt) pulse emissiveIntensity of available glows between 0.5 and 1.2 with sin(time*3). Child is disposed with the node (it is in the parent hierarchy; make sure clearAll still disposes its geometry/material, push the child into disposables).
+
+If nothing needs fixing, make ONE tiny harmless edit: append the line "203j-node-glow verified" to AUDIT_LOG.md in the project root (create it if missing; NEVER use DEV_STATUS.md, the loop ignores it) so the task counts as changed.

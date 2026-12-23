@@ -1,0 +1,7 @@
+milestone: M23
+check: npm run build && node tools/playthrough.mjs 1 && node tools/smoke_battle.mjs && node tools/accept5.mjs worldIsland && node tools/accept5.mjs worldWalk && node tools/accept5.mjs worldRoads && npx vitest run
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean.
+
+Part 12/12: verification and cleanup. Run npx vitest run, npm run build, node tools/playthrough.mjs 1, node tools/smoke_battle.mjs and the accept5 checks worldIslandH worldIsland worldCoast worldLandA worldLandB worldLandC worldLava worldTrees worldBanners worldGlow worldMist worldProps worldNodes worldRoads worldWalk. If any fails, fix the smallest thing in src/ only. Also check that nothing in the world map overlaps badly: roads/mountains/river from M22 must sit on land (use islandHeight for their base y if they float above the sea or sink into hills; edit only src/map/worldMap.js for that), and props from src/map/worldProps.js must not float: set each prop group base y to islandHeight at its position if it is easy; otherwise leave it.
+
+If nothing needs fixing, make ONE tiny harmless edit: append the line "203l-world-final verified" to AUDIT_LOG.md in the project root (create it if missing; NEVER use DEV_STATUS.md, the loop ignores it) so the task counts as changed.

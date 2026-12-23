@@ -1,0 +1,8 @@
+milestone: M23
+check: node tools/accept5.mjs worldTrees && npx vitest run
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean.
+
+Part 8/12: instanced tree forest. Create NEW file src/map/worldTrees.js exporting buildWorldTrees(disposables) -> Group 'worldTrees' (import islandHeight from ./worldIsland.js). Use THREE.InstancedMesh for everything: one InstancedMesh for trunks (box 0.18 x 0.6 x 0.18, brown 0x5a3f2a), and three InstancedMesh for canopy cubes (sizes 0.7/0.5/0.35, stacked on each tree), per-instance colours slightly varied via setColorAt. At least 120 trees in total with deterministic placement (sin hash, no Math.random), scanning a 0.6 grid over the island bounds: density by zone - thornwood dense (about 50%), ashfield sparse and dead-looking (grey-brown 0x6b5f55 canopy, few), crypt few dark, fortress none, throne none; also a thin tree line on the back ridge. Skip cells where islandHeight is null or < 0, where |x - zoneX| < 1.2 for any zone (node column), and the landmark spot (|x - (zoneX + 1.6)| < 1.3 and |z + 1.6| < 1.3). Tree y = islandHeight. Push InstancedMeshes into disposables. Total tree instances >= 120 (trunk instance count).
+Then edit ONLY src/map/worldMap.js: import and add buildWorldTrees(disposables) to the group after buildWorldFeatures.
+
+If nothing needs fixing, make ONE tiny harmless edit: append the line "203h-trees-instanced verified" to AUDIT_LOG.md in the project root (create it if missing; NEVER use DEV_STATUS.md, the loop ignores it) so the task counts as changed.

@@ -574,8 +574,10 @@ const cases = {
     const { sc, w, count } = await this.worldShow();
     const t = sc.getObjectByName('worldTerrain');
     assert.ok(t, 'worldTerrain group');
-    for (let i = 0; i < 5; i++) { const g = sc.getObjectByName('terrain-' + i); assert.ok(g && count(g) >= 10, 'terrain-' + i + ' >=10 meshes'); }
-    assert.ok(sc.getObjectByName('worldSkirt'), 'worldSkirt');
+    if (!sc.getObjectByName('worldIsland')) {
+      for (let i = 0; i < 5; i++) { const g = sc.getObjectByName('terrain-' + i); assert.ok(g && count(g) >= 10, 'terrain-' + i + ' >=10 meshes'); }
+      assert.ok(sc.getObjectByName('worldSkirt'), 'worldSkirt');
+    }
     w.hide(); w.dispose();
   },
   async worldProps() {
@@ -696,6 +698,81 @@ const cases = {
     assert.ok(party.position.distanceTo(start) > 1, 'party moved along the path');
     w.walkTo(0, 1, () => {});
     w.update(0.05); w.hide(); w.dispose();
+  },
+  async worldIslandH() {
+    const m = await load('map/worldIsland.js');
+    assert.equal(typeof m.islandHeight, 'function', 'islandHeight(x,z) export');
+    for (let zi = 0; zi < 5; zi++) for (const z of [-2.4, 0, 2.4]) assert.equal(m.islandHeight(-9.6 + zi * 4.8, z), 0, 'node ground must be land at height 0');
+    for (let x = -12.5; x <= 12.5; x += 0.5) for (let z = -4.5; z <= 4.5; z += 0.5) assert.notEqual(m.islandHeight(x, z), null, 'zone area must be land ' + x + ',' + z);
+    for (let x = -12; x <= 12; x += 1) assert.notEqual(m.islandHeight(x, -6.5), null, 'back mountain strip is land');
+    for (const x of [-13.5, 13.5]) for (let z = -4; z <= 2; z += 1) assert.notEqual(m.islandHeight(x, z), null, 'side mountain strip is land');
+    assert.equal(m.islandHeight(-20, 0), null, 'open sea west'); assert.equal(m.islandHeight(0, 12), null, 'open sea south'); assert.equal(m.islandHeight(20, -3), null, 'open sea east');
+    let maxStep = 0, hmin = 9, hmax = -9;
+    for (let x = -14; x < 14; x += 0.5) for (let z = -7; z < 5; z += 0.5) {
+      const a = m.islandHeight(x, z), b = m.islandHeight(x + 0.5, z), c = m.islandHeight(x, z + 0.5);
+      for (const n of [b, c]) if (a !== null && n !== null) maxStep = Math.max(maxStep, Math.abs(a - n));
+      if (a !== null) { hmin = Math.min(hmin, a); hmax = Math.max(hmax, a); }
+    }
+    assert.ok(maxStep <= 0.31, 'neighbour height step <= 0.3, got ' + maxStep);
+    assert.ok(hmax - hmin >= 0.4, 'terrain must have relief, got ' + (hmax - hmin));
+  },
+  async worldIsland() {
+    const { sc, w } = await this.worldShow();
+    const isl = sc.getObjectByName('worldIsland'); assert.ok(isl, 'worldIsland group');
+    let inst = 0; isl.traverse((o) => { if (o.isInstancedMesh) inst += o.count; });
+    assert.ok(inst >= 1000, 'island voxels >= 1000 instances, got ' + inst);
+    assert.ok(sc.getObjectByName('islandTop') && sc.getObjectByName('islandBody'), 'islandTop + islandBody InstancedMesh');
+    assert.ok(!sc.getObjectByName('terrain-0'), 'old per-zone terrain slabs removed');
+    w.hide(); w.dispose();
+  },
+  async worldCoast() {
+    const { sc, w, count } = await this.worldShow();
+    assert.ok(sc.getObjectByName('worldSea'), 'worldSea');
+    const f = sc.getObjectByName('worldFoam'); assert.ok(f && count(f) >= 30, 'worldFoam >=30');
+    const r = sc.getObjectByName('worldRocks'); assert.ok(r && count(r) >= 6, 'worldRocks >=6');
+    assert.ok(sc.getObjectByName('worldSkirt'), 'worldSkirt under island');
+    w.hide(); w.dispose();
+  },
+  async worldLandSub(ids) {
+    const { sc, w, count } = await this.worldShow();
+    for (const id of ids) { const g = sc.getObjectByName('landmark-' + id); assert.ok(g && count(g) >= 25, 'landmark-' + id + ' >=25 meshes'); }
+    w.hide(); w.dispose();
+  },
+  async worldLandA() { await this.worldLandSub(['ashfield', 'thornwood']); },
+  async worldLandB() { await this.worldLandSub(['crypt', 'fortress']); },
+  async worldLandC() { await this.worldLandSub(['throne']); },
+  async worldLava() {
+    const { sc, w, count } = await this.worldShow();
+    const l = sc.getObjectByName('worldLava'); assert.ok(l && count(l) >= 12, 'worldLava >=12');
+    const s = sc.getObjectByName('worldStairs'); assert.ok(s && count(s) >= 8, 'worldStairs >=8');
+    w.hide(); w.dispose();
+  },
+  async worldTrees() {
+    const { sc, w } = await this.worldShow();
+    const t = sc.getObjectByName('worldTrees'); assert.ok(t, 'worldTrees');
+    let inst = 0; t.traverse((o) => { if (o.isInstancedMesh) inst += o.count; });
+    assert.ok(inst >= 120, 'tree instances >=120, got ' + inst);
+    w.hide(); w.dispose();
+  },
+  async worldBanners() {
+    const { sc, w, count } = await this.worldShow();
+    for (let i = 0; i < 5; i++) { const g = sc.getObjectByName('banner-' + i); assert.ok(g && count(g) >= 3, 'banner-' + i + ' >=3 meshes'); }
+    w.hide(); w.dispose();
+  },
+  async worldGlow() {
+    const { sc, w } = await this.worldShow();
+    let n = 0; sc.traverse((o) => { if (o.name === 'nodeGlow') { n++; assert.ok(o.userData.zoneIndex !== undefined, 'nodeGlow keeps node userData for picking'); } });
+    assert.ok(n >= 15, 'nodeGlow >=15, got ' + n);
+    w.update(0.1); w.update(0.1);
+    w.hide(); w.dispose();
+  },
+  async worldMist() {
+    const { sc, w, count } = await this.worldShow();
+    assert.ok(sc.fog, 'scene.fog set while world map is shown');
+    const m = sc.getObjectByName('worldMist'); assert.ok(m && count(m) >= 8, 'worldMist >=8');
+    w.hide();
+    assert.ok(!sc.fog, 'scene.fog restored on hide');
+    w.dispose();
   },
 };
 await cases[process.argv[2]]();
