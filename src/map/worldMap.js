@@ -7,6 +7,7 @@ import { isNodeAvailable, nodeId } from '../core/campaign.js';
 import { buildFigure } from '../entities/rig/figure.js';
 import { LOOKS } from '../entities/rig/looks.js';
 import { buildWorldTerrain } from './worldTerrain.js';
+import { buildWorldProps } from './worldProps.js';
 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
 const PARTY_HEIGHT = 0.7;
@@ -138,6 +139,7 @@ export function createWorldMap(scene) {
     group.add(base);
     disposables.push(base);
     group.add(buildWorldTerrain(disposables));
+    group.add(buildWorldProps(disposables));
 
     const zoneNodesByZone = [];
     for (let zi = 0; zi < ZONES.length; zi += 1) {
