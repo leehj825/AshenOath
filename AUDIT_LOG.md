@@ -1,5 +1,6 @@
 # AUDIT_LOG
 
+- 203d-landmarks-a verified
 - 202f-world-props verified: new src/map/worldProps.js (mulberry32 PRNG, 5 props-<id> sub-groups ≥25 meshes each) wired into worldMap.js; accept5 worldProps + worldWalk + vitest (271) pass.
 - 199g-save-compat verified: pre-M18 saves lacking jp/mastered/subSkills/owned/jobLog load safely.
   applyRoster skips missing fields (no throw) and preserves level via `entry.level ?? unit.level`;
