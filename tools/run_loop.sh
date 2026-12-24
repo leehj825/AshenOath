@@ -163,7 +163,7 @@ do_task() { # taskfile ; returns 0 done, 1 blocked
       [ $rc -eq 124 ] && fail="$timeout_msg
 $fail"
     fi
-    log "$TASKNAME attempt $ATTEMPT failed: $(printf '%s' "$fail" | head -3 | tr '\n' ' ')"
+    log "$TASKNAME attempt $ATTEMPT failed: $(printf '%s' "$fail" | grep -v "Multiple instances of Three" | head -3 | tr '\n' ' ')"
     if [ "$ATTEMPT" -gt "$MAX_FIX" ]; then
       git stash -q -u -m "blocked $TASKNAME" 2>/dev/null
       mv "$tf" "$tf.blocked"; write_status blocked "$TASKNAME" "$fail"
