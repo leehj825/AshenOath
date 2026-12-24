@@ -1,10 +1,11 @@
-// 5권역 디오라마 해안 연출 (바다·흰물결·바위·섬 밑 스커트, 순수 렌더)
+// 5권역 디오라마 해안 연출 (바다·얕은 물·해안 거품·바위·밑 스커트, 순수 렌더)
+// 거품과 얕은 물은 실제 섬 윤곽(islandHeight)을 따라 놓는다.
 
 import * as THREE from 'three';
-import { islandHeight } from './worldIsland.js';
+import { islandHeight, ISLAND_BOUNDS } from './worldIsland.js';
 
-const CENTER = { x: 0, z: -1.25 };
-const FOAM_DIR = 36;
+const STEP = 0.5;
+const SEA_Y = -0.4;
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -17,103 +18,142 @@ function mulberry32(seed) {
   };
 }
 
-// 중심에서 바깥으로 걸어 마지막 육지 셀(해안선) 찾기
-function coastPoint(angle) {
-  const step = 0.5;
-  const maxSteps = 40;
-  let lastX = CENTER.x, lastZ = CENTER.z;
-  for (let s = 1; s <= maxSteps; s += 1) {
-    const x = CENTER.x + Math.cos(angle) * s * step;
-    const z = CENTER.z + Math.sin(angle) * s * step;
-    if (islandHeight(x, z) === null) break;
-    lastX = x;
-    lastZ = z;
-  }
-  return { x: lastX, z: lastZ, h: islandHeight(lastX, lastZ) };
-}
-
 export function buildWorldCoast(disposables) {
   const root = new THREE.Group();
   root.name = 'worldCoast';
+  const rng = mulberry32(0x51a5);
 
-  const seaGeo = new THREE.PlaneGeometry(48, 28);
-  const foamGeo = new THREE.BoxGeometry(0.6, 0.05, 0.6);
-  const rockGeo = new THREE.IcosahedronGeometry(0.4, 0);
-  disposables.push(seaGeo, foamGeo, rockGeo);
+  // 칸 격자: 육지/물 구분 + 해안으로부터의 거리
+  const nx = Math.ceil((ISLAND_BOUNDS.maxX - ISLAND_BOUNDS.minX) / STEP) + 8;
+  const nz = Math.ceil((ISLAND_BOUNDS.maxZ - ISLAND_BOUNDS.minZ) / STEP) + 8;
+  const x0 = ISLAND_BOUNDS.minX - 4;
+  const z0 = ISLAND_BOUNDS.minZ - 4;
+  const land = new Uint8Array(nx * nz);
+  const dist = new Int16Array(nx * nz).fill(-1);
+  const at = (i, j) => j * nx + i;
+  const cxOf = (i) => x0 + (i + 0.5) * STEP;
+  const czOf = (j) => z0 + (j + 0.5) * STEP;
+  let frontier = [];
+  for (let j = 0; j < nz; j += 1) {
+    for (let i = 0; i < nx; i += 1) {
+      if (islandHeight(cxOf(i), czOf(j)) !== null) { land[at(i, j)] = 1; dist[at(i, j)] = 0; }
+    }
+  }
+  for (let j = 0; j < nz; j += 1) {
+    for (let i = 0; i < nx; i += 1) {
+      if (land[at(i, j)]) continue;
+      const touch = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => {
+        const a = i + dx, b = j + dz;
+        return a >= 0 && b >= 0 && a < nx && b < nz && land[at(a, b)];
+      });
+      if (touch) { dist[at(i, j)] = 1; frontier.push([i, j]); }
+    }
+  }
+  while (frontier.length) {
+    const next = [];
+    for (const [i, j] of frontier) {
+      const d = dist[at(i, j)];
+      if (d >= 4) continue;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const a = i + dx, b = j + dz;
+        if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
+        if (!land[at(a, b)] && dist[at(a, b)] === -1) { dist[at(a, b)] = d + 1; next.push([a, b]); }
+      }
+    }
+    frontier = next;
+  }
 
-  const sea = new THREE.Mesh(
-    seaGeo,
-    new THREE.MeshStandardMaterial({
-      color: 0x16324a,
-      transparent: true,
-      opacity: 0.8,
-      flatShading: true,
-    }),
-  );
+  // 바다 판
+  const seaGeo = new THREE.PlaneGeometry(160, 110);
+  const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({
+    color: 0x1b3d5a, transparent: true, opacity: 0.92, flatShading: true,
+  }));
   sea.name = 'worldSea';
   sea.rotation.x = -Math.PI / 2;
-  sea.position.set(0, -0.4, CENTER.z);
-  disposables.push(sea);
+  sea.position.set(0, SEA_Y, -1.25);
+  disposables.push(sea, seaGeo);
   root.add(sea);
 
+  // 얕은 물 띠 (해안에서 3칸까지, 멀수록 진하게)
+  const shallow = [];
+  const foamCells = [];
+  for (let j = 0; j < nz; j += 1) {
+    for (let i = 0; i < nx; i += 1) {
+      const d = dist[at(i, j)];
+      if (land[at(i, j)] || d < 1 || d > 3) continue;
+      shallow.push({ x: cxOf(i), z: czOf(j), d });
+      if (d === 1) foamCells.push({ x: cxOf(i), z: czOf(j) });
+    }
+  }
+  const shGeo = new THREE.BoxGeometry(STEP, 0.04, STEP);
+  const shMat = new THREE.MeshStandardMaterial({ flatShading: true, transparent: true, opacity: 0.85 });
+  const shMesh = new THREE.InstancedMesh(shGeo, shMat, shallow.length);
+  shMesh.name = 'worldShallows';
+  const mtx = new THREE.Matrix4();
+  const col = new THREE.Color();
+  const SH = [0x4f93a8, 0x3a7894, 0x2b5d7e];
+  shallow.forEach((c, k) => {
+    mtx.makeTranslation(c.x, SEA_Y + 0.02, c.z);
+    shMesh.setMatrixAt(k, mtx);
+    col.set(SH[c.d - 1]).multiplyScalar(0.92 + rng() * 0.16);
+    shMesh.setColorAt(k, col);
+  });
+  shMesh.instanceMatrix.needsUpdate = true;
+  if (shMesh.instanceColor) shMesh.instanceColor.needsUpdate = true;
+  disposables.push(shMesh, shGeo, shMat);
+  root.add(shMesh);
+
+  // 해안 거품: 물가 첫 칸 위에 흰 조각
   const foam = new THREE.Group();
   foam.name = 'worldFoam';
-  const rng = mulberry32(0x51a5);
-  for (let i = 0; i < FOAM_DIR; i += 1) {
-    const angle = (i / FOAM_DIR) * Math.PI * 2;
-    const c = coastPoint(angle);
-    if (c.h === null) continue;
-    const mat = new THREE.MeshStandardMaterial({
-      color: 0xdfeaf5,
-      flatShading: true,
-      emissive: 0x2a4a6a,
-      emissiveIntensity: 0.15,
-    });
-    const mesh = new THREE.Mesh(foamGeo, mat);
-    mesh.position.set(c.x, 0.0, c.z);
+  const foamGeo = new THREE.BoxGeometry(0.42, 0.05, 0.3);
+  const foamMat = new THREE.MeshStandardMaterial({
+    color: 0xe6f1fa, flatShading: true, emissive: 0x2a4a6a, emissiveIntensity: 0.2, transparent: true, opacity: 0.9,
+  });
+  disposables.push(foamGeo, foamMat);
+  for (const c of foamCells) {
+    if (rng() < 0.3) continue;
+    const mesh = new THREE.Mesh(foamGeo, foamMat);
+    mesh.position.set(c.x + (rng() - 0.5) * 0.2, SEA_Y + 0.06, c.z + (rng() - 0.5) * 0.2);
     mesh.rotation.y = rng() * Math.PI;
-    mesh.scale.setScalar(0.8 + rng() * 0.5);
+    mesh.scale.setScalar(0.7 + rng() * 0.6);
     foam.add(mesh);
-    disposables.push(mat);
   }
   root.add(foam);
 
+  // 바위섬: 해안 2~4칸 바깥에 드문드문
   const rocks = new THREE.Group();
   rocks.name = 'worldRocks';
-  for (let i = 0; i < FOAM_DIR; i += 4) {
-    const angle = (i / FOAM_DIR) * Math.PI * 2;
-    const c = coastPoint(angle);
-    if (c.h === null) continue;
+  const rockGeo = new THREE.IcosahedronGeometry(0.4, 0);
+  disposables.push(rockGeo);
+  const farCells = shallow.filter(c => c.d >= 2);
+  for (let k = 0; k < 16 && farCells.length; k += 1) {
+    const c = farCells[Math.floor(rng() * farCells.length)];
     const mat = new THREE.MeshStandardMaterial({ color: 0x4a4a55, flatShading: true });
     const mesh = new THREE.Mesh(rockGeo, mat);
-    mesh.position.set(c.x + Math.cos(angle) * 0.5, 0.0, c.z + Math.sin(angle) * 0.5);
-    mesh.scale.setScalar(0.7 + rng() * 0.6);
+    const sc = 0.6 + rng() * 1.0;
+    mesh.position.set(c.x, SEA_Y + 0.1 * sc, c.z);
+    mesh.scale.set(sc, sc * (0.8 + rng() * 0.8), sc);
+    mesh.rotation.y = rng() * 3;
     rocks.add(mesh);
     disposables.push(mat);
   }
   root.add(rocks);
 
+  // 섬 밑동 스커트: 섬 아래로 늘어진 뾰족한 바위
   const skirt = new THREE.Group();
   skirt.name = 'worldSkirt';
-  const skirtLevels = [
-    { scale: 0.92, thick: 0.4, shade: 0.7 },
-    { scale: 0.7, thick: 0.55, shade: 0.55 },
-    { scale: 0.5, thick: 0.65, shade: 0.45 },
-    { scale: 0.32, thick: 0.8, shade: 0.35 },
-  ];
-  let topY = -0.2;
-  for (const lvl of skirtLevels) {
-    const geo = new THREE.BoxGeometry(24 * lvl.scale, lvl.thick, 9 * lvl.scale);
-    const mat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(0x3a3a42).multiplyScalar(lvl.shade),
-      flatShading: true,
-    });
-    const slab = new THREE.Mesh(geo, mat);
-    slab.name = 'skirt-' + lvl.scale;
-    slab.position.set(0, topY - lvl.thick / 2, CENTER.z);
-    skirt.add(slab);
-    disposables.push(slab, geo);
-    topY -= lvl.thick;
+  const coneGeo = new THREE.ConeGeometry(1.0, 2.4, 5);
+  disposables.push(coneGeo);
+  for (let k = 0; k < 10; k += 1) {
+    const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x3a3a42).multiplyScalar(0.5 + rng() * 0.3), flatShading: true });
+    const cone = new THREE.Mesh(coneGeo, mat);
+    cone.rotation.x = Math.PI;
+    const sc = 0.6 + rng() * 1.1;
+    cone.scale.set(sc, sc, sc);
+    cone.position.set(-8 + rng() * 16, -3.4 - sc * 0.6, -1.25 + (rng() - 0.5) * 6);
+    skirt.add(cone);
+    disposables.push(mat);
   }
   root.add(skirt);
 

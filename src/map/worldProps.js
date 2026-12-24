@@ -2,6 +2,8 @@
 
 import * as THREE from 'three';
 import { ZONES } from '../entities/zones.js';
+import { zoneCenter, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
+import { islandHeight } from './worldIsland.js';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -12,6 +14,11 @@ function mulberry32(seed) {
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
+}
+
+function blocked(x, z) {
+  return nearestNodeDist(x, z) < 1.3 || nearestLandmarkDist(x, z) < 2.0 || roadDist(x, z) < 0.7
+    || polyDist(x, z, RIVER_PATH) < 0.9 || polyDist(x, z, LAVA_PATH) < 0.9;
 }
 
 const GEO = {
@@ -34,23 +41,25 @@ const ZONE_STYLE = {
 
 function placeZone(root, zi, disposables) {
   const zone = ZONES[zi];
-  const zx = -9.6 + zi * 4.8;
   const rng = mulberry32(0x5e8 + zi * 0x9e37);
   const style = ZONE_STYLE[zone.id];
 
   const grp = new THREE.Group();
   grp.name = 'props-' + zone.id;
 
-  for (let k = 0; k < 28; k += 1) {
-    const side = k % 2 === 0 ? -1 : 1;
-    const dx = side * (1.4 + (k % 3) * 0.7);
-    const x = zx + dx;
-    const rz = -4 + (k * 0.6) % 8;
-    if (Math.abs(x - zx) < 1.2) continue;
+  const [cx, cz] = zoneCenter(zi);
+  let placed = 0;
+  for (let k = 0; k < 400 && placed < 28; k += 1) {
+    const ang = rng() * Math.PI * 2;
+    const rad = 1.2 + rng() * 4.2;
+    const x = cx + Math.cos(ang) * rad;
+    const z = cz + Math.sin(ang) * rad * 0.8;
+    const h = islandHeight(x, z);
+    if (h === null || h < -0.05 || blocked(x, z)) continue;
 
-    const geo = GEO[GEO_KEYS[k % GEO_KEYS.length]];
-    const color = style.cols[k % style.cols.length];
-    const accent = k % 5 === 0;
+    const geo = GEO[GEO_KEYS[placed % GEO_KEYS.length]];
+    const color = style.cols[placed % style.cols.length];
+    const accent = placed % 5 === 0;
     const mat = new THREE.MeshStandardMaterial({
       color,
       flatShading: true,
@@ -58,11 +67,13 @@ function placeZone(root, zi, disposables) {
       emissiveIntensity: accent ? style.em : 0,
     });
     const mesh = new THREE.Mesh(geo, mat);
-    mesh.position.set(x, 0.25, rz);
+    const sc = 0.7 + rng() * 0.7;
+    mesh.position.set(x, h + 0.25 * sc, z);
     mesh.rotation.y = rng() * Math.PI;
-    mesh.scale.setScalar(0.8 + rng() * 0.4);
+    mesh.scale.setScalar(sc);
     grp.add(mesh);
     disposables.push(mat);
+    placed += 1;
   }
 
   root.add(grp);

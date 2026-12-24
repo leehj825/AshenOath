@@ -1,80 +1,107 @@
 // worldIsland.js — pure deterministic height field + voxel island renderer (M23 / 203b)
 import * as THREE from 'three';
-import { NODE_POSITIONS, zoneCenter, nodePosition, NODE_FLAT_R } from './worldLayout.js';
+import { zoneCenter, NODE_FLAT_R, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 
-export const ISLAND_BOUNDS = { minX: -15, maxX: 15, minZ: -8, maxZ: 5.5 };
+export const ISLAND_BOUNDS = { minX: -16, maxX: 16, minZ: -9.5, maxZ: 7 };
 
-const FALL = 1.5; // node-edge falloff window
+const CZ = -1.25; // island centre z
 
 const smoothstep = (e0, e1, x) => {
   const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
   return t * t * (3 - 2 * t);
 };
 
-// superellipse land test with coast wobble; centred z = -1.25
-function inLand(x, z) {
-  const ax = Math.abs(x) / 15;
-  const az = Math.abs(z + 1.25) / 7;
-  const metric = Math.pow(ax, 5) + Math.pow(az, 5);
-  const wobble = 0.06 * Math.sin(0.35 * x) + 0.05 * Math.cos(0.5 * z + 1.0);
-  if (metric <= 1 + wobble) return true;
-  // explicit strips that the superellipse alone under-covers
-  if (z <= -5.5 && Math.abs(x) <= 12.5) return true; // back mountain strip
-  if (Math.abs(Math.abs(x) - 13.5) <= 1.0 && z >= -4 && z <= 2) return true; // side strips
-  return false;
+const hash2 = (ix, iz) => {
+  const v = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+function vnoise(x, z) {
+  const ix = Math.floor(x), iz = Math.floor(z);
+  const fx = x - ix, fz = z - iz;
+  const sx = fx * fx * (3 - 2 * fx), sz = fz * fz * (3 - 2 * fz);
+  const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+  return a + (b - a) * sx + (c - a) * sz + (a - b - c + d) * sx * sz;
+}
+function fbm(x, z) {
+  return (vnoise(x, z) * 0.55 + vnoise(x * 2.1 + 7.3, z * 2.1 - 3.1) * 0.3 + vnoise(x * 4.3 - 5.2, z * 4.3 + 9.7) * 0.15);
+}
+export { fbm };
+
+// 해안선 지표: 1 이하면 육지. 덩어리진 곡선 윤곽 + 만(bay)
+function coastMetric(x, z) {
+  const u = x / 15.6;
+  const v = (z - CZ) / 7.9;
+  let m = Math.pow(Math.abs(u), 2.4) + Math.pow(Math.abs(v), 2.4);
+  m += (fbm(x * 0.2 + 3.1, z * 0.2 - 1.7) - 0.5) * 1.5;
+  m += (vnoise(x * 0.6, z * 0.6) - 0.5) * 0.22;
+  m += 0.2 * Math.sin(x * 0.5 + 1.0) + 0.12 * Math.sin(x * 1.2 + z * 0.8) + 0.1 * Math.sin(z * 0.9 + x * 0.3);
+  // 노드·지표 주변은 반드시 육지
+  const near = Math.min(nearestNodeDist(x, z), nearestLandmarkDist(x, z) - 0.8);
+  m -= 1.2 * (1 - smoothstep(3, 6, near));
+  return m;
 }
 
-// distance in the xz plane to the nearest of the 15 node positions
-function nearestNodeDist(x, z) {
-  let best = Infinity;
-  for (let zi = 0; zi < NODE_POSITIONS.length; zi++) {
-    for (let ni = 0; ni < NODE_POSITIONS[zi].length; ni++) {
-      const p = nodePosition(zi, ni);
-      const dx = x - p[0];
-      const dz = z - p[1];
-      const d = Math.sqrt(dx * dx + dz * dz);
-      if (d < best) best = d;
-    }
+function inLand(x, z) {
+  return coastMetric(x, z) <= 1;
+}
+
+const ZONE_AMP = [0.8, 1.5, 0.7, 1.3, 2.0];
+function zoneWeights(x, z, sigma) {
+  const w = [];
+  let tot = 0;
+  for (let i = 0; i < 5; i += 1) {
+    const c = zoneCenter(i);
+    const d2 = (x - c[0]) * (x - c[0]) + (z - c[1]) * (z - c[1]);
+    const v = Math.exp(-d2 / (2 * sigma * sigma));
+    w.push(v);
+    tot += v;
   }
-  return best;
+  return w.map(v => v / (tot || 1));
 }
 
 function islandHeight(x, z) {
-  if (!inLand(x, z)) return null;
-  const d = nearestNodeDist(x, z);
+  const m = coastMetric(x, z);
+  if (m > 1) return null;
+  const dn = nearestNodeDist(x, z);
+  const dl = nearestLandmarkDist(x, z);
+  const dr = roadDist(x, z);
+  const dRiver = polyDist(x, z, RIVER_PATH);
+  const dLava = polyDist(x, z, LAVA_PATH);
 
-  // flat node pad: exactly 0 within NODE_FLAT_R of any node position
-  if (d <= NODE_FLAT_R) return 0;
+  // 구릉·고원: 노이즈를 smoothstep으로 눌러 평평한 윗면과 절벽을 만든다
+  const w = zoneWeights(x, z, 3.2);
+  let amp = 0;
+  for (let i = 0; i < 5; i += 1) amp += w[i] * ZONE_AMP[i];
+  const n = fbm(x * 0.2 + 11.3, z * 0.2 + 4.7);
+  let h = amp * smoothstep(0.38, 0.62, n);
+  h += 0.25 * (vnoise(x * 0.9, z * 0.9) - 0.5); // 잔 요철
 
-  // terrain shape
-  const ax = Math.abs(x) / 15;
-  const az = Math.abs(z + 1.25) / 7;
-  const coast = Math.pow(ax, 5) + Math.pow(az, 5);
-  let h = 0;
-  h -= 0.2 * smoothstep(0.85, 1.05, coast);                          // beach dip at the coast
-  h += 0.30 * smoothstep(-6.5, -4.5, z) * (1 - smoothstep(-4.5, -3, z)); // back ridge
-  h += 0.12 * Math.sin(0.35 * x + 1.3) * Math.cos(0.3 * z);              // rolling hills
-  h += 0.15 * smoothstep(11.5, 13.5, Math.abs(x)) * (1 - smoothstep(2, 4, Math.abs(z))); // side strips
+  // 해안: 가장자리로 갈수록 낮아져 모래 해변
+  h *= 1 - smoothstep(0.7, 0.96, m);
+  if (m > 0.92) h = -0.2;
 
-  // node-edge falloff keeps neighbour steps small away from the flat pads
-  const fall = smoothstep(0, FALL, d - NODE_FLAT_R);
-  h *= fall;
+  // 노드 터, 지표 터, 길은 평평하게
+  h *= smoothstep(0, 1.7, dn - NODE_FLAT_R);
+  h *= smoothstep(0, 1.6, dl - 1.5);
+  h *= smoothstep(0.45, 1.5, dr);
 
-  const q = Math.round(h * 10) / 10;
-  return Math.max(-0.2, Math.min(0.7, q));
+  // 강·용암 바닥
+  const carved = 1 - Math.max(smoothstep(1.7, 0.5, dRiver), smoothstep(1.5, 0.45, dLava));
+  h *= carved;
+  if (dRiver < 0.55 || dLava < 0.5) h = Math.min(h, -0.12);
+
+  if (dn <= NODE_FLAT_R) return 0;
+  const q = Math.round(h / 0.2) * 0.2;
+  return Math.max(-0.2, Math.min(2.4, Math.round(q * 10) / 10));
 }
 
 export { islandHeight };
 
-const ZONE_COLORS = [0x6b5f55, 0x3f5a35, 0x4a5560, 0x7a4a3a, 0x3a2f45];
-const BACK = new THREE.Color(0x6a7280);
+const ZONE_COLORS = [0x6b5f55, 0x3f5a35, 0x4a5560, 0x7a4a3a, 0x3a2f45].map(c => new THREE.Color(c));
+const ROCK = new THREE.Color(0x77736c);
 const SAND = new THREE.Color(0xc2b280);
+const WET = new THREE.Color(0x4a5a58);
 const BODY = new THREE.Color(0x4a3b30);
-
-function speck(cx, cz) {
-  const n = (Math.floor(cx * 100) * 7 + Math.floor(cz * 100) * 13) % 11;
-  return 0.88 + (Math.abs(n) / 10) * 0.02;
-}
 
 export function buildWorldIsland(disposables) {
   const terrain = new THREE.Group();
@@ -84,29 +111,45 @@ export function buildWorldIsland(disposables) {
 
   const step = 0.5;
   const cells = [];
-  for (let cx = ISLAND_BOUNDS.minX + step / 2; cx <= ISLAND_BOUNDS.maxX; cx += step) {
-    for (let cz = ISLAND_BOUNDS.minZ + step / 2; cz <= ISLAND_BOUNDS.maxZ; cz += step) {
+  const key = (ix, iz) => ix + ',' + iz;
+  const map = new Map();
+  for (let ix = 0; ix * step + ISLAND_BOUNDS.minX < ISLAND_BOUNDS.maxX; ix += 1) {
+    for (let iz = 0; iz * step + ISLAND_BOUNDS.minZ < ISLAND_BOUNDS.maxZ; iz += 1) {
+      const cx = ISLAND_BOUNDS.minX + (ix + 0.5) * step;
+      const cz = ISLAND_BOUNDS.minZ + (iz + 0.5) * step;
       const h = islandHeight(cx, cz);
       if (h === null) continue;
-      cells.push({ x: cx, z: cz, h });
+      const c = { x: cx, z: cz, h, ix, iz, ed: 0 };
+      cells.push(c);
+      map.set(key(ix, iz), c);
     }
   }
-
-  const zi = (x, z) => {
-    let best = Infinity, out = 0;
-    for (let i = 0; i < ZONE_COLORS.length; i++) {
-      const c = zoneCenter(i);
-      const dx = x - c[0];
-      const dz = z - c[1];
-      const d = dx * dx + dz * dz;
-      if (d < best) { best = d; out = i; }
+  // 해안에서 안쪽으로의 거리(칸): 섬 밑동을 뾰족하게 만든다
+  let frontier = [];
+  for (const c of cells) {
+    const edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dz]) => !map.has(key(c.ix + dx, c.iz + dz)));
+    if (edge) { c.ed = 1; frontier.push(c); }
+  }
+  while (frontier.length) {
+    const next = [];
+    for (const c of frontier) {
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const o = map.get(key(c.ix + dx, c.iz + dz));
+        if (o && o.ed === 0) { o.ed = c.ed + 1; next.push(o); }
+      }
     }
-    return out;
-  };
-  const zoneCol = (x, z, h) => {
-    let c = new THREE.Color(ZONE_COLORS[zi(x, z)]);
-    if (h < 0) c = c.clone().lerp(SAND, 0.6);
-    else if (z < -4.5) c = c.clone().lerp(BACK, 0.5);
+    frontier = next;
+  }
+
+  const topCol = (x, z, h) => {
+    const w = zoneWeights(x, z, 2.0);
+    const c = new THREE.Color(0, 0, 0);
+    for (let i = 0; i < 5; i += 1) c.r += ZONE_COLORS[i].r * w[i], c.g += ZONE_COLORS[i].g * w[i], c.b += ZONE_COLORS[i].b * w[i];
+    const n = fbm(x * 0.5 + 2, z * 0.5 + 8);
+    c.multiplyScalar(0.8 + n * 0.4);
+    if (h < -0.05) return c.lerp(SAND, 0.65);
+    if (h < 0.01 && polyDist(x, z, RIVER_PATH) < 1.1) return c.lerp(WET, 0.5);
+    if (h > 1.0) c.lerp(ROCK, Math.min(0.7, (h - 1.0) * 0.45));
     return c;
   };
 
@@ -120,18 +163,21 @@ export function buildWorldIsland(disposables) {
   const m = new THREE.Matrix4();
   const s = new THREE.Vector3();
   const p = new THREE.Vector3();
+  const qt = new THREE.Quaternion();
   const col = new THREE.Color();
   for (let i = 0; i < cells.length; i++) {
-    const { x, z, h } = cells[i];
-    p.set(x, h, z); s.set(1, 1, 1); m.compose(p, new THREE.Quaternion(), s);
+    const { x, z, h, ed } = cells[i];
+    p.set(x, h, z); s.set(1, 1, 1); m.compose(p, qt, s);
     top.setMatrixAt(i, m);
-    col.copy(zoneCol(x, z, h)).multiplyScalar(speck(x, z));
+    col.copy(topCol(x, z, h)).multiplyScalar(0.94 + hash2(x * 9, z * 9) * 0.1);
     top.setColorAt(i, col);
 
-    const bh = Math.max(0.1, h - 0.15 + 0.9);
-    p.set(x, -0.9 + bh / 2, z); s.set(1, bh, 1); m.compose(p, new THREE.Quaternion(), s);
+    const bottom = -0.9 - Math.min(ed - 1, 5) * 0.5;
+    const topY = h - 0.075;
+    const bh = Math.max(0.1, topY - bottom);
+    p.set(x, bottom + bh / 2, z); s.set(1, bh, 1); m.compose(p, qt, s);
     body.setMatrixAt(i, m);
-    col.copy(BODY).multiplyScalar(0.55 + (h + 0.2) * 0.4);
+    col.copy(topCol(x, z, h)).lerp(BODY, 0.65).multiplyScalar(0.7);
     body.setColorAt(i, col);
   }
 

@@ -25,6 +25,56 @@ const BANNER_POS = [
 ];
 
 const NODE_FLAT_R = 1.1;
+const ENDLESS_POS = [12.5, 0];
+
+// 지형이 비켜 가는 물길(강: 권역 1·2 사이, 용암: 요새 뒤)
+const RIVER_PATH = [
+  [-4.8, -9], [-4.9, -6.5], [-4.8, -4.5], [-5.4, -2.5], [-4.6, -0.5],
+  [-5.0, 1.5], [-4.2, 3.5], [-4.6, 7],
+];
+const LAVA_PATH = [
+  [4.4, -8.5], [4.0, -6.0], [4.6, -4.4], [3.9, -3.2], [3.8, -2.6],
+];
+
+function segDist(px, pz, a, b) {
+  const dx = b[0] - a[0];
+  const dz = b[1] - a[1];
+  const l2 = dx * dx + dz * dz;
+  let t = l2 > 0 ? ((px - a[0]) * dx + (pz - a[1]) * dz) / l2 : 0;
+  t = Math.max(0, Math.min(1, t));
+  return Math.hypot(px - (a[0] + dx * t), pz - (a[1] + dz * t));
+}
+
+function polyDist(px, pz, path) {
+  let best = Infinity;
+  for (let i = 1; i < path.length; i += 1) best = Math.min(best, segDist(px, pz, path[i - 1], path[i]));
+  return best;
+}
+
+// 길: 권역 안 노드끼리 + 이전 권역 보스(2번) -> 다음 권역 첫 노드
+const ROAD_LINKS = [];
+for (let zi = 0; zi < NODE_POSITIONS.length; zi += 1) {
+  for (let ni = 1; ni < 3; ni += 1) ROAD_LINKS.push([NODE_POSITIONS[zi][ni - 1], NODE_POSITIONS[zi][ni]]);
+  if (zi > 0) ROAD_LINKS.push([NODE_POSITIONS[zi - 1][2], NODE_POSITIONS[zi][0]]);
+}
+
+function roadDist(x, z) {
+  let best = Infinity;
+  for (const l of ROAD_LINKS) best = Math.min(best, segDist(x, z, l[0], l[1]));
+  return best;
+}
+
+function nearestNodeDist(x, z) {
+  let best = Math.hypot(x - ENDLESS_POS[0], z - ENDLESS_POS[1]);
+  for (const zn of NODE_POSITIONS) for (const p of zn) best = Math.min(best, Math.hypot(x - p[0], z - p[1]));
+  return best;
+}
+
+function nearestLandmarkDist(x, z) {
+  let best = Infinity;
+  for (const p of LANDMARK_POS) best = Math.min(best, Math.hypot(x - p[0], z - p[1]));
+  return best;
+}
 
 function mean(nodes) {
   let sx = 0;
@@ -60,6 +110,15 @@ export {
   LANDMARK_POS,
   BANNER_POS,
   NODE_FLAT_R,
+  ENDLESS_POS,
+  RIVER_PATH,
+  LAVA_PATH,
+  ROAD_LINKS,
+  segDist,
+  polyDist,
+  roadDist,
+  nearestNodeDist,
+  nearestLandmarkDist,
   nodePosition,
   zoneCenter,
   landmarkPosition,

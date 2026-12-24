@@ -12,7 +12,7 @@ import { buildWorldLandmarks } from './worldLandmarks.js';
 import { buildWorldFeatures } from './worldFeatures.js';
 import { buildWorldTrees } from './worldTrees.js';
 import { buildWorldCoast } from './worldCoast.js';
-import { nodePosition, bannerPosition } from './worldLayout.js';
+import { nodePosition, bannerPosition, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
 const PARTY_HEIGHT = 0.7;
@@ -29,12 +29,14 @@ function makeLabel(text) {
   canvas.width = 256;
   canvas.height = 64;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
-  ctx.fillRect(0, 0, 256, 64);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 28px sans-serif';
+  ctx.font = 'bold 30px sans-serif';
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  ctx.lineJoin = 'round';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  ctx.strokeText?.(text, 128, 32);
   ctx.fillText(text, 128, 32);
   const texture = new THREE.CanvasTexture(canvas);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true }));
@@ -212,40 +214,27 @@ function buildMountain(x, z, h, disposables) {
 function buildMountains(disposables) {
   const g = new THREE.Group();
   g.name = 'worldMountains';
-  const ring = [];
-  for (let i = 0; i < 8; i += 1) {
-    ring.push([-13 + i * (26 / 7), -6 + Math.sin(i * 1.3) * 1.2]);
+  // 섬 가장자리 쪽(뒤·양옆)의 육지에서, 노드·지표·강에서 떨어진 곳에만 산을 세운다
+  const placed = [];
+  for (let k = 0; k < 3000 && placed.length < 14; k += 1) {
+    const hs = (n) => { const v = Math.sin(k * n) * 43758.5453; return v - Math.floor(v); };
+    const a = hs(12.9898) * Math.PI * 2;
+    const rr = 0.55 + hs(78.233) * 0.45;
+    const x = Math.cos(a) * 14.2 * rr;
+    const z = -1.25 + Math.sin(a) * 7.2 * rr;
+    const h0 = islandHeight(x, z);
+    if (h0 === null || h0 < 0) continue;
+    if (z > 2.5 && Math.abs(x) < 11) continue;
+    if (nearestNodeDist(x, z) < 2.2 || nearestLandmarkDist(x, z) < 2.6 || roadDist(x, z) < 1.3) continue;
+    if (polyDist(x, z, RIVER_PATH) < 1.8 || polyDist(x, z, LAVA_PATH) < 1.8) continue;
+    if (placed.some(p => Math.hypot(p[0] - x, p[1] - z) < 2.6)) continue;
+    placed.push([x, z, h0]);
   }
-  for (const z of [-1.5, 0, 1.5]) ring.push([-13.5, z]);
-  for (const z of [-1.5, 0, 1.5]) ring.push([13.5, z]);
-  for (let i = 0; i < ring.length; i += 1) {
-    const h = 1.5 + ((i * 37) % 11) * 0.2;
-    g.add(buildMountain(ring[i][0], ring[i][1], h, disposables));
-  }
-  return g;
-}
-
-function buildRiver(disposables) {
-  const g = new THREE.Group();
-  g.name = 'worldRiver';
-  for (const z of [-3.6, -2.6, -1.6, 1.6, 2.6, 3.6]) {
-    const m = new THREE.Mesh(
-      new THREE.BoxGeometry(0.5, 0.04, 0.9),
-      new THREE.MeshStandardMaterial({ color: 0x2f5f8f, flatShading: true, transparent: true, opacity: 0.7 }),
-    );
-    m.position.set(0.25, 0.02, z);
+  placed.forEach(([x, z, h0], i) => {
+    const m = buildMountain(x, z, 1.5 + ((i * 37) % 11) * 0.2, disposables);
+    m.position.y = h0;
     g.add(m);
-    disposables.push(m);
-  }
-  for (const z of [-2.4, 2.4]) {
-    const plank = new THREE.Mesh(
-      new THREE.BoxGeometry(0.8, 0.06, 1.0),
-      new THREE.MeshStandardMaterial({ color: 0x6a4a2a, flatShading: true }),
-    );
-    plank.position.set(0.25, 0.05, z);
-    g.add(plank);
-    disposables.push(plank);
-  }
+  });
   return g;
 }
 
@@ -322,7 +311,7 @@ export function createWorldMap(scene) {
         new THREE.MeshStandardMaterial({
           color: 0xcfe0f0,
           transparent: true,
-          opacity: 0.25,
+          opacity: 0.06,
           depthWrite: false,
           flatShading: true,
         }),
@@ -384,10 +373,10 @@ export function createWorldMap(scene) {
       }
       const [bx, bz] = bannerPosition(zi);
       const sprite = makeLabel(ZONES[zi].name);
-      sprite.position.set(bx, 1.6, bz);
+      sprite.position.set(bx, 3.2, bz);
       group.add(sprite);
       disposables.push(sprite);
-      const banner = makeBanner(zi, bx, 1.6, bz, disposables);
+      const banner = makeBanner(zi, bx, 3.2, bz, disposables);
       group.add(banner);
       disposables.push(banner);
       zoneNodesByZone.push(zoneNodes);
@@ -396,9 +385,6 @@ export function createWorldMap(scene) {
     const mtns = buildMountains(disposables);
     group.add(mtns);
     disposables.push(mtns);
-    const river = buildRiver(disposables);
-    group.add(river);
-    disposables.push(river);
 
     for (const node of nodes) {
       const { zoneIndex, nodeIndex, isBoss } = node.userData;

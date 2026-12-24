@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { ZONES } from '../entities/zones.js';
+import { zoneCenter } from './worldLayout.js';
 
 const ZONE_COLORS = [0x6b5f55, 0x3f5a35, 0x4a5560, 0x7a4a3a, 0x3a2f45];
 
@@ -10,7 +11,7 @@ export function buildWorldTerrain(disposables) {
   root.name = 'worldTerrain';
 
   for (let zi = 0; zi < ZONES.length; zi += 1) {
-    const zx = -9.6 + zi * 4.8;
+    const zx = zoneCenter(zi)[0];
     const zone = new THREE.Group();
     zone.name = 'terrain-' + zi;
 

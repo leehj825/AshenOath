@@ -1,19 +1,20 @@
 // worldTrees.js — instanced low-poly tree forest (M23 / 203h)
 import * as THREE from 'three';
-import { islandHeight, ISLAND_BOUNDS } from './worldIsland.js';
+import { islandHeight, ISLAND_BOUNDS, fbm } from './worldIsland.js';
+import { ZONE_CENTERS, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 
-const ZONE_X0 = -9.6;
-const ZONE_DX = 4.8;
-const ZONES = 5;
-const zoneX = (zi) => ZONE_X0 + zi * ZONE_DX;
-const ziOf = (x) => Math.max(0, Math.min(ZONES - 1, Math.round((x - ZONE_X0) / ZONE_DX)));
 const hash = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
+const ziOf = (x, z) => {
+  let best = Infinity, out = 0;
+  ZONE_CENTERS.forEach((c, i) => { const d = (x - c[0]) ** 2 + (z - c[1]) ** 2; if (d < best) { best = d; out = i; } });
+  return out;
+};
 
 // per-zone canopy base colour: ashfield dead grey-brown, thornwood green, crypt dark
-const ZONE_CANOPY = [0x6b5f55, 0x3f5a35, 0x2b3a2b, 0x3f5a35, 0x3f5a35];
+const ZONE_CANOPY = [0x6b5f55, 0x3f5a35, 0x2b3a2b, 0x4a5a38, 0x3a3a45];
 const RIDGE_CANOPY = 0x4a5a40;
 const TRUNK = 0x5a3f2a;
-const DENSITY = [0.15, 0.70, 0.25, 0, 0];
+const DENSITY = [0.35, 0.95, 0.45, 0.18, 0.12];
 
 export function buildWorldTrees(disposables = []) {
   const group = new THREE.Group();
@@ -23,17 +24,22 @@ export function buildWorldTrees(disposables = []) {
   const trees = [];
   for (let x = ISLAND_BOUNDS.minX; x <= ISLAND_BOUNDS.maxX; x += step) {
     for (let z = ISLAND_BOUNDS.minZ; z <= ISLAND_BOUNDS.maxZ; z += step) {
-      const h = islandHeight(x, z);
+      const jx = x + (hash(x, z) - 0.5) * 0.4;
+      const jz = z + (hash(z, x) - 0.5) * 0.4;
+      const h = islandHeight(jx, jz);
       if (h === null || h < 0) continue;
-      const zi = ziOf(x);
-      const zx = zoneX(zi);
-      if (Math.abs(x - zx) < 1.2) continue;                              // node column
-      if (Math.abs(x - (zx + 1.6)) < 1.3 && Math.abs(z + 1.6) < 1.3) continue; // landmark
-      let density = DENSITY[zi];
-      let ridge = false;
-      const zc = Math.floor((z - ISLAND_BOUNDS.minZ) / step);
-      if (z < -4.5 && zc <= 3) { density = 0.55; ridge = true; }        // back ridge line
-      if (hash(x, z) < density) trees.push({ x, z, h, ridge });
+      if (nearestNodeDist(jx, jz) < 1.5) continue;
+      if (nearestLandmarkDist(jx, jz) < 2.3) continue;
+      if (roadDist(jx, jz) < 0.9) continue;
+      if (polyDist(jx, jz, RIVER_PATH) < 1.0 || polyDist(jx, jz, LAVA_PATH) < 1.0) continue;
+      const zi = ziOf(jx, jz);
+      // 숲 덩어리: 노이즈가 높은 곳에만 빽빽, 낮은 곳은 빈터
+      const patch = fbm(jx * 0.28 + 20, jz * 0.28 - 5);
+      const density = DENSITY[zi] * Math.max(0, Math.min(1, (patch - 0.35) / 0.25));
+      const ridge = jz < -6.2 && h >= 0.4;
+      if (hash(jx * 1.3, jz * 0.7) < (ridge ? Math.max(density, 0.35) : density)) {
+        trees.push({ x: jx, z: jz, h, ridge, zi, sc: 0.55 + hash(jx * 5.1, jz * 3.3) * 0.75 });
+      }
     }
   }
 
@@ -60,37 +66,21 @@ export function buildWorldTrees(disposables = []) {
   const p = new THREE.Vector3();
   const col = new THREE.Color();
   for (let i = 0; i < n; i += 1) {
-    const { x, z, h, ridge } = trees[i];
+    const { x, z, h, ridge, zi, sc } = trees[i];
     const jitter = hash(x * 3.1, z * 2.7);
-    p.set(x + (jitter - 0.5) * 0.15, 0, z);
-
-    // trunk base at island height, centred at h + 0.3
-    p.y = h + 0.3;
-    m.compose(p, q, s);
-    trunk.setMatrixAt(i, m);
-    col.set(TRUNK).multiplyScalar(0.85 + jitter * 0.3);
-    trunk.setColorAt(i, col);
-
-    const base = ridge ? RIDGE_CANOPY : ZONE_CANOPY[ziOf(x)];
+    const place = (mesh, dy, scl, color) => {
+      p.set(x, h + dy * sc, z);
+      s.set(sc * scl, sc * scl, sc * scl);
+      m.compose(p, q, s);
+      mesh.setMatrixAt(i, m);
+      mesh.setColorAt(i, color);
+    };
+    const base = ridge ? RIDGE_CANOPY : ZONE_CANOPY[zi];
     const shade = 0.85 + hash(x * 1.7, z * 4.3) * 0.3;
-    // bottom canopy on top of trunk
-    p.y = h + 0.95;
-    m.compose(p, q, s);
-    cap1.setMatrixAt(i, m);
-    col.set(base).multiplyScalar(shade * 0.85);
-    cap1.setColorAt(i, col);
-    // middle canopy
-    p.y = h + 1.55;
-    m.compose(p, q, s);
-    cap2.setMatrixAt(i, m);
-    col.set(base).multiplyScalar(shade);
-    cap2.setColorAt(i, col);
-    // top canopy
-    p.y = h + 1.975;
-    m.compose(p, q, s);
-    cap3.setMatrixAt(i, m);
-    col.set(base).multiplyScalar(shade * 1.12);
-    cap3.setColorAt(i, col);
+    place(trunk, 0.3, 1, col.set(TRUNK).multiplyScalar(0.85 + jitter * 0.3));
+    place(cap1, 0.95, 1, col.set(base).multiplyScalar(shade * 0.85));
+    place(cap2, 1.55, 1, col.set(base).multiplyScalar(shade));
+    place(cap3, 1.975, 1, col.set(base).multiplyScalar(shade * 1.12));
   }
 
   trunk.instanceMatrix.needsUpdate = true;
