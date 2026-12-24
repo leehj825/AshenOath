@@ -1,0 +1,9 @@
+milestone: M25
+check: npm run build && npx vitest run && node tools/playthrough.mjs 1 && node tools/smoke_battle.mjs && node tools/accept5.mjs worldFogFar && node tools/accept5.mjs worldMist && node tools/accept5.mjs worldCoast
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. Do not use DEV_STATUS.md.
+
+Part 3/3: make the world map lighting and sea match the battle scene. Edit ONLY src/map/worldMap.js, src/map/worldCoast.js.
+1. grep -n "Light" in src/map/worldMap.js and src/main.js to see how the world map and the battle scene are lit (read only small ranges). If the world map adds its own lights in worldMap.js, raise the directional light intensity ~15% and give it a warm colour (0xffe3b0) with a low-intensity cool hemisphere fill (sky 0x8aa0c0, ground 0x40362e, intensity 0.45), so that textured tops have contrast. If the lighting lives only in main.js, do NOT edit main.js; instead add the lights in worldMap.js show() and remove them in hide()/dispose().
+2. worldCoast.js: give the sea (worldSea) a gentle two-tone look: use the existing 'water' texture from src/assets/textures/water.png (import it the same way mapRenderer.js does, load with THREE.TextureLoader guarded by typeof document !== 'undefined', RepeatWrapping, repeat so one tile is ~6 world units) as the map of the sea material while keeping its colour tint, transparency and the name worldSea. In an update/animate hook if one already exists, scroll map.offset slowly (0.01*dt); if none exists, do not add one.
+3. Keep fog values (near>=60, far>=150) unchanged.
+If nothing needs fixing, make ONE tiny harmless edit: append the line "205c-world-texture-lighting verified" to AUDIT_LOG.md.

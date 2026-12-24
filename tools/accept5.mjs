@@ -868,6 +868,32 @@ const cases = {
     }
     w.hide(); w.dispose();
   },
+  async worldTexModule() {
+    const fs = await import('node:fs');
+    const s = fs.readFileSync(new URL('../src/map/worldTextures.js', import.meta.url), 'utf8');
+    assert.ok(/export\s+function\s+getWorldTex/.test(s), 'getWorldTex exported');
+    for (const n of ['grass', 'floor', 'stone', 'wall']) assert.ok(s.includes('textures/' + n + '.png'), n + '.png imported');
+    assert.ok(/typeof\s+document/.test(s), 'node guard');
+    const m = await load('map/worldTextures.js');
+    assert.equal(m.getWorldTex('grass'), null, 'null in node');
+  },
+  async worldTexIsland() {
+    const fs = await import('node:fs');
+    const s = fs.readFileSync(new URL('../src/map/worldIsland.js', import.meta.url), 'utf8');
+    assert.ok(/worldTextures/.test(s) && /getWorldTex/.test(s), 'island uses getWorldTex');
+    assert.ok(/uvOff/.test(s) && /onBeforeCompile/.test(s), 'world-continuous uv offsets');
+    for (const n of ['islandTop-grass', 'islandTop-stone', 'islandTop-floor', 'islandBody']) assert.ok(s.includes(n), n);
+    const { sc, w } = await this.worldShow();
+    assert.ok(sc.getObjectByName('islandTop') && sc.getObjectByName('islandBody'), 'islandTop + islandBody');
+    w.hide(); w.dispose();
+  },
+  async worldTexStruct() {
+    const fs = await import('node:fs');
+    for (const f of ['worldLandmarks', 'worldFeatures', 'worldProps', 'worldTrees']) {
+      const s = fs.readFileSync(new URL('../src/map/' + f + '.js', import.meta.url), 'utf8');
+      assert.ok(/getWorldTex/.test(s), f + '.js uses getWorldTex');
+    }
+  },
   async worldFogFar() {
     const { sc, w } = await this.worldShow();
     assert.ok(sc.fog && sc.fog.near >= 60 && sc.fog.far >= 150, 'world fog near>=60 far>=150, got ' + (sc.fog && sc.fog.near) + '/' + (sc.fog && sc.fog.far));
