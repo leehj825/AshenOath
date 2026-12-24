@@ -1,8 +1,7 @@
 // worldLandmarks.js — iconic landmark clusters per zone (M23 / 203d)
 import * as THREE from 'three';
 import { islandHeight } from './worldIsland.js';
-
-function zoneX(zi) { return -9.6 + zi * 4.8; }
+import { landmarkPosition } from './worldLayout.js';
 
 export function buildWorldLandmarks(disposables = []) {
   const group = new THREE.Group();
@@ -28,7 +27,7 @@ export function buildWorldLandmarks(disposables = []) {
 
   // landmark-ashfield: palisade camp around a fire pit
   {
-    const px = zoneX(0) + 1.6, pz = -1.6;
+    const [px, pz] = landmarkPosition(0);
     const g = new THREE.Group();
     g.name = 'landmark-ashfield';
     g.position.set(px, islandHeight(px, pz) ?? 0, pz);
@@ -61,7 +60,7 @@ export function buildWorldLandmarks(disposables = []) {
 
   // landmark-thornwood: giant thorned voxel tree
   {
-    const px = zoneX(1) + 1.6, pz = -1.6;
+    const [px, pz] = landmarkPosition(1);
     const g = new THREE.Group();
     g.name = 'landmark-thornwood';
     g.position.set(px, islandHeight(px, pz) ?? 0, pz);
@@ -97,7 +96,7 @@ export function buildWorldLandmarks(disposables = []) {
 
   // landmark-crypt: ruined stone crypt with pillars, broken arch, glowing crystal
   {
-    const px = zoneX(2) + 1.6, pz = -1.6;
+    const [px, pz] = landmarkPosition(2);
     const g = new THREE.Group();
     g.name = 'landmark-crypt';
     g.position.set(px, islandHeight(px, pz) ?? 0, pz);
@@ -140,7 +139,7 @@ export function buildWorldLandmarks(disposables = []) {
 
   // landmark-fortress: curtain wall with crenellations, two towers, lit gate
   {
-    const px = zoneX(3) + 1.6, pz = -1.6;
+    const [px, pz] = landmarkPosition(3);
     const g = new THREE.Group();
     g.name = 'landmark-fortress';
     g.position.set(px, islandHeight(px, pz) ?? 0, pz);
@@ -181,7 +180,7 @@ export function buildWorldLandmarks(disposables = []) {
 
   // landmark-throne: black dais, tall-backed stone throne, four purple spires, floating shards, violet orb
   {
-    const px = zoneX(4) + 1.6, pz = -1.6;
+    const [px, pz] = landmarkPosition(4);
     const g = new THREE.Group();
     g.name = 'landmark-throne';
     g.position.set(px, islandHeight(px, pz) ?? 0, pz);
