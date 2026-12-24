@@ -702,7 +702,8 @@ const cases = {
   async worldIslandH() {
     const m = await load('map/worldIsland.js');
     assert.equal(typeof m.islandHeight, 'function', 'islandHeight(x,z) export');
-    for (let zi = 0; zi < 5; zi++) for (const z of [-2.4, 0, 2.4]) assert.equal(m.islandHeight(-9.6 + zi * 4.8, z), 0, 'node ground must be land at height 0');
+    const LY = await load('map/worldLayout.js');
+    for (let zi = 0; zi < 5; zi++) for (let ni = 0; ni < 3; ni++) { const [nx, nz] = LY.nodePosition(zi, ni); assert.equal(m.islandHeight(nx, nz), 0, 'node ground must be land at height 0'); }
     for (let x = -12.5; x <= 12.5; x += 0.5) for (let z = -4.5; z <= 4.5; z += 0.5) assert.notEqual(m.islandHeight(x, z), null, 'zone area must be land ' + x + ',' + z);
     for (let x = -12; x <= 12; x += 1) assert.notEqual(m.islandHeight(x, -6.5), null, 'back mountain strip is land');
     for (const x of [-13.5, 13.5]) for (let z = -4; z <= 2; z += 1) assert.notEqual(m.islandHeight(x, z), null, 'side mountain strip is land');
@@ -773,6 +774,96 @@ const cases = {
     w.hide();
     assert.ok(!sc.fog, 'scene.fog restored on hide');
     w.dispose();
+  },
+  async worldLayout() {
+    const L = await load('map/worldLayout.js');
+    const { islandHeight } = await load('map/worldIsland.js');
+    for (const f of ['nodePosition', 'zoneCenter', 'landmarkPosition', 'bannerPosition']) assert.equal(typeof L[f], 'function', f + ' export');
+    const nodes = [];
+    for (let zi = 0; zi < 5; zi++) for (let ni = 0; ni < 3; ni++) {
+      const p = L.nodePosition(zi, ni);
+      assert.ok(p.length === 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]), 'node pos shape');
+      assert.notEqual(islandHeight(p[0], p[1]), null, 'node must be on land ' + zi + ',' + ni);
+      nodes.push(p);
+    }
+    for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) assert.ok(Math.hypot(nodes[i][0] - nodes[j][0], nodes[i][1] - nodes[j][1]) >= 2.0, 'nodes >= 2.0 apart');
+    for (let zi = 0; zi < 5; zi++) {
+      const lp = L.landmarkPosition(zi);
+      assert.notEqual(islandHeight(lp[0], lp[1]), null, 'landmark on land ' + zi);
+      for (const n of nodes) assert.ok(Math.hypot(n[0] - lp[0], n[1] - lp[1]) >= 2.5, 'landmark >= 2.5 from every node, zone ' + zi);
+    }
+    const zs = [0, 1, 2, 3, 4].map((zi) => L.zoneCenter(zi)[1]);
+    assert.ok(Math.max(...zs) - Math.min(...zs) >= 5, '2D spread: zone centre z range >= 5, got ' + (Math.max(...zs) - Math.min(...zs)));
+    assert.ok(Math.abs(L.zoneCenter(0)[0] - L.zoneCenter(1)[0]) <= 3.5, 'ashfield and thornwood stacked');
+    const { sc, w } = await this.worldShow();
+    let found = 0;
+    sc.getObjectByName('worldMapDiorama').traverse((o) => { if (o.isMesh && o.userData && o.userData.zoneIndex !== undefined && o.userData.type) {
+      const [nx, nz] = L.nodePosition(o.userData.zoneIndex, o.userData.nodeIndex);
+      assert.ok(Math.abs(o.position.x - nx) < 0.01 && Math.abs(o.position.z - nz) < 0.01, 'world node mesh at layout position');
+      found++; } });
+    assert.equal(found, 15, 'node meshes found ' + found);
+    for (let zi = 0; zi < 5; zi++) { const b = sc.getObjectByName('banner-' + zi); const [bx, bz] = L.bannerPosition(zi); assert.ok(b && Math.abs(b.position.x - bx) < 0.01 && Math.abs(b.position.z - (bz - 0.05)) < 0.06, 'banner at layout position ' + zi); }
+    w.hide(); w.dispose();
+  },
+  async worldNodeFlat() {
+    const L = await load('map/worldLayout.js');
+    const { islandHeight } = await load('map/worldIsland.js');
+    for (let zi = 0; zi < 5; zi++) for (let ni = 0; ni < 3; ni++) {
+      const [nx, nz] = L.nodePosition(zi, ni);
+      for (let a = 0; a < 8; a++) { const x = nx + Math.cos(a * Math.PI / 4) * 0.9, z = nz + Math.sin(a * Math.PI / 4) * 0.9; assert.equal(islandHeight(x, z), 0, 'ground flat within 0.9 of node ' + zi + ',' + ni); }
+    }
+    // zone colour follows the nearest zone centre, not a vertical x band: thornwood centre vs ashfield centre differ in z
+    const src = (await import('node:fs')).readFileSync(new URL('../src/map/worldIsland.js', import.meta.url), 'utf8');
+    assert.ok(!/ZONE_X0|ZONE_DX|nearestCol/.test(src), 'old column logic removed from worldIsland.js');
+    const wm = (await import('node:fs')).readFileSync(new URL('../src/map/worldMap.js', import.meta.url), 'utf8');
+    assert.ok(!/BoxGeometry\(24,\s*0\.12/.test(wm), 'old flat base slab removed');
+  },
+  async worldUseLand() {
+    const fs = await import('node:fs');
+    const src = fs.readFileSync(new URL('../src/map/worldLandmarks.js', import.meta.url), 'utf8');
+    assert.ok(!/9\.6|zoneX/.test(src), 'worldLandmarks.js must not use the old zone row constants');
+    assert.ok(/landmarkPosition/.test(src), 'worldLandmarks.js uses landmarkPosition');
+    const L = await load('map/worldLayout.js');
+    const { sc, w } = await this.worldShow();
+    ['ashfield', 'thornwood', 'crypt', 'fortress', 'throne'].forEach((id, zi) => {
+      const g = sc.getObjectByName('landmark-' + id); assert.ok(g, 'landmark-' + id);
+      const [lx, lz] = L.landmarkPosition(zi);
+      assert.ok(Math.abs(g.position.x - lx) < 0.05 && Math.abs(g.position.z - lz) < 0.05, id + ' landmark at layout position');
+    });
+    w.hide(); w.dispose();
+  },
+  async worldUseScatter() {
+    const fs = await import('node:fs');
+    for (const f of ['worldProps', 'worldTrees', 'worldTerrain']) { const s = fs.readFileSync(new URL('../src/map/' + f + '.js', import.meta.url), 'utf8'); assert.ok(!/9\.6|ZONE_X0|ZONE_DX/.test(s), f + '.js must not use the old zone row constants'); }
+    const L = await load('map/worldLayout.js');
+    const nodes = []; for (let zi = 0; zi < 5; zi++) for (let ni = 0; ni < 3; ni++) nodes.push(L.nodePosition(zi, ni));
+    const lms = [0, 1, 2, 3, 4].map((zi) => L.landmarkPosition(zi));
+    const { sc, w, THREE } = await this.worldShow();
+    const root = sc.getObjectByName('worldMapDiorama'); root.updateMatrixWorld(true);
+    const tr = sc.getObjectByName('treeTrunks'); assert.ok(tr && tr.isInstancedMesh, 'treeTrunks');
+    const m = new THREE.Matrix4();
+    for (let i = 0; i < tr.count; i++) {
+      tr.getMatrixAt(i, m); const x = m.elements[12], z = m.elements[14];
+      for (const n of nodes) assert.ok(Math.hypot(x - n[0], z - n[1]) >= 1.2, 'tree too close to a node at ' + x.toFixed(1) + ',' + z.toFixed(1));
+      for (const l of lms) assert.ok(Math.hypot(x - l[0], z - l[1]) >= 1.0, 'tree too close to a landmark at ' + x.toFixed(1) + ',' + z.toFixed(1));
+    }
+    const v = new THREE.Vector3();
+    sc.getObjectByName('worldProps').traverse((o) => { if (o.isMesh) { o.getWorldPosition(v); for (const n of nodes) assert.ok(Math.hypot(v.x - n[0], v.z - n[1]) >= 0.9, 'prop on a node at ' + v.x.toFixed(1) + ',' + v.z.toFixed(1)); } });
+    w.hide(); w.dispose();
+  },
+  async worldUseFeat() {
+    const fs = await import('node:fs');
+    for (const f of ['worldFeatures', 'worldMap']) { const s = fs.readFileSync(new URL('../src/map/' + f + '.js', import.meta.url), 'utf8'); assert.ok(!/9\.6|zoneX/.test(s), f + '.js must not use the old zone row constants'); }
+    const L = await load('map/worldLayout.js');
+    const nodes = []; for (let zi = 0; zi < 5; zi++) for (let ni = 0; ni < 3; ni++) nodes.push(L.nodePosition(zi, ni));
+    const { sc, w, THREE } = await this.worldShow();
+    sc.getObjectByName('worldMapDiorama').updateMatrixWorld(true);
+    const v = new THREE.Vector3();
+    for (const name of ['worldRiver', 'worldLava', 'worldStairs']) {
+      const g = sc.getObjectByName(name); assert.ok(g, name);
+      g.traverse((o) => { if (o.isMesh) { o.getWorldPosition(v); for (const n of nodes) assert.ok(Math.hypot(v.x - n[0], v.z - n[1]) >= 1.0, name + ' mesh too close to a node at ' + v.x.toFixed(1) + ',' + v.z.toFixed(1)); } });
+    }
+    w.hide(); w.dispose();
   },
   async worldFogFar() {
     const { sc, w } = await this.worldShow();
