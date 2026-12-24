@@ -1,7 +1,7 @@
 // worldTrees.js — instanced low-poly tree forest (M23 / 203h)
 import * as THREE from 'three';
 import { islandHeight, ISLAND_BOUNDS, fbm } from './worldIsland.js';
-import { ZONE_CENTERS, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
+import { WORLD_SCALE as K, ZONE_CENTERS, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 
 const hash = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
 const ziOf = (x, z) => {
@@ -14,13 +14,14 @@ const ziOf = (x, z) => {
 const ZONE_CANOPY = [0x6b5f55, 0x3f5a35, 0x2b3a2b, 0x4a5a38, 0x3a3a45];
 const RIDGE_CANOPY = 0x4a5a40;
 const TRUNK = 0x5a3f2a;
-const DENSITY = [0.35, 0.95, 0.45, 0.18, 0.12];
+const DENSITY = [0.3, 0.85, 0.4, 0.15, 0.1];
+const TS = 0.62; // 나무 크기 배율(복셀을 더 작고 정교하게)
 
 export function buildWorldTrees(disposables = []) {
   const group = new THREE.Group();
   group.name = 'worldTrees';
 
-  const step = 0.6;
+  const step = 0.42;
   const trees = [];
   for (let x = ISLAND_BOUNDS.minX; x <= ISLAND_BOUNDS.maxX; x += step) {
     for (let z = ISLAND_BOUNDS.minZ; z <= ISLAND_BOUNDS.maxZ; z += step) {
@@ -28,17 +29,17 @@ export function buildWorldTrees(disposables = []) {
       const jz = z + (hash(z, x) - 0.5) * 0.4;
       const h = islandHeight(jx, jz);
       if (h === null || h < 0) continue;
-      if (nearestNodeDist(jx, jz) < 1.5) continue;
+      if (nearestNodeDist(jx, jz) < 1.4) continue;
       if (nearestLandmarkDist(jx, jz) < 2.3) continue;
       if (roadDist(jx, jz) < 0.9) continue;
       if (polyDist(jx, jz, RIVER_PATH) < 1.0 || polyDist(jx, jz, LAVA_PATH) < 1.0) continue;
       const zi = ziOf(jx, jz);
       // 숲 덩어리: 노이즈가 높은 곳에만 빽빽, 낮은 곳은 빈터
-      const patch = fbm(jx * 0.28 + 20, jz * 0.28 - 5);
+      const patch = fbm((jx / K) * 0.3 + 20, (jz / K) * 0.3 - 5);
       const density = DENSITY[zi] * Math.max(0, Math.min(1, (patch - 0.35) / 0.25));
-      const ridge = jz < -6.2 && h >= 0.4;
+      const ridge = jz < -6.2 * K && h >= 0.4;
       if (hash(jx * 1.3, jz * 0.7) < (ridge ? Math.max(density, 0.35) : density)) {
-        trees.push({ x: jx, z: jz, h, ridge, zi, sc: 0.55 + hash(jx * 5.1, jz * 3.3) * 0.75 });
+        trees.push({ x: jx, z: jz, h, ridge, zi, sc: (0.55 + hash(jx * 5.1, jz * 3.3) * 0.75) * TS });
       }
     }
   }

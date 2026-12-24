@@ -2,7 +2,7 @@
 
 import * as THREE from 'three';
 import { ZONES } from '../entities/zones.js';
-import { zoneCenter, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
+import { WORLD_SCALE as K, zoneCenter, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 import { islandHeight } from './worldIsland.js';
 
 function mulberry32(seed) {
@@ -49,9 +49,9 @@ function placeZone(root, zi, disposables) {
 
   const [cx, cz] = zoneCenter(zi);
   let placed = 0;
-  for (let k = 0; k < 400 && placed < 28; k += 1) {
+  for (let k = 0; k < 900 && placed < 55; k += 1) {
     const ang = rng() * Math.PI * 2;
-    const rad = 1.2 + rng() * 4.2;
+    const rad = (1.2 + rng() * 4.2) * K;
     const x = cx + Math.cos(ang) * rad;
     const z = cz + Math.sin(ang) * rad * 0.8;
     const h = islandHeight(x, z);
@@ -67,7 +67,7 @@ function placeZone(root, zi, disposables) {
       emissiveIntensity: accent ? style.em : 0,
     });
     const mesh = new THREE.Mesh(geo, mat);
-    const sc = 0.7 + rng() * 0.7;
+    const sc = (0.7 + rng() * 0.7) * 0.7;
     mesh.position.set(x, h + 0.25 * sc, z);
     mesh.rotation.y = rng() * Math.PI;
     mesh.scale.setScalar(sc);

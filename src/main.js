@@ -42,11 +42,11 @@ import { playTitleMusic, playZoneMusic, playBattleMusic } from './core/music.js'
 const canvas = document.getElementById('game');
 const scene = createScene(canvas);
 const camera = scene.camera;
-const WORLD_POINTS = [-11, 14].flatMap((x) => [-4, 3].map((z) => ({ x, y: 1.6, z })));
+const WORLD_POINTS = [-11 * 1.8, 14 * 1.8].flatMap((x) => [-4 * 1.8, 3 * 1.8].map((z) => ({ x, y: 1.6, z })));
 const hudRoot = document.getElementById('hud');
 const worldMap = createWorldMap(scene.scene);
 const raycaster = new Raycaster();
-const camCtl = createCameraControls(scene, canvas, { minX: -12, maxX: 24, minZ: -12, maxZ: 24 });
+const camCtl = createCameraControls(scene, canvas, { minX: -36, maxX: 44, minZ: -30, maxZ: 30 });
 const PLAYER_CLASSES = ['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue'];
 
 const partyBtn = document.createElement('button');
@@ -129,7 +129,7 @@ function enterWorld() {
   worldMap.show(campaign);
   playZoneMusic(campaign.zoneIndex);
   scene.setView(CONFIG.camera.worldOffset);
-  camCtl.frame({ x: 1.5, z: -0.5 }, WORLD_POINTS, CONFIG.camera.worldOffset);
+  camCtl.frame({ x: 1.5 * 1.8, z: -0.5 * 1.8 }, WORLD_POINTS, CONFIG.camera.worldOffset);
   setPartyButton();
 }
 

@@ -12,35 +12,44 @@ import { buildWorldLandmarks } from './worldLandmarks.js';
 import { buildWorldFeatures } from './worldFeatures.js';
 import { buildWorldTrees } from './worldTrees.js';
 import { buildWorldCoast } from './worldCoast.js';
-import { nodePosition, bannerPosition, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
+import { WORLD_SCALE as K, WORLD_CZ, ENDLESS_POS, nodePosition, bannerPosition, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
 const PARTY_HEIGHT = 0.7;
 const PARTY_SPACING = 0.5;
-const WALK_SPEED = 3; // party 이동 속도(초당 세계 단위)
+const WALK_SPEED = 5; // party 이동 속도(초당 세계 단위)
 const WALK_HOP = 0.18; // 보행 홑(bob) 높이
 const WALK_SWING = 0.12; // 보행 사이클 몸체/다리 스윙 각도(rad)
 const WALK_FREQ = 14; // 스윙·홑 주파수
 
 void CONFIG;
 
-function makeLabel(text) {
+function makeLabel(text, bg = '#3a3028') {
   const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 64;
+  canvas.width = 512;
+  canvas.height = 128;
   const ctx = canvas.getContext('2d');
-  ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 30px sans-serif';
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = 'rgba(0,0,0,0.9)';
+  // 간판 바탕(불투명 판 + 테두리) — 3D 리본과 겹치지 않도록 글자와 같은 캔버스에 그린다
+  ctx.fillStyle = 'rgba(20,16,12,0.78)';
+  ctx.fillRect?.(8, 20, 496, 88);
+  ctx.fillStyle = bg;
+  ctx.fillRect?.(14, 26, 484, 76);
+  ctx.strokeStyle = '#e8d9a8';
+  ctx.lineWidth = 4;
+  ctx.strokeRect?.(14, 26, 484, 76);
+  ctx.font = 'bold 54px sans-serif';
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = 'rgba(0,0,0,0.95)';
   ctx.lineJoin = 'round';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.strokeText?.(text, 128, 32);
-  ctx.fillText(text, 128, 32);
+  ctx.strokeText?.(text, 256, 66);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(text, 256, 66);
   const texture = new THREE.CanvasTexture(canvas);
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true }));
-  sprite.scale.set(4, 1, 1);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthTest: false, depthWrite: false }));
+  sprite.renderOrder = 20;
+  sprite.scale.set(5.2, 1.3, 1);
   sprite.userData._texture = texture;
   return sprite;
 }
@@ -58,30 +67,21 @@ function brighten(hex, factor) {
 function makeBanner(zi, x, y, z, disposables) {
   const g = new THREE.Group();
   g.name = 'banner-' + zi;
-  g.position.set(x, y, z - 0.05);
-  const ribbonColor = Math.min(0xffffff, brighten(ZONE_RIBBON_COLORS[zi] ?? 0x6b5f55, 1.5));
-  const ribbonMat = new THREE.MeshStandardMaterial({ color: ribbonColor, flatShading: true });
-  const tailMat = new THREE.MeshStandardMaterial({ color: 0x2a2a2f, flatShading: true });
+  g.position.set(x, 0, z);
   const poleMat = new THREE.MeshStandardMaterial({ color: 0x4a3524, flatShading: true });
-  const ribbon = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.5, 0.08), ribbonMat);
-  g.add(ribbon);
-  const tailGeo = new THREE.BoxGeometry(0.4, 0.4, 0.06);
-  const tailL = new THREE.Mesh(tailGeo, tailMat);
-  tailL.position.set(-1.5, 0, 0);
-  tailL.rotation.z = Math.PI / 4;
-  g.add(tailL);
-  const tailR = new THREE.Mesh(tailGeo, tailMat);
-  tailR.position.set(1.5, 0, 0);
-  tailR.rotation.z = -Math.PI / 4;
-  g.add(tailR);
-  const poleGeo = new THREE.BoxGeometry(0.08, 0.9, 0.08);
+  const capMat = new THREE.MeshStandardMaterial({ color: brighten(ZONE_RIBBON_COLORS[zi] ?? 0x6b5f55, 1.6), flatShading: true });
+  const poleGeo = new THREE.BoxGeometry(0.14, y + 0.4, 0.14);
   const poleL = new THREE.Mesh(poleGeo, poleMat);
-  poleL.position.set(-1.4, 0, 0);
+  poleL.position.set(-2.5, (y - 0.4) / 2 - 0.2, -0.1);
   g.add(poleL);
   const poleR = new THREE.Mesh(poleGeo, poleMat);
-  poleR.position.set(1.4, 0, 0);
+  poleR.position.set(2.5, (y - 0.4) / 2 - 0.2, -0.1);
   g.add(poleR);
-  disposables.push(ribbon, tailL, tailR, poleL, poleR, ribbonMat, tailMat, poleMat, tailGeo, poleGeo);
+  const beamGeo = new THREE.BoxGeometry(5.4, 0.12, 0.12);
+  const beam = new THREE.Mesh(beamGeo, capMat);
+  beam.position.set(0, y + 0.75, -0.1);
+  g.add(beam);
+  disposables.push(poleL, poleR, beam, poleMat, capMat, poleGeo, beamGeo);
   return g;
 }
 
@@ -216,23 +216,24 @@ function buildMountains(disposables) {
   g.name = 'worldMountains';
   // 섬 가장자리 쪽(뒤·양옆)의 육지에서, 노드·지표·강에서 떨어진 곳에만 산을 세운다
   const placed = [];
-  for (let k = 0; k < 3000 && placed.length < 14; k += 1) {
+  for (let k = 0; k < 3000 && placed.length < 24; k += 1) {
     const hs = (n) => { const v = Math.sin(k * n) * 43758.5453; return v - Math.floor(v); };
     const a = hs(12.9898) * Math.PI * 2;
     const rr = 0.55 + hs(78.233) * 0.45;
-    const x = Math.cos(a) * 14.2 * rr;
-    const z = -1.25 + Math.sin(a) * 7.2 * rr;
+    const x = Math.cos(a) * 14.2 * K * rr;
+    const z = WORLD_CZ + Math.sin(a) * 7.2 * K * rr;
     const h0 = islandHeight(x, z);
     if (h0 === null || h0 < 0) continue;
-    if (z > 2.5 && Math.abs(x) < 11) continue;
+    if (z > 2.5 * K && Math.abs(x) < 11 * K) continue;
     if (nearestNodeDist(x, z) < 2.2 || nearestLandmarkDist(x, z) < 2.6 || roadDist(x, z) < 1.3) continue;
     if (polyDist(x, z, RIVER_PATH) < 1.8 || polyDist(x, z, LAVA_PATH) < 1.8) continue;
-    if (placed.some(p => Math.hypot(p[0] - x, p[1] - z) < 2.6)) continue;
+    if (placed.some(p => Math.hypot(p[0] - x, p[1] - z) < 3.2)) continue;
     placed.push([x, z, h0]);
   }
   placed.forEach(([x, z, h0], i) => {
     const m = buildMountain(x, z, 1.5 + ((i * 37) % 11) * 0.2, disposables);
     m.position.y = h0;
+    m.scale.setScalar(0.75);
     g.add(m);
   });
   return g;
@@ -294,12 +295,12 @@ export function createWorldMap(scene) {
   function buildWorldMist(disposables) {
     const g = new THREE.Group();
     g.name = 'worldMist';
-    const count = 12;
+    const count = 18;
     for (let i = 0; i < count; i += 1) {
       const angle = (i / count) * Math.PI * 2;
       let px = 0;
-      let pz = -1.25;
-      for (let step = 0; step < 40; step += 1) {
+      let pz = WORLD_CZ;
+      for (let step = 0; step < 90; step += 1) {
         const nx = px + Math.cos(angle) * 0.6;
         const nz = pz + Math.sin(angle) * 0.6;
         if (islandHeight(nx, nz) === null) break;
@@ -307,11 +308,11 @@ export function createWorldMap(scene) {
         pz = nz;
       }
       const box = new THREE.Mesh(
-        new THREE.BoxGeometry(3, 0.04, 3),
+        new THREE.BoxGeometry(5, 0.04, 5),
         new THREE.MeshStandardMaterial({
           color: 0xcfe0f0,
           transparent: true,
-          opacity: 0.06,
+          opacity: 0.025,
           depthWrite: false,
           flatShading: true,
         }),
@@ -373,10 +374,10 @@ export function createWorldMap(scene) {
       }
       const [bx, bz] = bannerPosition(zi);
       const sprite = makeLabel(ZONES[zi].name);
-      sprite.position.set(bx, 3.2, bz);
+      sprite.position.set(bx, 3.6, bz);
       group.add(sprite);
       disposables.push(sprite);
-      const banner = makeBanner(zi, bx, 3.2, bz, disposables);
+      const banner = makeBanner(zi, bx, 3.6, bz, disposables);
       group.add(banner);
       disposables.push(banner);
       zoneNodesByZone.push(zoneNodes);
@@ -423,13 +424,13 @@ export function createWorldMap(scene) {
     }
 
     if (campaign.endlessUnlocked) {
-      const endless = makeEndlessNode(12.5, 0);
+      const endless = makeEndlessNode(ENDLESS_POS[0], ENDLESS_POS[1]);
       endless.material.color.setHex(0xb070ff);
       group.add(endless);
       nodes.push(endless);
       disposables.push(endless);
       const sprite = makeLabel('무한 회랑');
-      sprite.position.set(12.5, 1.6, -3.6);
+      sprite.position.set(ENDLESS_POS[0], 1.8, ENDLESS_POS[1] - 3.6);
       group.add(sprite);
       disposables.push(sprite);
       if (campaign.endless) bobbers.push(endless);
@@ -446,7 +447,7 @@ export function createWorldMap(scene) {
 
   function show(campaign, camera) {
     prevFog = scene.fog;
-    scene.fog = new THREE.Fog(0x9fb4c8, 80, 200);
+    scene.fog = new THREE.Fog(0x9fb4c8, 140, 340);
     build(campaign);
     if (camera) {
       camera.position.set(0, 13, 11);

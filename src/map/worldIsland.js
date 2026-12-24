@@ -1,10 +1,11 @@
 // worldIsland.js — pure deterministic height field + voxel island renderer (M23 / 203b)
 import * as THREE from 'three';
-import { zoneCenter, NODE_FLAT_R, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
+import { WORLD_SCALE as K, WORLD_CZ, zoneCenter, NODE_FLAT_R, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 
-export const ISLAND_BOUNDS = { minX: -16, maxX: 16, minZ: -9.5, maxZ: 7 };
+export const ISLAND_BOUNDS = { minX: -16 * K, maxX: 16 * K, minZ: -9.5 * K, maxZ: 7 * K };
+export const VOXEL = 0.3; // 지형 복셀 한 변
 
-const CZ = -1.25; // island centre z
+const CZ = WORLD_CZ; // island centre z
 
 const smoothstep = (e0, e1, x) => {
   const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
@@ -29,12 +30,13 @@ export { fbm };
 
 // 해안선 지표: 1 이하면 육지. 덩어리진 곡선 윤곽 + 만(bay)
 function coastMetric(x, z) {
-  const u = x / 15.6;
-  const v = (z - CZ) / 7.9;
+  const u = x / (15.6 * K);
+  const v = (z - CZ) / (7.9 * K);
   let m = Math.pow(Math.abs(u), 2.4) + Math.pow(Math.abs(v), 2.4);
-  m += (fbm(x * 0.2 + 3.1, z * 0.2 - 1.7) - 0.5) * 1.5;
-  m += (vnoise(x * 0.6, z * 0.6) - 0.5) * 0.22;
-  m += 0.2 * Math.sin(x * 0.5 + 1.0) + 0.12 * Math.sin(x * 1.2 + z * 0.8) + 0.1 * Math.sin(z * 0.9 + x * 0.3);
+  m += (fbm((x / K) * 0.2 + 3.1, (z / K) * 0.2 - 1.7) - 0.5) * 1.5;
+  m += (vnoise((x / K) * 0.6, (z / K) * 0.6) - 0.5) * 0.22;
+  const xs = x / K, zs = z / K;
+  m += 0.2 * Math.sin(xs * 0.5 + 1.0) + 0.12 * Math.sin(xs * 1.2 + zs * 0.8) + 0.1 * Math.sin(zs * 0.9 + xs * 0.3);
   // 노드·지표 주변은 반드시 육지
   const near = Math.min(nearestNodeDist(x, z), nearestLandmarkDist(x, z) - 0.8);
   m -= 1.2 * (1 - smoothstep(3, 6, near));
@@ -69,12 +71,12 @@ function islandHeight(x, z) {
   const dLava = polyDist(x, z, LAVA_PATH);
 
   // 구릉·고원: 노이즈를 smoothstep으로 눌러 평평한 윗면과 절벽을 만든다
-  const w = zoneWeights(x, z, 3.2);
+  const w = zoneWeights(x, z, 3.2 * K);
   let amp = 0;
   for (let i = 0; i < 5; i += 1) amp += w[i] * ZONE_AMP[i];
-  const n = fbm(x * 0.2 + 11.3, z * 0.2 + 4.7);
+  const n = fbm((x / K) * 0.28 + 11.3, (z / K) * 0.28 + 4.7);
   let h = amp * smoothstep(0.38, 0.62, n);
-  h += 0.25 * (vnoise(x * 0.9, z * 0.9) - 0.5); // 잔 요철
+  h += 0.22 * (vnoise(x * 1.3, z * 1.3) - 0.5); // 잔 요철
 
   // 해안: 가장자리로 갈수록 낮아져 모래 해변
   h *= 1 - smoothstep(0.7, 0.96, m);
@@ -91,8 +93,8 @@ function islandHeight(x, z) {
   if (dRiver < 0.55 || dLava < 0.5) h = Math.min(h, -0.12);
 
   if (dn <= NODE_FLAT_R) return 0;
-  const q = Math.round(h / 0.2) * 0.2;
-  return Math.max(-0.2, Math.min(2.4, Math.round(q * 10) / 10));
+  const q = Math.round(h / 0.15) * 0.15;
+  return Math.max(-0.2, Math.min(2.4, Math.round(q * 100) / 100));
 }
 
 export { islandHeight };
@@ -109,7 +111,7 @@ export function buildWorldIsland(disposables) {
   const root = new THREE.Group();
   root.name = 'worldIsland';
 
-  const step = 0.5;
+  const step = VOXEL;
   const cells = [];
   const key = (ix, iz) => ix + ',' + iz;
   const map = new Map();
@@ -142,10 +144,10 @@ export function buildWorldIsland(disposables) {
   }
 
   const topCol = (x, z, h) => {
-    const w = zoneWeights(x, z, 2.0);
+    const w = zoneWeights(x, z, 2.0 * K);
     const c = new THREE.Color(0, 0, 0);
     for (let i = 0; i < 5; i += 1) c.r += ZONE_COLORS[i].r * w[i], c.g += ZONE_COLORS[i].g * w[i], c.b += ZONE_COLORS[i].b * w[i];
-    const n = fbm(x * 0.5 + 2, z * 0.5 + 8);
+    const n = fbm(x * 0.35 + 2, z * 0.35 + 8);
     c.multiplyScalar(0.8 + n * 0.4);
     if (h < -0.05) return c.lerp(SAND, 0.65);
     if (h < 0.01 && polyDist(x, z, RIVER_PATH) < 1.1) return c.lerp(WET, 0.5);
@@ -153,8 +155,8 @@ export function buildWorldIsland(disposables) {
     return c;
   };
 
-  const topGeo = new THREE.BoxGeometry(0.5, 0.15, 0.5);
-  const bodyGeo = new THREE.BoxGeometry(0.5, 1, 0.5);
+  const topGeo = new THREE.BoxGeometry(step, 0.12, step);
+  const bodyGeo = new THREE.BoxGeometry(step, 1, step);
   const top = new THREE.InstancedMesh(topGeo, new THREE.MeshStandardMaterial({ flatShading: true }), cells.length);
   const body = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ flatShading: true }), cells.length);
   top.name = 'islandTop';
@@ -172,8 +174,8 @@ export function buildWorldIsland(disposables) {
     col.copy(topCol(x, z, h)).multiplyScalar(0.94 + hash2(x * 9, z * 9) * 0.1);
     top.setColorAt(i, col);
 
-    const bottom = -0.9 - Math.min(ed - 1, 5) * 0.5;
-    const topY = h - 0.075;
+    const bottom = -0.9 - Math.min(ed - 1, 9) * 0.3;
+    const topY = h - 0.06;
     const bh = Math.max(0.1, topY - bottom);
     p.set(x, bottom + bh / 2, z); s.set(1, bh, 1); m.compose(p, qt, s);
     body.setMatrixAt(i, m);

@@ -3,8 +3,9 @@
 
 import * as THREE from 'three';
 import { islandHeight, ISLAND_BOUNDS } from './worldIsland.js';
+import { WORLD_SCALE as K, WORLD_CZ } from './worldLayout.js';
 
-const STEP = 0.5;
+const STEP = 0.3;
 const SEA_Y = -0.4;
 
 function mulberry32(seed) {
@@ -64,13 +65,13 @@ export function buildWorldCoast(disposables) {
   }
 
   // 바다 판
-  const seaGeo = new THREE.PlaneGeometry(160, 110);
+  const seaGeo = new THREE.PlaneGeometry(320, 220);
   const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({
     color: 0x1b3d5a, transparent: true, opacity: 0.92, flatShading: true,
   }));
   sea.name = 'worldSea';
   sea.rotation.x = -Math.PI / 2;
-  sea.position.set(0, SEA_Y, -1.25);
+  sea.position.set(0, SEA_Y, WORLD_CZ);
   disposables.push(sea, seaGeo);
   root.add(sea);
 
@@ -106,7 +107,7 @@ export function buildWorldCoast(disposables) {
   // 해안 거품: 물가 첫 칸 위에 흰 조각
   const foam = new THREE.Group();
   foam.name = 'worldFoam';
-  const foamGeo = new THREE.BoxGeometry(0.42, 0.05, 0.3);
+  const foamGeo = new THREE.BoxGeometry(0.28, 0.05, 0.2);
   const foamMat = new THREE.MeshStandardMaterial({
     color: 0xe6f1fa, flatShading: true, emissive: 0x2a4a6a, emissiveIntensity: 0.2, transparent: true, opacity: 0.9,
   });
@@ -127,7 +128,7 @@ export function buildWorldCoast(disposables) {
   const rockGeo = new THREE.IcosahedronGeometry(0.4, 0);
   disposables.push(rockGeo);
   const farCells = shallow.filter(c => c.d >= 2);
-  for (let k = 0; k < 16 && farCells.length; k += 1) {
+  for (let k = 0; k < 34 && farCells.length; k += 1) {
     const c = farCells[Math.floor(rng() * farCells.length)];
     const mat = new THREE.MeshStandardMaterial({ color: 0x4a4a55, flatShading: true });
     const mesh = new THREE.Mesh(rockGeo, mat);
@@ -145,13 +146,13 @@ export function buildWorldCoast(disposables) {
   skirt.name = 'worldSkirt';
   const coneGeo = new THREE.ConeGeometry(1.0, 2.4, 5);
   disposables.push(coneGeo);
-  for (let k = 0; k < 10; k += 1) {
+  for (let k = 0; k < 24; k += 1) {
     const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(0x3a3a42).multiplyScalar(0.5 + rng() * 0.3), flatShading: true });
     const cone = new THREE.Mesh(coneGeo, mat);
     cone.rotation.x = Math.PI;
     const sc = 0.6 + rng() * 1.1;
     cone.scale.set(sc, sc, sc);
-    cone.position.set(-8 + rng() * 16, -3.4 - sc * 0.6, -1.25 + (rng() - 0.5) * 6);
+    cone.position.set((-8 + rng() * 16) * K, -3.4 - sc * 0.6, WORLD_CZ + (rng() - 0.5) * 6 * K);
     skirt.add(cone);
     disposables.push(mat);
   }

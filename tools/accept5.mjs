@@ -706,14 +706,14 @@ const cases = {
     for (let zi = 0; zi < 5; zi++) for (let ni = 0; ni < 3; ni++) { const [nx, nz] = LY.nodePosition(zi, ni); assert.equal(m.islandHeight(nx, nz), 0, 'node ground must be land at height 0'); }
     const pts = []; for (let zi = 0; zi < 5; zi++) { for (let ni = 0; ni < 3; ni++) pts.push(LY.nodePosition(zi, ni)); pts.push(LY.landmarkPosition(zi)); } pts.push(LY.ENDLESS_POS);
     for (const [px, pz] of pts) for (let a = 0; a < 8; a++) assert.notEqual(m.islandHeight(px + Math.cos(a) * 1.8, pz + Math.sin(a) * 1.8), null, 'land around node/landmark ' + px + ',' + pz);
-    let nullCount = 0, landCount = 0; for (let x = -16; x <= 16; x += 0.5) for (let z = -9; z <= 6.5; z += 0.5) { if (m.islandHeight(x, z) === null) nullCount++; else landCount++; }
-    assert.ok(nullCount > 40 && landCount > 1000, 'island has an irregular coast, land=' + landCount + ' sea=' + nullCount);
+    let nullCount = 0, landCount = 0; const K = LY.WORLD_SCALE ?? 1; for (let x = -16 * K; x <= 16 * K; x += 0.5) for (let z = -9 * K; z <= 6.5 * K; z += 0.5) { if (m.islandHeight(x, z) === null) nullCount++; else landCount++; }
+    assert.ok(nullCount > 40 && landCount > 1000 * K, 'island has an irregular coast, land=' + landCount + ' sea=' + nullCount);
 
 
-    assert.equal(m.islandHeight(-20, 0), null, 'open sea west'); assert.equal(m.islandHeight(0, 12), null, 'open sea south'); assert.equal(m.islandHeight(20, -3), null, 'open sea east');
+    assert.equal(m.islandHeight(-20 * K, 0), null, 'open sea west'); assert.equal(m.islandHeight(0, 12 * K), null, 'open sea south'); assert.equal(m.islandHeight(20 * K, -3 * K), null, 'open sea east');
     let maxStep = 0, hmin = 9, hmax = -9;
-    for (let x = -14; x < 14; x += 0.5) for (let z = -7; z < 5; z += 0.5) {
-      const a = m.islandHeight(x, z), b = m.islandHeight(x + 0.5, z), c = m.islandHeight(x, z + 0.5);
+    for (let x = -14 * K; x < 14 * K; x += 0.3) for (let z = -7 * K; z < 5 * K; z += 0.3) {
+      const a = m.islandHeight(x, z), b = m.islandHeight(x + 0.3, z), c = m.islandHeight(x, z + 0.3);
       for (const n of [b, c]) if (a !== null && n !== null) maxStep = Math.max(maxStep, Math.abs(a - n));
       if (a !== null) { hmin = Math.min(hmin, a); hmax = Math.max(hmax, a); }
     }
