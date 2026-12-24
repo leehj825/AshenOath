@@ -1,13 +1,10 @@
 // worldIsland.js — pure deterministic height field + voxel island renderer (M23 / 203b)
 import * as THREE from 'three';
+import { NODE_POSITIONS, zoneCenter, nodePosition, NODE_FLAT_R } from './worldLayout.js';
 
 export const ISLAND_BOUNDS = { minX: -15, maxX: 15, minZ: -8, maxZ: 5.5 };
 
-const ZONES = 5;
-const ZONE_X0 = -9.6;
-const ZONE_DX = 4.8;
-const COL = 1.0; // flat node column half-width
-const FALL = 1.5; // column-edge falloff window
+const FALL = 1.5; // node-edge falloff window
 
 const smoothstep = (e0, e1, x) => {
   const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
@@ -27,22 +24,27 @@ function inLand(x, z) {
   return false;
 }
 
-// nearest zone column distance and its x-centre
-function nearestCol(x) {
-  let best = Infinity, zi = 0;
-  for (let i = 0; i < ZONES; i++) {
-    const dx = Math.abs(x - (ZONE_X0 + i * ZONE_DX));
-    if (dx < best) { best = dx; zi = i; }
+// distance in the xz plane to the nearest of the 15 node positions
+function nearestNodeDist(x, z) {
+  let best = Infinity;
+  for (let zi = 0; zi < NODE_POSITIONS.length; zi++) {
+    for (let ni = 0; ni < NODE_POSITIONS[zi].length; ni++) {
+      const p = nodePosition(zi, ni);
+      const dx = x - p[0];
+      const dz = z - p[1];
+      const d = Math.sqrt(dx * dx + dz * dz);
+      if (d < best) best = d;
+    }
   }
-  return { dist: best, xi: ZONE_X0 + zi * ZONE_DX };
+  return best;
 }
 
 function islandHeight(x, z) {
   if (!inLand(x, z)) return null;
-  const { dist: dEdge, xi } = nearestCol(x);
+  const d = nearestNodeDist(x, z);
 
-  // flat node column: exactly 0 (includes every node position)
-  if (Math.abs(x - xi) <= COL) return 0;
+  // flat node pad: exactly 0 within NODE_FLAT_R of any node position
+  if (d <= NODE_FLAT_R) return 0;
 
   // terrain shape
   const ax = Math.abs(x) / 15;
@@ -54,8 +56,8 @@ function islandHeight(x, z) {
   h += 0.12 * Math.sin(0.35 * x + 1.3) * Math.cos(0.3 * z);              // rolling hills
   h += 0.15 * smoothstep(11.5, 13.5, Math.abs(x)) * (1 - smoothstep(2, 4, Math.abs(z))); // side strips
 
-  // column-edge falloff keeps neighbour steps small across the flat columns
-  const fall = smoothstep(0, FALL, Math.max(0, dEdge - COL));
+  // node-edge falloff keeps neighbour steps small away from the flat pads
+  const fall = smoothstep(0, FALL, d - NODE_FLAT_R);
   h *= fall;
 
   const q = Math.round(h * 10) / 10;
@@ -90,9 +92,19 @@ export function buildWorldIsland(disposables) {
     }
   }
 
-  const zi = (x) => Math.max(0, Math.min(ZONES - 1, Math.round((x - ZONE_X0) / ZONE_DX)));
+  const zi = (x, z) => {
+    let best = Infinity, out = 0;
+    for (let i = 0; i < ZONE_COLORS.length; i++) {
+      const c = zoneCenter(i);
+      const dx = x - c[0];
+      const dz = z - c[1];
+      const d = dx * dx + dz * dz;
+      if (d < best) { best = d; out = i; }
+    }
+    return out;
+  };
   const zoneCol = (x, z, h) => {
-    let c = new THREE.Color(ZONE_COLORS[zi(x)]);
+    let c = new THREE.Color(ZONE_COLORS[zi(x, z)]);
     if (h < 0) c = c.clone().lerp(SAND, 0.6);
     else if (z < -4.5) c = c.clone().lerp(BACK, 0.5);
     return c;
