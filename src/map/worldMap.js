@@ -12,6 +12,7 @@ import { buildWorldLandmarks } from './worldLandmarks.js';
 import { buildWorldFeatures } from './worldFeatures.js';
 import { buildWorldTrees } from './worldTrees.js';
 import { buildWorldCoast } from './worldCoast.js';
+import { nodePosition, bannerPosition } from './worldLayout.js';
 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
 const PARTY_HEIGHT = 0.7;
@@ -368,11 +369,11 @@ export function createWorldMap(scene) {
     disposables.push(roadsGroup);
 
     for (let zi = 0; zi < ZONES.length; zi += 1) {
-      const zx = -9.6 + zi * 4.8;
       const zoneNodes = [];
       for (let ni = 0; ni < ZONES[zi].nodes.length; ni += 1) {
         const type = ZONES[zi].nodes[ni];
-        const node = makeNode(zi, ni, type, zx, -2.4 + ni * 2.4);
+        const [nx, nz] = nodePosition(zi, ni);
+        const node = makeNode(zi, ni, type, nx, nz);
         group.add(node);
         nodes.push(node);
         disposables.push(node);
@@ -388,11 +389,12 @@ export function createWorldMap(scene) {
           roadsGroup.add(buildRoad(prevBoss.position, first.position, disposables));
         }
       }
+      const [bx, bz] = bannerPosition(zi);
       const sprite = makeLabel(ZONES[zi].name);
-      sprite.position.set(zx, 1.6, -3.6);
+      sprite.position.set(bx, 1.6, bz);
       group.add(sprite);
       disposables.push(sprite);
-      const banner = makeBanner(zi, zx, 1.6, -3.6, disposables);
+      const banner = makeBanner(zi, bx, 1.6, bz, disposables);
       group.add(banner);
       disposables.push(banner);
       zoneNodesByZone.push(zoneNodes);
