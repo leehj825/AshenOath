@@ -774,6 +774,12 @@ const cases = {
     assert.ok(!sc.fog, 'scene.fog restored on hide');
     w.dispose();
   },
+  async worldFogFar() {
+    const { sc, w } = await this.worldShow();
+    assert.ok(sc.fog && sc.fog.near >= 60 && sc.fog.far >= 150, 'world fog near>=60 far>=150, got ' + (sc.fog && sc.fog.near) + '/' + (sc.fog && sc.fog.far));
+    w.hide();
+    w.dispose();
+  },
 };
 await cases[process.argv[2]]();
 console.log('accept ok:', process.argv[2]);
