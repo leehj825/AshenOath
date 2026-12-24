@@ -11,6 +11,7 @@ import { buildWorldProps } from './worldProps.js';
 import { buildWorldLandmarks } from './worldLandmarks.js';
 import { buildWorldFeatures } from './worldFeatures.js';
 import { buildWorldTrees } from './worldTrees.js';
+import { buildWorldCoast } from './worldCoast.js';
 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
 const PARTY_HEIGHT = 0.7;
@@ -356,6 +357,7 @@ export function createWorldMap(scene) {
     group.add(buildWorldLandmarks(disposables));
     group.add(buildWorldFeatures(disposables));
     group.add(buildWorldTrees(disposables));
+    group.add(buildWorldCoast(disposables));
     mistGroup = buildWorldMist(disposables);
     group.add(mistGroup);
 
