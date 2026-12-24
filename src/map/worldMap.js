@@ -6,7 +6,7 @@ import { ZONES } from '../entities/zones.js';
 import { isNodeAvailable, nodeId } from '../core/campaign.js';
 import { buildFigure } from '../entities/rig/figure.js';
 import { LOOKS } from '../entities/rig/looks.js';
-import { buildWorldIsland } from './worldIsland.js';
+import { buildWorldIsland, islandHeight } from './worldIsland.js';
 import { buildWorldProps } from './worldProps.js';
 import { buildWorldLandmarks } from './worldLandmarks.js';
 import { buildWorldFeatures } from './worldFeatures.js';
@@ -268,6 +268,9 @@ export function createWorldMap(scene) {
   let time = 0;
   let walk = null;
   let worldParty = null;
+  let mistGroup = null;
+  const mistBoxes = [];
+  let prevFog = null;
 
   function buildParty(campaign) {
     let anchor = null;
@@ -297,11 +300,47 @@ export function createWorldMap(scene) {
     return party;
   }
 
+  function buildWorldMist(disposables) {
+    const g = new THREE.Group();
+    g.name = 'worldMist';
+    const count = 12;
+    for (let i = 0; i < count; i += 1) {
+      const angle = (i / count) * Math.PI * 2;
+      let px = 0;
+      let pz = -1.25;
+      for (let step = 0; step < 40; step += 1) {
+        const nx = px + Math.cos(angle) * 0.6;
+        const nz = pz + Math.sin(angle) * 0.6;
+        if (islandHeight(nx, nz) === null) break;
+        px = nx;
+        pz = nz;
+      }
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(3, 0.04, 3),
+        new THREE.MeshStandardMaterial({
+          color: 0xcfe0f0,
+          transparent: true,
+          opacity: 0.25,
+          depthWrite: false,
+          flatShading: true,
+        }),
+      );
+      box.position.set(px, -0.25, pz);
+      box.userData.baseX = px;
+      box.userData.dx = 0;
+      g.add(box);
+      mistBoxes.push(box);
+      disposables.push(box);
+    }
+    return g;
+  }
+
   function build(campaign) {
     clearAll(scene, group, disposables);
     nodes.length = 0;
     bobbers.length = 0;
     glows.length = 0;
+    mistBoxes.length = 0;
     group = new THREE.Group();
     group.name = 'worldMapDiorama';
 
@@ -317,6 +356,8 @@ export function createWorldMap(scene) {
     group.add(buildWorldLandmarks(disposables));
     group.add(buildWorldFeatures(disposables));
     group.add(buildWorldTrees(disposables));
+    mistGroup = buildWorldMist(disposables);
+    group.add(mistGroup);
 
     const zoneNodesByZone = [];
     const roadsGroup = new THREE.Group();
@@ -421,6 +462,8 @@ export function createWorldMap(scene) {
   }
 
   function show(campaign, camera) {
+    prevFog = scene.fog;
+    scene.fog = new THREE.Fog(0x9fb4c8, 20, 48);
     build(campaign);
     if (camera) {
       camera.position.set(0, 13, 11);
@@ -430,6 +473,7 @@ export function createWorldMap(scene) {
 
   function hide() {
     if (group) scene.remove(group);
+    scene.fog = prevFog;
   }
 
   function pick(raycaster) {
@@ -481,6 +525,13 @@ export function createWorldMap(scene) {
     }
     for (const glow of glows) {
       glow.material.emissiveIntensity = 0.85 + 0.35 * Math.sin(time * 3);
+    }
+    for (let i = 0; i < mistBoxes.length; i += 1) {
+      const b = mistBoxes[i];
+      b.userData.dx += Math.sin(time * 0.2 + i) * 0.002;
+      if (b.userData.dx > 0.6) b.userData.dx = 0.6;
+      if (b.userData.dx < -0.6) b.userData.dx = -0.6;
+      b.position.x = b.userData.baseX + b.userData.dx;
     }
   }
 
