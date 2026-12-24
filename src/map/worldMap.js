@@ -465,7 +465,7 @@ export function createWorldMap(scene) {
 
   function show(campaign, camera) {
     prevFog = scene.fog;
-    scene.fog = new THREE.Fog(0x9fb4c8, 20, 48);
+    scene.fog = new THREE.Fog(0x9fb4c8, 80, 200);
     build(campaign);
     if (camera) {
       camera.position.set(0, 13, 11);
