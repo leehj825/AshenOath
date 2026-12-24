@@ -887,6 +887,17 @@ const cases = {
     assert.ok(sc.getObjectByName('islandTop') && sc.getObjectByName('islandBody'), 'islandTop + islandBody');
     w.hide(); w.dispose();
   },
+  async worldTexZones() {
+    const fs = await import('node:fs');
+    for (const n of ['ash', 'thorn', 'crypt', 'ember', 'throne']) assert.ok(fs.existsSync(new URL('../src/assets/textures/world_' + n + '.png', import.meta.url)), 'world_' + n + '.png exists');
+    const t = fs.readFileSync(new URL('../src/map/worldTextures.js', import.meta.url), 'utf8');
+    for (const n of ['ash', 'thorn', 'crypt', 'ember', 'throne']) assert.ok(t.includes('world_' + n + '.png'), 'worldTextures imports world_' + n);
+    const s = fs.readFileSync(new URL('../src/map/worldIsland.js', import.meta.url), 'utf8');
+    for (const n of ['islandTop-ash', 'islandTop-thorn', 'islandTop-crypt', 'islandTop-ember', 'islandTop-throne', 'islandTop-floor']) assert.ok(s.includes(n), n);
+    const { sc, w } = await this.worldShow();
+    assert.ok(sc.getObjectByName('islandTop') && sc.getObjectByName('islandBody'), 'islandTop + islandBody');
+    w.hide(); w.dispose();
+  },
   async worldTexStruct() {
     const fs = await import('node:fs');
     for (const f of ['worldLandmarks', 'worldFeatures', 'worldProps', 'worldTrees']) {

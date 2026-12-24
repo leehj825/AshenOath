@@ -1,0 +1,12 @@
+milestone: M25
+check: npm run build && npx vitest run && node tools/accept5.mjs worldTexZones && node tools/accept5.mjs worldTexIsland && node tools/accept5.mjs worldIsland && node tools/accept5.mjs worldIslandH
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. Do not use DEV_STATUS.md. Requires 205a to be done first (worldTextures.js and the per-class islandTop meshes exist).
+
+Part 1/1 (per-zone ground textures). Edit ONLY src/map/worldTextures.js and src/map/worldIsland.js.
+Five new tileable PNGs already exist in src/assets/textures/: world_ash.png (zone 0 ashfield), world_thorn.png (zone 1 thornwood), world_crypt.png (zone 2 catacombs), world_ember.png (zone 3 ember fort), world_throne.png (zone 4 ashen throne). Do not create or modify image files.
+1. src/map/worldTextures.js: import the five PNGs the same way as the existing four (e.g. import ashUrl from '../assets/textures/world_ash.png'). Extend getWorldTex(name) to accept 'ash','thorn','crypt','ember','throne' in addition to grass/floor/stone/wall, same lazy load, same null in node.
+2. src/map/worldIsland.js: read only the buildWorldIsland section that creates the islandTop-grass/stone/floor meshes (find it with grep -n "islandTop" and read just that range with offset/limit; do not read the entire file). Replace the 3 classes grass/stone/floor with 5 zone classes named islandTop-ash, islandTop-thorn, islandTop-crypt, islandTop-ember, islandTop-throne, plus keep islandTop-floor for sand cells (h < -0.05) using the 'floor' texture. A cell's zone class is the dominant zone from zoneWeights. Keep the Group named islandTop containing all of them, keep islandBody with the 'wall' texture, and keep the uvOff / onBeforeCompile world-continuous UV logic unchanged.
+3. Keep the per-instance colour tint, but because the zone PNGs are already coloured, reduce the tint strength: tint = lerp(white, topCol*1.5, 0.45), so each zone keeps its own texture while the existing colour blend still softens the zone borders. Skip classes with zero cells (do not create empty InstancedMesh).
+4. Keep names islandBody, worldIsland, worldTerrain and the disposables list (push all new meshes/geometries/materials). Node must still work (null texture means plain colour material).
+5. Run the check line; fix only what fails.
+If nothing needs fixing, make ONE tiny harmless edit: append the line "205d-world-texture-zones verified" to AUDIT_LOG.md in the project root.
