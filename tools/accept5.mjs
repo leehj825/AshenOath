@@ -465,11 +465,11 @@ const cases = {
   },
   async unitScale() {
     const { CONFIG } = await load('config.js');
-    assert.equal(CONFIG.unitScale, 0.65);
+    assert.equal(CONFIG.unitScale, 0.5);
     const { createUnitMesh } = await load('entities/unitMesh.js');
     const u = await mk('kailen', 'warrior');
     const m = createUnitMesh(u);
-    assert.ok(m.userData.baseScale <= 0.65 * 1.2 && m.userData.baseScale >= 0.65 * 0.8, 'baseScale ~0.65, got ' + m.userData.baseScale);
+    assert.ok(m.userData.baseScale <= 0.5 * 1.2 && m.userData.baseScale >= 0.5 * 0.8, 'baseScale ~0.5, got ' + m.userData.baseScale);
   },
   async camOrbit() {
     const { orbitOffset } = await load('core/cameraControls.js');

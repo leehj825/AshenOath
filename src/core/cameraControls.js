@@ -183,7 +183,7 @@ export function createCameraControls(scene, canvas, bounds) {
       let deltaAngle = angle - pinchAngle;
       if (deltaAngle > Math.PI) deltaAngle -= 2 * Math.PI;
       else if (deltaAngle < -Math.PI) deltaAngle += 2 * Math.PI;
-      rotateYaw(-deltaAngle, 0);
+      rotateYaw(deltaAngle, 0);
       pinchAngle = angle;
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       if (pinchMid) rotateYaw(0, (mid.y - pinchMid.y) * 0.005);
