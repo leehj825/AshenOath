@@ -27,3 +27,4 @@ shield-guard-head-box verified: replaced closed-helmet sphere with box in shield
 203e-landmarks-b verified: landmark-crypt and landmark-fortress added to worldLandmarks.js (>=25 meshes each, footprint <=2x2, base y from islandHeight, at x=zoneX+1.6 z=-1.6); cyl/ebox helpers added; worldLandB + worldLandA + 271 vitest pass.
 203f-landmarks-c verified
 203g-lava-stairs verified: buildWorldFeatures() added to worldFeatures.js (worldLava winding river 12 emissive boxes + bank rocks + throne-zone crack strip = 45 meshes; worldStairs two 4-step staircases = 32 meshes, step tops follow islandHeight); worldMap.js imports + calls buildWorldFeatures after buildWorldLandmarks. worldLava + 271 vitest pass.
+203j-node-glow verified

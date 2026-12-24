@@ -122,6 +122,14 @@ function makeNode(zi, ni, type, x, z, cleared) {
     child(new THREE.CylinderGeometry(0.04, 0.04, 1.2, 5), 0x6a4a2a, 0, padTop + 0.6, 0.35);
     child(new THREE.BoxGeometry(0.35, 0.25, 0.02), 0x4f8a2a, 0, padTop + 1.05, 0.35);
   }
+  const glow = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.75, 0.75, 0.04, 20),
+    new THREE.MeshStandardMaterial({ color: 0x333333, emissive: 0x000000, emissiveIntensity: 0, flatShading: true, transparent: true, opacity: 0.6 }),
+  );
+  glow.name = 'nodeGlow';
+  glow.position.set(0, -y, 0);
+  glow.userData = { zoneIndex: zi, nodeIndex: ni };
+  node.add(glow);
   return node;
 }
 
@@ -255,6 +263,7 @@ export function createWorldMap(scene) {
   let group = null;
   const nodes = [];
   const bobbers = [];
+  const glows = [];
   const disposables = [];
   let time = 0;
   let walk = null;
@@ -292,6 +301,7 @@ export function createWorldMap(scene) {
     clearAll(scene, group, disposables);
     nodes.length = 0;
     bobbers.length = 0;
+    glows.length = 0;
     group = new THREE.Group();
     group.name = 'worldMapDiorama';
 
@@ -356,14 +366,34 @@ export function createWorldMap(scene) {
       const { zoneIndex, nodeIndex, isBoss } = node.userData;
       const id = nodeId(zoneIndex, nodeIndex);
       let color;
+      const glow = node.getObjectByName('nodeGlow');
       if (campaign.cleared.includes(id)) {
         color = 0x4f7a3a;
+        if (glow) {
+          glow.material.emissive.setHex(0x4f7a3a);
+          glow.material.emissiveIntensity = 0.4;
+          glow.material.color.setHex(0x4f7a3a);
+          disposables.push(glow);
+        }
       } else if (isNodeAvailable(campaign, zoneIndex, nodeIndex)) {
         color = 0xffd84a;
         node.userData.available = true;
         bobbers.push(node);
+        if (glow) {
+          glow.material.emissive.setHex(0xffd060);
+          glow.material.emissiveIntensity = 1;
+          glow.material.color.setHex(0xffd060);
+          disposables.push(glow);
+          glows.push(glow);
+        }
       } else {
         color = isBoss ? 0x703030 : 0x55555c;
+        if (glow) {
+          glow.material.emissive.setHex(0x000000);
+          glow.material.emissiveIntensity = 0;
+          glow.material.color.setHex(0x333333);
+          disposables.push(glow);
+        }
       }
       node.material.color.setHex(color);
     }
@@ -449,6 +479,9 @@ export function createWorldMap(scene) {
     for (const node of bobbers) {
       node.position.y = node.userData.baseY + Math.sin(time * 2.0) * 0.15;
     }
+    for (const glow of glows) {
+      glow.material.emissiveIntensity = 0.85 + 0.35 * Math.sin(time * 3);
+    }
   }
 
   function dispose() {
@@ -456,6 +489,7 @@ export function createWorldMap(scene) {
     clearAll(scene, group, disposables);
     nodes.length = 0;
     bobbers.length = 0;
+    glows.length = 0;
   }
 
   return { show, hide, pick, update, walkTo, dispose };
