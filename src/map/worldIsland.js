@@ -1,5 +1,6 @@
 // worldIsland.js — pure deterministic height field + voxel island renderer (M23 / 203b)
 import * as THREE from 'three';
+import { getWorldTex } from './worldTextures.js';
 import { WORLD_SCALE as K, WORLD_CZ, zoneCenter, NODE_FLAT_R, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 
 export const ISLAND_BOUNDS = { minX: -16 * K, maxX: 16 * K, minZ: -9.5 * K, maxZ: 7 * K };
@@ -155,41 +156,82 @@ export function buildWorldIsland(disposables) {
     return c;
   };
 
-  const topGeo = new THREE.BoxGeometry(step, 0.12, step);
-  const bodyGeo = new THREE.BoxGeometry(step, 1, step);
-  const top = new THREE.InstancedMesh(topGeo, new THREE.MeshStandardMaterial({ flatShading: true }), cells.length);
-  const body = new THREE.InstancedMesh(bodyGeo, new THREE.MeshStandardMaterial({ flatShading: true }), cells.length);
-  top.name = 'islandTop';
-  body.name = 'islandBody';
+  const TILE = 3; // 텍스처 한 장이 덮는 월드 길이
+  const CLASSES = ['ash', 'thorn', 'crypt', 'ember', 'throne', 'floor'];
+  const classOf = (x, z, h) => {
+    if (h < -0.05 || (h < 0.01 && polyDist(x, z, RIVER_PATH) < 1.1)) return 5;
+    const w = zoneWeights(x, z, 2.0 * K);
+    let bi = 0;
+    for (let i = 1; i < 5; i += 1) if (w[i] > w[bi]) bi = i;
+    return bi;
+  };
+  const WHITE = new THREE.Color(1, 1, 1);
+  // 텍스처가 복셀마다 반복되지 않도록 월드 좌표 기준 UV 오프셋을 인스턴스 속성으로 준다
+  const makeMat = (texName, withTex) => {
+    const mat = new THREE.MeshStandardMaterial({ flatShading: true, map: withTex ? getWorldTex(texName) : null });
+    mat.onBeforeCompile = (sh) => {
+      sh.vertexShader = sh.vertexShader
+        .replace('#include <common>', '#include <common>\nattribute vec2 uvOff;')
+        .replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = uvOff + uv * ' + (step / TILE).toFixed(5) + ';\n#endif');
+    };
+    return mat;
+  };
+  const groups = CLASSES.map(() => []);
+  for (const c of cells) groups[classOf(c.x, c.z, c.h)].push(c);
 
+  const topGeoBase = new THREE.BoxGeometry(step, 0.12, step);
+  const bodyGeoBase = new THREE.BoxGeometry(step, 1, step);
   const m = new THREE.Matrix4();
   const s = new THREE.Vector3();
   const p = new THREE.Vector3();
   const qt = new THREE.Quaternion();
   const col = new THREE.Color();
-  for (let i = 0; i < cells.length; i++) {
-    const { x, z, h, ed } = cells[i];
-    p.set(x, h, z); s.set(1, 1, 1); m.compose(p, qt, s);
-    top.setMatrixAt(i, m);
-    col.copy(topCol(x, z, h)).multiplyScalar(0.94 + hash2(x * 9, z * 9) * 0.1);
-    top.setColorAt(i, col);
+  const tops = [];
+  const topGroup = new THREE.Group();
+  topGroup.name = 'islandTop';
+  const body = new THREE.InstancedMesh(bodyGeoBase.clone(), makeMat('wall', true), cells.length);
+  body.name = 'islandBody';
+  const bodyOff = new Float32Array(cells.length * 2);
+  let bi = 0;
+  CLASSES.forEach((cn, gi) => {
+    const list = groups[gi];
+    if (!list.length) return;
+    const geo = topGeoBase.clone();
+    const off = new Float32Array(list.length * 2);
+    const top = new THREE.InstancedMesh(geo, makeMat(gi === 5 ? 'floor' : cn, true), list.length);
+    top.name = 'islandTop-' + cn;
+    list.forEach((cell, i) => {
+      const { x, z, h, ed } = cell;
+      p.set(x, h, z); s.set(1, 1, 1); m.compose(p, qt, s);
+      top.setMatrixAt(i, m);
+      off[i * 2] = (x - step / 2) / TILE; off[i * 2 + 1] = (z - step / 2) / TILE;
+      // 텍스처가 이미 색을 가지므로 틴트는 약하게
+      const base = topCol(x, z, h);
+      col.copy(WHITE).lerp(base.clone().multiplyScalar(1.5), gi === 5 ? 0.7 : 0.45).multiplyScalar(0.94 + hash2(x * 9, z * 9) * 0.1);
+      top.setColorAt(i, col);
 
-    const bottom = -0.9 - Math.min(ed - 1, 9) * 0.3;
-    const topY = h - 0.06;
-    const bh = Math.max(0.1, topY - bottom);
-    p.set(x, bottom + bh / 2, z); s.set(1, bh, 1); m.compose(p, qt, s);
-    body.setMatrixAt(i, m);
-    col.copy(topCol(x, z, h)).lerp(BODY, 0.65).multiplyScalar(0.7);
-    body.setColorAt(i, col);
-  }
-
-  top.instanceMatrix.needsUpdate = true;
+      const bottom = -0.9 - Math.min(ed - 1, 9) * 0.3;
+      const bh = Math.max(0.1, h - 0.06 - bottom);
+      p.set(x, bottom + bh / 2, z); s.set(1, bh, 1); m.compose(p, qt, s);
+      body.setMatrixAt(bi, m);
+      bodyOff[bi * 2] = (x - step / 2) / TILE + z * 0.37; bodyOff[bi * 2 + 1] = (z - step / 2) / TILE;
+      col.copy(base).lerp(BODY, 0.65).multiplyScalar(0.7);
+      body.setColorAt(bi, col);
+      bi += 1;
+    });
+    geo.setAttribute('uvOff', new THREE.InstancedBufferAttribute(off, 2));
+    top.instanceMatrix.needsUpdate = true;
+    if (top.instanceColor) top.instanceColor.needsUpdate = true;
+    tops.push(top);
+    topGroup.add(top);
+  });
+  body.count = bi;
+  body.geometry.setAttribute('uvOff', new THREE.InstancedBufferAttribute(bodyOff, 2));
   body.instanceMatrix.needsUpdate = true;
-  if (top.instanceColor) top.instanceColor.needsUpdate = true;
   if (body.instanceColor) body.instanceColor.needsUpdate = true;
-
-  root.add(body, top);
+  root.add(topGroup, body);
   terrain.add(root);
-  disposables.push(top, body, topGeo, bodyGeo);
+  for (const t of tops) disposables.push(t, t.geometry, t.material);
+  disposables.push(body, body.geometry, body.material, topGeoBase, bodyGeoBase);
   return terrain;
 }

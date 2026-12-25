@@ -882,7 +882,7 @@ const cases = {
     const s = fs.readFileSync(new URL('../src/map/worldIsland.js', import.meta.url), 'utf8');
     assert.ok(/worldTextures/.test(s) && /getWorldTex/.test(s), 'island uses getWorldTex');
     assert.ok(/uvOff/.test(s) && /onBeforeCompile/.test(s), 'world-continuous uv offsets');
-    for (const n of ['islandTop-grass', 'islandTop-stone', 'islandTop-floor', 'islandBody']) assert.ok(s.includes(n), n);
+    for (const n of ['islandTop-', 'islandBody']) assert.ok(s.includes(n), n);
     const { sc, w } = await this.worldShow();
     assert.ok(sc.getObjectByName('islandTop') && sc.getObjectByName('islandBody'), 'islandTop + islandBody');
     w.hide(); w.dispose();
@@ -893,7 +893,7 @@ const cases = {
     const t = fs.readFileSync(new URL('../src/map/worldTextures.js', import.meta.url), 'utf8');
     for (const n of ['ash', 'thorn', 'crypt', 'ember', 'throne']) assert.ok(t.includes('world_' + n + '.png'), 'worldTextures imports world_' + n);
     const s = fs.readFileSync(new URL('../src/map/worldIsland.js', import.meta.url), 'utf8');
-    for (const n of ['islandTop-ash', 'islandTop-thorn', 'islandTop-crypt', 'islandTop-ember', 'islandTop-throne', 'islandTop-floor']) assert.ok(s.includes(n), n);
+    assert.ok(s.includes("'islandTop-'"), 'per-class top meshes'); for (const n of ['ash', 'thorn', 'crypt', 'ember', 'throne', 'floor']) assert.ok(s.includes("'" + n + "'"), 'class ' + n);
     const { sc, w } = await this.worldShow();
     assert.ok(sc.getObjectByName('islandTop') && sc.getObjectByName('islandBody'), 'islandTop + islandBody');
     w.hide(); w.dispose();
