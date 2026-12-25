@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const NAMES = {
-  idle: 'idle', idleSword: 'gsIdle', idleStaff: 'mgIdle', run: 'run', slash: 'slash1', slashHeavy: 'gsSlash',
+  idle: 'idleEase', idleSword: 'idleEase', idleStaff: 'idleEase', run: 'run', slash: 'slash1', slashHeavy: 'gsSlash',
   stab: 'attack1', shoot: 'shoot', cast: 'mgBolt', heal: 'mgHeal', hit: 'impact', die: 'die',
 };
 const all = (await import(pathToFileURL(resolve(process.argv[2], 'data/anims.js')))).default;
