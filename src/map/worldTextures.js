@@ -26,3 +26,11 @@ export function getWorldTex(name) {
   }
   return cache[name];
 }
+
+// 텍스처가 있으면 map을 입히고 색을 1.4배 밝혀(텍스처가 곱해져 어두워지는 것을 막는다) 재질을 만든다
+export function texMat(color, name, extra = {}) {
+  const map = getWorldTex(name);
+  const c = new THREE.Color(color);
+  if (map) c.multiplyScalar(1.4);
+  return new THREE.MeshStandardMaterial({ color: c, flatShading: true, ...(map ? { map } : {}), ...extra });
+}

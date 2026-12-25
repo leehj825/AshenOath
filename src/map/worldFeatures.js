@@ -2,11 +2,12 @@
 import * as THREE from 'three';
 import { islandHeight } from './worldIsland.js';
 import { RIVER_PATH, LAVA_PATH, ROAD_LINKS } from './worldLayout.js';
+import { getWorldTex, texMat } from './worldTextures.js';
 
 export function buildWorldFeatures(disposables = []) {
   const group = new THREE.Group();
   group.name = 'worldFeatures';
-  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, flatShading: true });
+  const mat = (c) => texMat(c, 'stone');
   const box = (t, w, h, d, c, x, y, z) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
     m.position.set(x, y, z); t.add(m); disposables.push(m); return m;

@@ -336,6 +336,12 @@ export function createWorldMap(scene) {
     group = new THREE.Group();
     group.name = 'worldMapDiorama';
 
+    // 월드맵 전용 조명: 따뜻한 직사광 + 차가운 보조광 (group과 함께 제거된다)
+    const sun = new THREE.DirectionalLight(0xffe3b0, 1.15);
+    sun.position.set(-8, 16, 10);
+    const fill = new THREE.HemisphereLight(0x8aa0c0, 0x40362e, 0.45);
+    group.add(sun, fill);
+
     group.add(buildWorldIsland(disposables));
     group.add(buildWorldProps(disposables));
     group.add(buildWorldLandmarks(disposables));

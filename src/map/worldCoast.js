@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { islandHeight, ISLAND_BOUNDS } from './worldIsland.js';
 import { WORLD_SCALE as K, WORLD_CZ } from './worldLayout.js';
+import { getWorldTex } from './worldTextures.js';
 
 const STEP = 0.3;
 const SEA_Y = -0.4;
@@ -66,9 +67,19 @@ export function buildWorldCoast(disposables) {
 
   // 바다 판
   const seaGeo = new THREE.PlaneGeometry(320, 220);
-  const sea = new THREE.Mesh(seaGeo, new THREE.MeshStandardMaterial({
+  const seaMat = new THREE.MeshStandardMaterial({
     color: 0x1b3d5a, transparent: true, opacity: 0.92, flatShading: true,
-  }));
+  });
+  const waterTex = getWorldTex('water');
+  if (waterTex) {
+    // 공유 캐시를 건드리지 않게 복제해서 한 타일이 약 6 단위가 되도록 반복한다
+    const t = waterTex.clone();
+    t.needsUpdate = true;
+    t.repeat.set(320 / 6, 220 / 6);
+    seaMat.map = t;
+    seaMat.color.set(0x2a5a82); // 텍스처가 곱해져 어두워지므로 틴트를 조금 밝힌다
+  }
+  const sea = new THREE.Mesh(seaGeo, seaMat);
   sea.name = 'worldSea';
   sea.rotation.x = -Math.PI / 2;
   sea.position.set(0, SEA_Y, WORLD_CZ);

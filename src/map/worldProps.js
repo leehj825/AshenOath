@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { ZONES } from '../entities/zones.js';
 import { WORLD_SCALE as K, zoneCenter, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 import { islandHeight } from './worldIsland.js';
+import { getWorldTex, texMat } from './worldTextures.js';
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -60,12 +61,10 @@ function placeZone(root, zi, disposables) {
     const geo = GEO[GEO_KEYS[placed % GEO_KEYS.length]];
     const color = style.cols[placed % style.cols.length];
     const accent = placed % 5 === 0;
-    const mat = new THREE.MeshStandardMaterial({
-      color,
-      flatShading: true,
-      emissive: accent ? color : 0x000000,
-      emissiveIntensity: accent ? style.em : 0,
-    });
+    // 발광(accent) 소품은 질감 없이, 나머지는 돌/성벽 질감
+    const mat = accent
+      ? new THREE.MeshStandardMaterial({ color, flatShading: true, emissive: color, emissiveIntensity: style.em })
+      : texMat(color, placed % 2 === 0 ? 'stone' : 'wall');
     const mesh = new THREE.Mesh(geo, mat);
     const sc = (0.7 + rng() * 0.7) * 0.7;
     mesh.position.set(x, h + 0.25 * sc, z);

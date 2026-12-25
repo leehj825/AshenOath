@@ -2,21 +2,24 @@
 import * as THREE from 'three';
 import { islandHeight } from './worldIsland.js';
 import { landmarkPosition } from './worldLayout.js';
+import { getWorldTex, texMat } from './worldTextures.js';
 
 export function buildWorldLandmarks(disposables = []) {
   const group = new THREE.Group();
   group.name = 'worldLandmarks';
-  const mat = (c) => new THREE.MeshStandardMaterial({ color: c, flatShading: true });
+  // 구조물 본체는 wall, 말뚝·뿌리 같은 작은 것과 원뿔(산·첨탑)은 stone 질감
+  const mat = (c) => texMat(c, 'wall');
+  const smat = (c) => texMat(c, getWorldTex('stone') ? 'stone' : 'wall');
   const box = (t, w, h, d, c, x, y, z) => {
     const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(c));
     m.position.set(x, y, z); t.add(m); disposables.push(m); return m;
   };
   const cone = (t, r, h, c, x, y, z) => {
-    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), mat(c));
+    const m = new THREE.Mesh(new THREE.ConeGeometry(r, h, 6), smat(c));
     m.position.set(x, y, z); t.add(m); disposables.push(m); return m;
   };
   const cyl = (t, r, h, c, x, y, z) => {
-    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 8), mat(c));
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 8), smat(c));
     m.position.set(x, y, z); t.add(m); disposables.push(m); return m;
   };
   const ebox = (t, w, h, d, c, x, y, z) => {

@@ -1,6 +1,7 @@
 // worldTrees.js — instanced low-poly tree forest (M23 / 203h)
 import * as THREE from 'three';
 import { islandHeight, ISLAND_BOUNDS, fbm } from './worldIsland.js';
+import { getWorldTex } from './worldTextures.js';
 import { WORLD_SCALE as K, ZONE_CENTERS, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 
 const hash = (x, z) => { const v = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return v - Math.floor(v); };
@@ -50,7 +51,14 @@ export function buildWorldTrees(disposables = []) {
   const cap2Geo = new THREE.BoxGeometry(0.5, 0.5, 0.5);
   const cap3Geo = new THREE.BoxGeometry(0.35, 0.35, 0.35);
   const mat = () => new THREE.MeshStandardMaterial({ flatShading: true });
-  const trunkMat = mat(), c1Mat = mat(), c2Mat = mat(), c3Mat = mat();
+  const leafMat = () => {
+    const m = mat();
+    const t = getWorldTex('grass');
+    if (t) m.map = t; // 인스턴스 색(×1.4 보정)과 곱해져 잎 질감이 된다
+    return m;
+  };
+  const trunkMat = mat(), c1Mat = leafMat(), c2Mat = leafMat(), c3Mat = leafMat();
+  const LEAF_BOOST = getWorldTex('grass') ? 1.4 : 1;
 
   const trunk = new THREE.InstancedMesh(trunkGeo, trunkMat, n);
   const cap1 = new THREE.InstancedMesh(cap1Geo, c1Mat, n);
@@ -79,9 +87,9 @@ export function buildWorldTrees(disposables = []) {
     const base = ridge ? RIDGE_CANOPY : ZONE_CANOPY[zi];
     const shade = 0.85 + hash(x * 1.7, z * 4.3) * 0.3;
     place(trunk, 0.3, 1, col.set(TRUNK).multiplyScalar(0.85 + jitter * 0.3));
-    place(cap1, 0.95, 1, col.set(base).multiplyScalar(shade * 0.85));
-    place(cap2, 1.55, 1, col.set(base).multiplyScalar(shade));
-    place(cap3, 1.975, 1, col.set(base).multiplyScalar(shade * 1.12));
+    place(cap1, 0.95, 1, col.set(base).multiplyScalar(shade * 0.85 * LEAF_BOOST));
+    place(cap2, 1.55, 1, col.set(base).multiplyScalar(shade * LEAF_BOOST));
+    place(cap3, 1.975, 1, col.set(base).multiplyScalar(shade * 1.12 * LEAF_BOOST));
   }
 
   trunk.instanceMatrix.needsUpdate = true;
