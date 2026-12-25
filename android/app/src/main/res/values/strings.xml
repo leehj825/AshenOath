@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Ashen Oath</string>
+    <string name="title_activity_main">Ashen Oath</string>
+    <string name="package_name">com.hjapp.ashenoath</string>
+    <string name="custom_url_scheme">com.hjapp.ashenoath</string>
+</resources>

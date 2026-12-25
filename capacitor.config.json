@@ -1,0 +1,6 @@
+{
+  "appId": "com.hjapp.ashenoath",
+  "appName": "Ashen Oath",
+  "webDir": "dist",
+  "android": { "allowMixedContent": true }
+}

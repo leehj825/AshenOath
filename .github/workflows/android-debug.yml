@@ -1,0 +1,61 @@
+name: Android debug APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: android-debug
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Test
+        run: npm test
+
+      - name: Build web
+        run: npm run build
+
+      - name: Sync web build into Android project
+        run: npx cap sync android
+
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Publish prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHORT=$(git rev-parse --short HEAD)
+          TAG="debug-${GITHUB_RUN_NUMBER}-${SHORT}"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "AshenOath-${TAG}.apk"
+          gh release create "$TAG" "AshenOath-${TAG}.apk" \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "Debug build #${GITHUB_RUN_NUMBER} (${SHORT})" \
+            --notes "Debug APK built from ${GITHUB_SHA}."
