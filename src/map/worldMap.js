@@ -36,6 +36,11 @@ const CLOUD_Y_MAX = 30; // 구름 최고 높이
 
 void CONFIG;
 
+// 상태 마커(207f): 노드 상태 링/마커 수치
+const MARKER_BASE_Y = 0.12; // 상태 마커 기본 높이
+const MARKER_BOB = 0.12; // 사용 가능 노드 마커 bob 진폭
+const BOSS_RING_SCALE = 1.35; // 보스 노드 링 배율
+
 function makeLabel(text, bg = '#3a3028') {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -146,6 +151,53 @@ function makeNode(zi, ni, type, x, z, cleared) {
   glow.position.set(0, -y, 0);
   glow.userData = { zoneIndex: zi, nodeIndex: ni };
   node.add(glow);
+  // 상태 링(207f): 기본 dim 회색, 상태 루프에서 색 지정
+  const ringMat = new THREE.MeshStandardMaterial({
+    color: 0x55555c,
+    roughness: 0.6,
+    metalness: 0.2,
+    emissive: 0x000000,
+    emissiveIntensity: 0.4,
+  });
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.07, 8, 32), ringMat);
+  ring.rotation.x = Math.PI / 2;
+  ring.position.set(0, -y + 0.06, 0);
+  ring.userData = { zoneIndex: zi, nodeIndex: ni, baseScale: type === 'boss' ? BOSS_RING_SCALE : 1 };
+  ring.scale.setScalar(ring.userData.baseScale);
+  node.add(ring);
+  node.userData.ring = ring;
+  // 상태 마커 그룹(207f): 깃발(청소)/다이아몬드(사용 가능)/자물쇠(잠금)
+  const childM = (geo, mat, px, py, pz, parent) => {
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(px, py, pz);
+    m.userData = { zoneIndex: zi, nodeIndex: ni };
+    parent.add(m);
+    return m;
+  };
+  const mkGroup = (x, z, top) => {
+    const g = new THREE.Group();
+    g.position.set(x, top, z);
+    g.visible = false;
+    g.userData.baseY = top;
+    node.add(g);
+    return g;
+  };
+  const topY = type === 'boss' ? padTop + 1.2 : padTop + 1.1;
+  const flagMat = new THREE.MeshStandardMaterial({ color: 0x2fa84f, roughness: 0.5, emissive: 0x0d5a1f, emissiveIntensity: 0.5 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x9a7a4a, roughness: 0.7 });
+  const nodeFlag = mkGroup(0.55, 0.35, topY);
+  childM(new THREE.CylinderGeometry(0.025, 0.025, 0.55, 6), poleMat, 0, 0.275, 0, nodeFlag);
+  childM(new THREE.BoxGeometry(0.28, 0.18, 0.02), flagMat, 0.15, 0.46, 0, nodeFlag);
+  const availMat = new THREE.MeshStandardMaterial({ color: 0xffd84a, roughness: 0.35, emissive: 0xffb800, emissiveIntensity: 0.9 });
+  const nodeCurrent = mkGroup(0, 0, topY + 0.15);
+  childM(new THREE.OctahedronGeometry(0.17, 0), availMat, 0, 0, 0, nodeCurrent);
+  const lockMat = new THREE.MeshStandardMaterial({ color: 0x8a8f9a, roughness: 0.45, metalness: 0.6, emissive: 0x222222, emissiveIntensity: 0.3 });
+  const nodeLock = mkGroup(0.55, 0.35, topY);
+  childM(new THREE.BoxGeometry(0.2, 0.17, 0.07), lockMat, 0, 0.085, 0, nodeLock);
+  childM(new THREE.TorusGeometry(0.085, 0.022, 6, 12, Math.PI), lockMat, 0, 0.17, 0, nodeLock);
+  node.userData.nodeFlag = nodeFlag;
+  node.userData.nodeCurrent = nodeCurrent;
+  node.userData.nodeLock = nodeLock;
   return node;
 }
 
@@ -349,6 +401,8 @@ export function createWorldMap(scene) {
   const nodes = [];
   const bobbers = [];
   const glows = [];
+  const rings = [];
+  const markers = [];
   const disposables = [];
   let time = 0;
   let walk = null;
@@ -427,6 +481,8 @@ export function createWorldMap(scene) {
     nodes.length = 0;
     bobbers.length = 0;
     glows.length = 0;
+    rings.length = 0;
+    markers.length = 0;
     mistBoxes.length = 0;
     cloudMeshes.length = 0;
     group = new THREE.Group();
@@ -467,6 +523,9 @@ export function createWorldMap(scene) {
         group.add(node);
         nodes.push(node);
         disposables.push(node);
+        node.traverse((obj) => {
+          if (obj !== node && obj.geometry) disposables.push(obj);
+        });
         zoneNodes.push(node);
       }
       for (let i = 1; i < zoneNodes.length; i += 1) {
@@ -499,8 +558,23 @@ export function createWorldMap(scene) {
       const id = nodeId(zoneIndex, nodeIndex);
       let color;
       const glow = node.getObjectByName('nodeGlow');
+      const ring = node.userData.ring;
+      const setRing = (hex, emissive, intensity) => {
+        if (!ring) return;
+        ring.material.color.setHex(hex);
+        ring.material.emissive.setHex(emissive);
+        ring.material.emissiveIntensity = intensity;
+      };
+      const setMarker = (key, on, bob) => {
+        const g = node.userData[key];
+        if (!g) return;
+        g.visible = on;
+        if (on && bob) markers.push({ group: g, baseY: g.userData.baseY });
+      };
       if (campaign.cleared.includes(id)) {
         color = 0x4f7a3a;
+        setRing(0x9ac23a, 0x6aa832, 0.7);
+        setMarker('nodeFlag', true, false);
         if (glow) {
           glow.material.emissive.setHex(0x4f7a3a);
           glow.material.emissiveIntensity = 0.4;
@@ -511,6 +585,13 @@ export function createWorldMap(scene) {
         color = 0xffd84a;
         node.userData.available = true;
         bobbers.push(node);
+        if (isBoss) {
+          setRing(0xff6a40, 0xff4020, 1);
+        } else {
+          setRing(0xffd060, 0xffb800, 0.9);
+        }
+        rings.push(ring);
+        setMarker('nodeCurrent', true, true);
         if (glow) {
           glow.material.emissive.setHex(0xffd060);
           glow.material.emissiveIntensity = 1;
@@ -520,6 +601,8 @@ export function createWorldMap(scene) {
         }
       } else {
         color = isBoss ? 0x703030 : 0x55555c;
+        setRing(isBoss ? 0x7a3030 : 0x55555c, isBoss ? 0x5a1a1a : 0x000000, isBoss ? 0.35 : 0);
+        setMarker('nodeLock', true, false);
         if (glow) {
           glow.material.emissive.setHex(0x000000);
           glow.material.emissiveIntensity = 0;
@@ -617,6 +700,14 @@ export function createWorldMap(scene) {
     }
     for (const glow of glows) {
       glow.material.emissiveIntensity = 0.85 + 0.35 * Math.sin(time * 3);
+    }
+    for (const ring of rings) {
+      if (!ring) continue;
+      const pulse = 0.9 + 0.1 * Math.sin(time * 3);
+      ring.scale.setScalar(ring.userData.baseScale * pulse);
+    }
+    for (const { group: g, baseY } of markers) {
+      g.position.y = baseY + Math.sin(time * 2.0) * MARKER_BOB;
     }
     for (const cloud of cloudMeshes) {
       cloud.position.x += CLOUD_DRIFT * dt;
