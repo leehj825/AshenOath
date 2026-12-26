@@ -261,6 +261,7 @@ export function createWorldMap(scene) {
   let walk = null;
   let worldParty = null;
   let mistGroup = null;
+  let coastRoot = null;
   const mistBoxes = [];
   let prevFog = null;
 
@@ -347,7 +348,8 @@ export function createWorldMap(scene) {
     group.add(buildWorldLandmarks(disposables));
     group.add(buildWorldFeatures(disposables));
     group.add(buildWorldTrees(disposables));
-    group.add(buildWorldCoast(disposables));
+    coastRoot = buildWorldCoast(disposables);
+    group.add(coastRoot);
     mistGroup = buildWorldMist(disposables);
     group.add(mistGroup);
 
@@ -492,6 +494,7 @@ export function createWorldMap(scene) {
 
   function update(dt) {
     time += dt;
+    if (coastRoot?.userData.update) coastRoot.userData.update(dt);
     if (walk && worldParty) {
       const dist = walk.from.distanceTo(walk.to);
       walk.elapsed += dt;
@@ -527,6 +530,7 @@ export function createWorldMap(scene) {
 
   function dispose() {
     hide();
+    coastRoot = null;
     clearAll(scene, group, disposables);
     nodes.length = 0;
     bobbers.length = 0;

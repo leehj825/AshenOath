@@ -8,6 +8,11 @@ import { getWorldTex } from './worldTextures.js';
 
 const STEP = 0.3;
 const SEA_Y = -0.4;
+const MAX_SHORE_DIST = 16; // BFS 거리 상한: 이 깊이부터는 모두 '깊은 바다' 색으로 수렴
+const SEA_SEG_X = 64;
+const SEA_SEG_Z = 44;
+const SHORE_COLOR = 0x9fe0d8; // 해안가 옅은 청록
+const DEEP_COLOR = 0x1a4a73; // 먼 바다 짙은 남색
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -55,7 +60,7 @@ export function buildWorldCoast(disposables) {
     const next = [];
     for (const [i, j] of frontier) {
       const d = dist[at(i, j)];
-      if (d >= 4) continue;
+      if (d >= MAX_SHORE_DIST) continue;
       for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const a = i + dx, b = j + dz;
         if (a < 0 || b < 0 || a >= nx || b >= nz) continue;
@@ -65,11 +70,39 @@ export function buildWorldCoast(disposables) {
     frontier = next;
   }
 
-  // 바다 판
-  const seaGeo = new THREE.PlaneGeometry(320, 220);
+  // 바다 판: 격자 위에서 해안 거리 기반 깊이 그라디언트
+  // (인접 칸 샘플의 최소값을 취해 육지 경계가 계단지게 깨지지 않게 한다)
+  const seaGeo = new THREE.PlaneGeometry(320, 220, SEA_SEG_X, SEA_SEG_Z);
   const seaMat = new THREE.MeshStandardMaterial({
-    color: 0x1b3d5a, transparent: true, opacity: 0.92, flatShading: true,
+    color: 0xffffff, transparent: true, opacity: 0.92, flatShading: true, vertexColors: true,
   });
+  {
+    const shore = new THREE.Color(SHORE_COLOR);
+    const deep = new THREE.Color(DEEP_COLOR);
+    const pos = seaGeo.attributes.position;
+    const colors = new Float32Array(pos.count * 3);
+    const v = new THREE.Vector2();
+    for (let vtx = 0; vtx < pos.count; vtx += 1) {
+      // PlaneGeometry는 로컬 XY 평면: 회전(-PI/2) 후 x -> 월드 x, y -> -월드 z
+      v.set(pos.getX(vtx), -pos.getY(vtx) + WORLD_CZ);
+      const fi = (v.x - x0) / STEP - 0.5;
+      const fj = (v.y - z0) / STEP - 0.5;
+      let d = MAX_SHORE_DIST;
+      for (let dj = -1; dj <= 1; dj += 1) {
+        for (let di = -1; di <= 1; di += 1) {
+          const ci = Math.min(nx - 1, Math.max(0, Math.round(fi) + di));
+          const cj = Math.min(nz - 1, Math.max(0, Math.round(fj) + dj));
+          if (!land[at(ci, cj)] && dist[at(ci, cj)] > 0) d = Math.min(d, dist[at(ci, cj)]);
+        }
+      }
+      const t = Math.min(1, d / MAX_SHORE_DIST);
+      const smooth = t * t * (3 - 2 * t); // 평활 스텝: 해안에서 빠르게 어두워지다 먼 바다에서 수렴
+      colors[vtx * 3] = deep.r + (shore.r - deep.r) * (1 - smooth);
+      colors[vtx * 3 + 1] = deep.g + (shore.g - deep.g) * (1 - smooth);
+      colors[vtx * 3 + 2] = deep.b + (shore.b - deep.b) * (1 - smooth);
+    }
+    seaGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  }
   const waterTex = getWorldTex('water');
   if (waterTex) {
     // 공유 캐시를 건드리지 않게 복제해서 한 타일이 약 6 단위가 되도록 반복한다
@@ -79,6 +112,17 @@ export function buildWorldCoast(disposables) {
     seaMat.map = t;
     seaMat.color.set(0x2a5a82); // 텍스처가 곱해져 어두워지므로 틴트를 조금 밝힌다
   }
+  // 잔잔한 반짝임: 정점을 시간에 따라 수직으로 살짝 흔든다 (배열 할당 없음)
+  const shimmer = { value: 0 };
+  seaMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uShimmer = shimmer;
+    shader.vertexShader = 'uniform float uShimmer;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      '#include <begin_vertex>\n\ttransformed.z += sin(position.x * 0.35 + uShimmer * 1.4) * 0.03 + cos(position.y * 0.4 + uShimmer * 1.1) * 0.03;'
+    );
+  };
+  seaMat.customProgramCacheKey = () => 'seaShimmer';
+  root.userData.update = (dt) => { shimmer.value += dt; };
   const sea = new THREE.Mesh(seaGeo, seaMat);
   sea.name = 'worldSea';
   sea.rotation.x = -Math.PI / 2;
@@ -118,7 +162,7 @@ export function buildWorldCoast(disposables) {
   // 해안 거품: 물가 첫 칸 위에 흰 조각
   const foam = new THREE.Group();
   foam.name = 'worldFoam';
-  const foamGeo = new THREE.BoxGeometry(0.28, 0.05, 0.2);
+  const foamGeo = new THREE.BoxGeometry(0.18, 0.03, 0.12);
   const foamMat = new THREE.MeshStandardMaterial({
     color: 0xe6f1fa, flatShading: true, emissive: 0x2a4a6a, emissiveIntensity: 0.2, transparent: true, opacity: 0.9,
   });
@@ -126,9 +170,9 @@ export function buildWorldCoast(disposables) {
   for (const c of foamCells) {
     if (rng() < 0.3) continue;
     const mesh = new THREE.Mesh(foamGeo, foamMat);
-    mesh.position.set(c.x + (rng() - 0.5) * 0.2, SEA_Y + 0.06, c.z + (rng() - 0.5) * 0.2);
+    mesh.position.set(c.x + (rng() - 0.5) * 0.1, SEA_Y + 0.045, c.z + (rng() - 0.5) * 0.1);
     mesh.rotation.y = rng() * Math.PI;
-    mesh.scale.setScalar(0.7 + rng() * 0.6);
+    mesh.scale.setScalar(0.8 + rng() * 0.4);
     foam.add(mesh);
   }
   root.add(foam);
