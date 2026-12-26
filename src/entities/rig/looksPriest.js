@@ -84,6 +84,7 @@ export const PRIEST_LOOKS = {
   ash_priest: {
     idle: 'idleStaff',
     attack: 'cast',
+    chibi: true,
     colours: { robe: 0xc9b8e0, mask: 0x9a94a8, eyes: 0x8a6ad0, body: 0xc9b8e0, legs: 0x9a8cb8 },
     gear: ashPriestGear,
   },
