@@ -22,52 +22,52 @@ export function buildWolf(colour = 0x6a5a4a) {
     return g;
   }
 
-  // 몸통 (후방 힙 중심, 토르소 중심 높이 0.5)
-  part(root, 'body', 0, 0.5, 0);
-  add(parts.body, box(0.34, 0.34, 0.7), colour, 0, 0, -0.1);
-  add(parts.body, box(0.3, 0.2, 0.4), belly, 0, -0.12, -0.1);
+  // 몸통 (후방 힙 중심, 토르소 중심 높이 0.4: 다리 짧아짐)
+  part(root, 'body', 0, 0.4, 0);
+  add(parts.body, box(0.38, 0.36, 0.7), colour, 0, 0, -0.1);
+  add(parts.body, box(0.34, 0.22, 0.4), belly, 0, -0.12, -0.1);
 
   // 앞가슴 (어깨)
   part(parts.body, 'chest', 0, 0.08, 0.34);
-  add(parts.chest, box(0.32, 0.3, 0.28), colour, 0, 0, 0);
-  add(parts.chest, box(0.24, 0.16, 0.2), belly, 0, -0.1, 0.02);
+  add(parts.chest, box(0.36, 0.32, 0.28), colour, 0, 0, 0);
+  add(parts.chest, box(0.26, 0.16, 0.2), belly, 0, -0.1, 0.02);
 
-  // 머리 (목)
+  // 머리 (목): 큼직하고 둥근 머리, 짧은 주둥이
   part(parts.chest, 'head', 0, 0.14, 0.3);
-  add(parts.head, box(0.26, 0.24, 0.28), colour, 0, 0, 0);
-  add(parts.head, cone(0.14, 0.34, 4), colour, 0, 0, 0.3, Math.PI / 2, 0, 0);
-  add(parts.head, box(0.2, 0.12, 0.24), belly, 0, -0.06, 0.36);
+  add(parts.head, box(0.34, 0.32, 0.34), colour, 0, 0, 0);
+  add(parts.head, cone(0.15, 0.26, 4), colour, 0, 0, 0.28, Math.PI / 2, 0, 0);
+  add(parts.head, box(0.22, 0.13, 0.2), belly, 0, -0.07, 0.32);
   // 눈 (노란 발광)
-  add(parts.head, cone(0.035, 0.05, 4), 0xffd020, 0.08, 0.05, 0.14);
-  add(parts.head, cone(0.035, 0.05, 4), 0xffd020, -0.08, 0.05, 0.14);
+  add(parts.head, cone(0.04, 0.06, 4), 0xffd020, 0.1, 0.06, 0.17);
+  add(parts.head, cone(0.04, 0.06, 4), 0xffd020, -0.1, 0.06, 0.17);
 
   // 턱 (hinge)
-  part(parts.head, 'jaw', 0, -0.1, 0.2);
-  add(parts.jaw, box(0.2, 0.06, 0.22), colour, 0, 0, 0.08);
-  add(parts.jaw, box(0.16, 0.04, 0.12), PAL.white, 0, 0.02, 0.18);
+  part(parts.head, 'jaw', 0, -0.12, 0.22);
+  add(parts.jaw, box(0.22, 0.07, 0.24), colour, 0, 0, 0.1);
+  add(parts.jaw, box(0.18, 0.05, 0.14), PAL.white, 0, 0.02, 0.2);
 
   // 귀 (짙은 색)
-  part(parts.head, 'earL', 0.09, 0.14, -0.04);
-  add(parts.earL, cone(0.06, 0.18, 3), dark, 0, 0, 0);
-  part(parts.head, 'earR', -0.09, 0.14, -0.04);
-  add(parts.earR, cone(0.06, 0.18, 3), dark, 0, 0, 0);
+  part(parts.head, 'earL', 0.11, 0.18, -0.04);
+  add(parts.earL, cone(0.07, 0.22, 3), dark, 0, 0, 0);
+  part(parts.head, 'earR', -0.11, 0.18, -0.04);
+  add(parts.earR, cone(0.07, 0.22, 3), dark, 0, 0, 0);
 
   // 꼬리 (꼬리 기저, 끝이 짙음)
   part(parts.body, 'tail', 0, 0.04, -0.44);
   add(parts.tail, cylinder(0.05, 0.08, 0.34, 6), colour, 0, 0.12, -0.1, 0, 0, -0.5);
   add(parts.tail, cone(0.07, 0.12, 5), dark, 0, 0.26, -0.22, 0, 0, -0.5);
 
-  // 앞다리 (어깨)
-  part(parts.chest, 'legFL', 0.12, -0.16, 0.24);
-  add(parts.legFL, cylinder(0.06, 0.05, 0.52, 6), colour, 0, -0.24, 0);
-  part(parts.chest, 'legFR', -0.12, -0.16, 0.24);
-  add(parts.legFR, cylinder(0.06, 0.05, 0.52, 6), colour, 0, -0.24, 0);
+  // 앞다리 (어깨): 짧고 굵음
+  part(parts.chest, 'legFL', 0.13, -0.22, 0.24);
+  add(parts.legFL, cylinder(0.078, 0.065, 0.3, 6), colour, 0, -0.13, 0);
+  part(parts.chest, 'legFR', -0.13, -0.22, 0.24);
+  add(parts.legFR, cylinder(0.078, 0.065, 0.3, 6), colour, 0, -0.13, 0);
 
-  // 뒷다리 (힙)
-  part(parts.body, 'legBL', 0.13, -0.16, -0.32);
-  add(parts.legBL, cylinder(0.07, 0.06, 0.52, 6), colour, 0, -0.24, 0);
-  part(parts.body, 'legBR', -0.13, -0.16, -0.32);
-  add(parts.legBR, cylinder(0.07, 0.06, 0.52, 6), colour, 0, -0.24, 0);
+  // 뒷다리 (힙): 짧고 굵음
+  part(parts.body, 'legBL', 0.14, -0.22, -0.32);
+  add(parts.legBL, cylinder(0.091, 0.078, 0.3, 6), colour, 0, -0.13, 0);
+  part(parts.body, 'legBR', -0.14, -0.22, -0.32);
+  add(parts.legBR, cylinder(0.091, 0.078, 0.3, 6), colour, 0, -0.13, 0);
 
   // pose: 휴식값으로 되돌린 뒤 idle/run 을 t(초)의 순수 함수로 움직임
   function pose(name, t) {

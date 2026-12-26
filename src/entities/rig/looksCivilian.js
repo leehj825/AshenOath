@@ -31,6 +31,7 @@ export const CIVILIAN_LOOKS = {
   refugee: {
     idle: 'idle',
     attack: 'stab',
+    chibi: true,
     colours: { body: 0x7a5a3a, legs: 0x4a3a2a, hair: 0x4a3020, patch: 0x8a7a5a, shawl: 0x8a8a80, shoes: 0x3a2e22 },
     gear: refugeeGear,
   },
