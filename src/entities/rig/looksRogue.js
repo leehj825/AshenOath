@@ -7,12 +7,12 @@ function rogueGear(j, D, C) {
   // 깊은 후드 + 가리개 + 갈색 머리 (머리)
   add(j.head, box(D.headR * 1.1, D.headR * 1.15, D.headR * 0.85), PAL.hairBrown, 0, D.neck + D.headR, 0);
   add(j.head, box(D.headR * 1.1, D.headR * 0.15, D.headR * 0.3), PAL.hairBrown, 0, D.neck + D.headR + 0.04, D.headR * 0.35, 0.15, 0, 0);
-  add(j.head, cone(0.21, 0.3, 6), C.hood, 0, D.neck + D.headR + 0.04, -0.04, 0.3, 0, 0);
-  add(j.head, box(0.3, 0.09, 0.06), C.scarf, 0, D.neck + D.headR - 0.08, 0.12, 0.1, 0, 0);
+  add(j.head, cone(0.25, 0.3, 6), C.hood, 0, D.neck + D.headR + 0.04, -0.04, 0.3, 0, 0);
+  add(j.head, box(0.34, 0.09, 0.06), C.scarf, 0, D.neck + D.headR - 0.08, 0.12, 0.1, 0, 0);
 
   // 슬레이트 상의 + 가죽 벨트 + 금 버클 (몸통)
   add(j.torso, box(D.chest * 1.06, D.chest * 0.96, D.chest * 0.58), C.body, 0, D.chest * 0.52, 0.01);
-  add(j.torso, cylinder(0.19, 0.19, 0.07, 8), PAL.leather, 0, 0.04, 0);
+  add(j.torso, cylinder(0.22, 0.22, 0.07, 8), PAL.leather, 0, 0.04, 0);
   add(j.torso, box(0.08, 0.08, 0.05), PAL.gold, 0, 0.05, 0.2);
   add(j.torso, box(0.1, 0.1, 0.08), PAL.leather, 0.18, 0.0, 0.05);
 
@@ -20,23 +20,23 @@ function rogueGear(j, D, C) {
   add(j.torso, box(0.46, 0.4, 0.04), C.cape, 0, D.chest * 0.32, -0.23, 0.14, 0, 0);
 
   // 강철 어깨 패 (양 어깨)
-  add(j.shL, box(0.18, 0.1, 0.18), PAL.iron, 0, 0.02, 0);
-  add(j.shR, box(0.18, 0.1, 0.18), PAL.iron, 0, 0.02, 0);
+  add(j.shL, box(0.24, 0.12, 0.24), PAL.iron, 0, 0.03, 0);
+  add(j.shR, box(0.24, 0.12, 0.24), PAL.iron, 0, 0.03, 0);
 
-  // 허벅지 갑옷 (고환 tasset, 양쪽)
-  add(j.hips, box(0.14, 0.18, 0.14), PAL.iron, 0.12, -0.04, 0.02);
-  add(j.hips, box(0.14, 0.18, 0.14), PAL.iron, -0.12, -0.04, 0.02);
+  // 허벅지 갑옷 (tasset, 양쪽)
+  add(j.hips, box(0.24, 0.17, 0.22), PAL.iron, 0.12, -0.05, 0.02);
+  add(j.hips, box(0.24, 0.17, 0.22), PAL.iron, -0.12, -0.05, 0.02);
 
   // 강철 전완 갑옷 (vambrace)
-  add(j.elL, box(0.09, 0.16, 0.09), PAL.iron, 0, 0, 0);
-  add(j.elR, box(0.09, 0.16, 0.09), PAL.iron, 0, 0, 0);
+  add(j.elL, box(0.22, 0.15, 0.22), PAL.iron, 0, -0.08, 0);
+  add(j.elR, box(0.22, 0.15, 0.22), PAL.iron, 0, -0.08, 0);
 
   // 양손 단검: 손잡이 + 금 횡수 + 짧은 검신
   const mkDagger = () => {
     const g = new THREE.Group();
-    add(g, cylinder(0.022, 0.024, 0.14, 6), PAL.leather, 0, -0.05, 0);
-    add(g, box(0.12, 0.03, 0.04), PAL.gold, 0, 0.02, 0);
-    add(g, cone(0.045, 0.34, 4), PAL.steel, 0, 0.2, 0.01, 0, 0, Math.PI / 2);
+    add(g, cylinder(0.022, 0.024, 0.12, 6), PAL.leather, 0, -0.04, 0);
+    add(g, box(0.13, 0.03, 0.04), PAL.gold, 0, 0.02, 0);
+    add(g, cone(0.045, 0.28, 4), PAL.steel, 0, 0.17, 0.01, 0, 0, Math.PI / 2);
     return g;
   };
   const dl = mkDagger(); dl.rotation.z = 0.3; j.wrL.add(dl);
@@ -52,5 +52,6 @@ export const ROGUE_LOOKS = {
       scarf: PAL.red, cape: 0x2c3340, hair: PAL.hairBrown, skin: PAL.skin,
     },
     gear: rogueGear,
+    chibi: true,
   },
 };
