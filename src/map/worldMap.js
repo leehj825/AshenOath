@@ -34,6 +34,21 @@ const CLOUD_WRAP = 55; // 이 x를 넘으면 반대편에서 다시 등장
 const CLOUD_Y_MIN = 22; // 구름 최저 높이
 const CLOUD_Y_MAX = 30; // 구름 최고 높이
 
+// 인트로·분위기(207g): 카메라 글라이드와 파티클/새 수치
+const INTRO_DUR = 1.2; // 글라이드 지속(초)
+const INTRO_ZOOM = 1.55; // 시작 배율 배수(클수록 멀리)
+const INTRO_LIFT = 1.5; // 시작 높이 배수
+const INTRO_PUSH = 1.3; // 시작 앞쪽 거리 배수
+const PARTICLE_COUNT = 36; // Points 개수(불꽃+먼지 합계)
+const EMBER_COUNT = 14; // 용암 불꽃 개수
+const EMBER_RISE = 0.9; // 불꽃 상승 속도
+const MOTE_RISE = 0.25; // 먼지 상승 속도
+const EMBER_Y_MAX = 4.5; // 불꽃 상한 높이(넘으면 아래로 랩)
+const MOTE_Y_MAX = 3; // 먼지 상한 높이
+const BIRD_COUNT = 4; // 새 마리 수
+const BIRD_Y = 14; // 새 비행 높이
+const BIRD_WING = 0.9; // 날개 길이
+
 void CONFIG;
 
 // 상태 마커(207f): 노드 상태 링/마커 수치
@@ -396,7 +411,7 @@ function buildClouds(disposables, cloudMeshes) {
   return puffs;
 }
 
-export function createWorldMap(scene) {
+export function createWorldMap(scene, api) {
   let group = null;
   const nodes = [];
   const bobbers = [];
@@ -412,6 +427,23 @@ export function createWorldMap(scene) {
   const mistBoxes = [];
   const cloudMeshes = [];
   let prevFog = null;
+  // 207g: 파티클/새 상태와 인트로 글라이드 상태(예약 → 첫 update에서 최종 상태 확정)
+  let particleRoot = null;
+  const birds = [];
+  let intro = null; // { elapsed, fromOffset, fromZoom, toOffset, toZoom, toTarget }
+  let introPending = false;
+  if (api && typeof api.setView === 'function') {
+    const cancelIntro = () => {
+      if (!intro) return;
+      const i = intro;
+      intro = null;
+      api.setView(i.toOffset);
+      api.setZoom(i.toZoom);
+      api.setTarget(i.toTarget.x, 0, i.toTarget.z);
+    };
+    window.addEventListener('pointerdown', cancelIntro);
+    window.addEventListener('wheel', cancelIntro, { passive: true });
+  }
 
   function buildParty(campaign) {
     let anchor = null;

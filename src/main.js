@@ -44,7 +44,7 @@ const scene = createScene(canvas);
 const camera = scene.camera;
 const WORLD_POINTS = [-11 * 1.8, 14 * 1.8].flatMap((x) => [-4 * 1.8, 3 * 1.8].map((z) => ({ x, y: 1.6, z })));
 const hudRoot = document.getElementById('hud');
-const worldMap = createWorldMap(scene.scene);
+const worldMap = createWorldMap(scene.scene, scene);
 const raycaster = new Raycaster();
 const camCtl = createCameraControls(scene, canvas, { minX: -36, maxX: 44, minZ: -30, maxZ: 30 });
 const PLAYER_CLASSES = ['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue'];
