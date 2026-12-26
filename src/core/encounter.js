@@ -32,8 +32,12 @@ function makeEnemies(zoneIndex, rng, { boss, poolCount }) {
 }
 
 export function buildEncounter({ zoneIndex, nodeIndex, nodeType, scale }, rng) {
+  const bonus =
+    scale === undefined && nodeType !== 'boss'
+      ? CONFIG.campaign.normalZoneBonus[zoneIndex] ?? 0
+      : 0;
   const effectiveScale =
-    scale === undefined ? 1 + CONFIG.campaign.zoneScale * zoneIndex : scale;
+    scale === undefined ? 1 + CONFIG.campaign.zoneScale * zoneIndex + bonus : scale;
 
   let isBoss = false;
   let poolCount;
