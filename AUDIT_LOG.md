@@ -29,3 +29,4 @@ shield-guard-head-box verified: replaced closed-helmet sphere with box in shield
 203g-lava-stairs verified: buildWorldFeatures() added to worldFeatures.js (worldLava winding river 12 emissive boxes + bank rocks + throne-zone crack strip = 45 meshes; worldStairs two 4-step staircases = 32 meshes, step tops follow islandHeight); worldMap.js imports + calls buildWorldFeatures after buildWorldLandmarks. worldLava + 271 vitest pass.
 203j-node-glow verified
 203l-world-final verified
+206a-boss-zone12 verified
