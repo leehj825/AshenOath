@@ -100,10 +100,12 @@ function islandHeight(x, z) {
 
 export { islandHeight };
 
-const ZONE_COLORS = [0x6b5f55, 0x3f5a35, 0x4a5560, 0x7a4a3a, 0x3a2f45].map(c => new THREE.Color(c));
+const ZONE_COLORS = [0x7ab84e, 0x3d6b3a, 0x9a9da0, 0xd2a455, 0x5a2a24].map(c => new THREE.Color(c));
+const ZONE_SHADES = [0x4e7d34, 0x1e3a22, 0x6e7276, 0xa67c33, 0x241312].map(c => new THREE.Color(c));
 const ROCK = new THREE.Color(0x77736c);
 const SAND = new THREE.Color(0xc2b280);
 const WET = new THREE.Color(0x4a5a58);
+const LAVA = new THREE.Color(0xb23a14);
 const BODY = new THREE.Color(0x4a3b30);
 
 export function buildWorldIsland(disposables) {
@@ -146,10 +148,21 @@ export function buildWorldIsland(disposables) {
 
   const topCol = (x, z, h) => {
     const w = zoneWeights(x, z, 2.0 * K);
-    const c = new THREE.Color(0, 0, 0);
-    for (let i = 0; i < 5; i += 1) c.r += ZONE_COLORS[i].r * w[i], c.g += ZONE_COLORS[i].g * w[i], c.b += ZONE_COLORS[i].b * w[i];
+    // 권역별 base/shade를 노이즈 패치로 섞어 부드럽게 블렌딩
+    const n2 = fbm(x * 0.22 + 17.3, z * 0.22 - 4.1);
+    const base = new THREE.Color(0, 0, 0);
+    const shade = new THREE.Color(0, 0, 0);
+    for (let i = 0; i < 5; i += 1) {
+      base.r += ZONE_COLORS[i].r * w[i]; base.g += ZONE_COLORS[i].g * w[i]; base.b += ZONE_COLORS[i].b * w[i];
+      shade.r += ZONE_SHADES[i].r * w[i]; shade.g += ZONE_SHADES[i].g * w[i]; shade.b += ZONE_SHADES[i].b * w[i];
+    }
+    const c = base.lerp(shade, Math.max(0, Math.min(1, (n2 - 0.35) / 0.3)));
     const n = fbm(x * 0.35 + 2, z * 0.35 + 8);
-    c.multiplyScalar(0.8 + n * 0.4);
+    c.multiplyScalar(0.85 + n * 0.3);
+    const dLava = polyDist(x, z, LAVA_PATH);
+    if (dLava < 1.1) return c.lerp(LAVA, 0.85);
+    const lavaGlow = smoothstep(2.2, 0.4, dLava);
+    if (lavaGlow > 0) c.lerp(LAVA, lavaGlow * 0.7);
     if (h < -0.05) return c.lerp(SAND, 0.65);
     if (h < 0.01 && polyDist(x, z, RIVER_PATH) < 1.1) return c.lerp(WET, 0.5);
     if (h > 1.0) c.lerp(ROCK, Math.min(0.7, (h - 1.0) * 0.45));

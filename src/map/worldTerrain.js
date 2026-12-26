@@ -4,7 +4,13 @@ import * as THREE from 'three';
 import { ZONES } from '../entities/zones.js';
 import { zoneCenter } from './worldLayout.js';
 
-const ZONE_COLORS = [0x6b5f55, 0x3f5a35, 0x4a5560, 0x7a4a3a, 0x3a2f45];
+const ZONE_COLORS = [0x7ab84e, 0x3d6b3a, 0x9a9da0, 0xd2a455, 0x5a2a24];
+const ZONE_SHADES = [0x4e7d34, 0x1e3a22, 0x6e7276, 0xa67c33, 0x241312];
+
+const hash01 = (a, b) => {
+  const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453;
+  return v - Math.floor(v);
+};
 
 export function buildWorldTerrain(disposables) {
   const root = new THREE.Group();
@@ -26,11 +32,10 @@ export function buildWorldTerrain(disposables) {
     for (let k = 0; k < 10; k += 1) {
       const h = 0.1 + (((k * 7 + zi * 3) % 5)) * 0.1;
       const w = 1.4 + ((k + zi) % 3) * 0.4;
+      const hash = hash01(zi * 13.7 + k * 7.3, zi * 5.1 + k * 11.9);
+      const color = new THREE.Color(ZONE_COLORS[zi]).lerp(new THREE.Color(ZONE_SHADES[zi]), hash).multiplyScalar(0.92 + hash * 0.16);
       const geo = new THREE.BoxGeometry(w, h, 1.2);
-      const mat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(ZONE_COLORS[zi]).multiplyScalar(0.8 + (k % 3) * 0.07),
-        flatShading: true,
-      });
+      const mat = new THREE.MeshStandardMaterial({ color, flatShading: true });
       const chunk = new THREE.Mesh(geo, mat);
       chunk.position.set(
         zx - 1.0 + (k % 4) * 0.6,
