@@ -1,6 +1,7 @@
 // 5권역 디오라마 노드 맵 & 이동/안개 해제 연출
 
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from '../config.js';
 import { ZONES } from '../entities/zones.js';
 import { isNodeAvailable, nodeId } from '../core/campaign.js';
@@ -21,6 +22,17 @@ const WALK_SPEED = 5; // party 이동 속도(초당 세계 단위)
 const WALK_HOP = 0.18; // 보행 홑(bob) 높이
 const WALK_SWING = 0.12; // 보행 사이클 몸체/다리 스윙 각도(rad)
 const WALK_FREQ = 14; // 스윙·홑 주파수
+
+// 하늘·구름(207d): 따뜻한 저녁 하늘. CONFIG에 없는 수치라 모듈 상수로 둔다
+const SKY_RADIUS = 100; // 카메라 far(160) 안에 들어가는 돔 반경
+const SKY_HORIZON = 0xf2c9a0; // 지평선 따뜻한 황혼 (안개 색과 일치)
+const SKY_TOP = 0x6e9fd8; // 천정 파랑
+const SKY_SUN = 0xffa050; // 태양 쪽으로 물드는 주황
+const CLOUD_COUNT = 8;
+const CLOUD_DRIFT = 0.35; // 구름 이동 속도(초당 월드 단위)
+const CLOUD_WRAP = 55; // 이 x를 넘으면 반대편에서 다시 등장
+const CLOUD_Y_MIN = 22; // 구름 최저 높이
+const CLOUD_Y_MAX = 30; // 구름 최고 높이
 
 void CONFIG;
 
@@ -275,6 +287,63 @@ function clearAll(scene, group, disposables) {
   disposables.length = 0;
 }
 
+// 하늘 돔: 지평선 황혼 -> 천정 파랑 그라데이션, 태양 쪽으로 주황 틴트
+function buildSkyDome(disposables, sunDir) {
+  const geo = new THREE.SphereGeometry(SKY_RADIUS, 24, 16);
+  const pos = geo.attributes.position;
+  const colors = new Float32Array(pos.count * 3);
+  const horizon = new THREE.Color(SKY_HORIZON);
+  const top = new THREE.Color(SKY_TOP);
+  const sunTint = new THREE.Color(SKY_SUN);
+  const v = new THREE.Vector3();
+  for (let i = 0; i < pos.count; i += 1) {
+    v.set(pos.getX(i), pos.getY(i), pos.getZ(i)).normalize();
+    const t = THREE.MathUtils.clamp(v.y * 1.4, 0, 1);
+    const c = horizon.clone().lerp(top, t);
+    const facing = Math.max(0, v.dot(sunDir));
+    if (facing > 0) c.lerp(sunTint, Math.pow(facing, 2) * 0.55 * (1 - t * 0.5));
+    colors[i * 3] = c.r;
+    colors[i * 3 + 1] = c.g;
+    colors[i * 3 + 2] = c.b;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  const mat = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false });
+  const dome = new THREE.Mesh(geo, mat);
+  dome.frustumCulled = false;
+  dome.renderOrder = -10;
+  disposables.push(dome);
+  return dome;
+}
+
+// 구름: 합친 구(merged spheres)의 반투명 흰색 뭉치, 높은 곳에서 천천히 드리프트
+function buildClouds(disposables, cloudMeshes) {
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55, fog: false, depthWrite: false });
+  const puffs = [];
+  for (let i = 0; i < CLOUD_COUNT; i += 1) {
+    const parts = [];
+    const count = 3 + (i % 3);
+    for (let j = 0; j < count; j += 1) {
+      const r = 1.4 + ((i * 7 + j * 3) % 5) * 0.35;
+      const g = new THREE.IcosahedronGeometry(r, 0);
+      g.translate((j - (count - 1) / 2) * 1.6, Math.sin(i * 3 + j * 2) * 0.25, ((i + j) % 3 - 1) * 0.7);
+      parts.push(g);
+    }
+    const mesh = new THREE.Mesh(mergeGeometries(parts), mat);
+    for (const p of parts) p.dispose();
+    mesh.position.set(
+      -CLOUD_WRAP + (i / CLOUD_COUNT) * CLOUD_WRAP * 2,
+      CLOUD_Y_MIN + ((i * 13) % 9),
+      -24 + ((i * 19) % 48),
+    );
+    mesh.scale.y = 0.55;
+    mesh.renderOrder = -5;
+    cloudMeshes.push(mesh);
+    disposables.push(mesh);
+    puffs.push(mesh);
+  }
+  return puffs;
+}
+
 export function createWorldMap(scene) {
   let group = null;
   const nodes = [];
@@ -287,6 +356,7 @@ export function createWorldMap(scene) {
   let mistGroup = null;
   let coastRoot = null;
   const mistBoxes = [];
+  const cloudMeshes = [];
   let prevFog = null;
 
   function buildParty(campaign) {
@@ -358,14 +428,19 @@ export function createWorldMap(scene) {
     bobbers.length = 0;
     glows.length = 0;
     mistBoxes.length = 0;
+    cloudMeshes.length = 0;
     group = new THREE.Group();
     group.name = 'worldMapDiorama';
 
     // 월드맵 전용 조명: 따뜻한 직사광 + 차가운 보조광 (group과 함께 제거된다)
-    const sun = new THREE.DirectionalLight(0xffe3b0, 1.15);
-    sun.position.set(-8, 16, 10);
-    const fill = new THREE.HemisphereLight(0x8aa0c0, 0x40362e, 0.45);
+    // 따뜻한 저각 저녁 태양(부드러운 긴 그림자 없이 조명만)
+    const sun = new THREE.DirectionalLight(0xffb36b, 1.35);
+    sun.position.set(-26, 9, 18);
+    const sunDir = sun.position.clone().normalize();
+    const fill = new THREE.HemisphereLight(0x7f96bd, 0x4a3a30, 0.4);
     group.add(sun, fill);
+    group.add(buildSkyDome(disposables, sunDir));
+    group.add(...buildClouds(disposables, cloudMeshes));
 
     group.add(buildWorldIsland(disposables));
     group.add(buildWorldProps(disposables));
@@ -479,7 +554,7 @@ export function createWorldMap(scene) {
 
   function show(campaign, camera) {
     prevFog = scene.fog;
-    scene.fog = new THREE.Fog(0x9fb4c8, 140, 340);
+    scene.fog = new THREE.Fog(SKY_HORIZON, 140, 340); // 지평선 색과 일치
     build(campaign);
     if (camera) {
       camera.position.set(0, 13, 11);
@@ -543,6 +618,10 @@ export function createWorldMap(scene) {
     for (const glow of glows) {
       glow.material.emissiveIntensity = 0.85 + 0.35 * Math.sin(time * 3);
     }
+    for (const cloud of cloudMeshes) {
+      cloud.position.x += CLOUD_DRIFT * dt;
+      if (cloud.position.x > CLOUD_WRAP) cloud.position.x -= CLOUD_WRAP * 2;
+    }
     for (let i = 0; i < mistBoxes.length; i += 1) {
       const b = mistBoxes[i];
       b.userData.dx += Math.sin(time * 0.2 + i) * 0.002;
@@ -559,6 +638,7 @@ export function createWorldMap(scene) {
     nodes.length = 0;
     bobbers.length = 0;
     glows.length = 0;
+    cloudMeshes.length = 0;
   }
 
   return { show, hide, pick, update, walkTo, dispose };
