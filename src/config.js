@@ -144,6 +144,7 @@ export const CONFIG = Object.freeze({
     }),
   }),
   hazard: Object.freeze({ bump: 4, water: 8, brazier: 6, fall: 4 }),
+  ai: Object.freeze({ dangerAdjacency: 2 }),
 });
 
 export default CONFIG;

@@ -1,4 +1,5 @@
 // 적 행동 결정: 공격 가능 시 타격, 없으면 접근 후 공격, 없으면 근접 이동; 시전 결정 (three/DOM 없음)
+import { CONFIG } from '../config.js';
 import { getMoveTiles, getAttackTargets } from '../combat/actions.js';
 import { getSkill } from './skills.js';
 import { canUseSkill, getSkillTargets } from '../combat/skills.js';
@@ -13,9 +14,11 @@ function pickTarget(list) {
     }
   }
   if (chant) return chant;
-  let best = list[0];
-  for (const t of list) {
-    if (t.hp < best.hp) best = t;
+  const casters = list.filter((t) => t.mag > 0);
+  const pool = casters.length > 0 ? casters : list;
+  let best = pool[0];
+  for (const t of pool) {
+    if (t.def < best.def || (t.def === best.def && t.hp < best.hp)) best = t;
   }
   return best;
 }
@@ -111,6 +114,12 @@ function kiteAction(state, unit) {
   return { moveTo: best, attack: null };
 }
 
+function adjacencyDanger(x, y, foes) {
+  let n = 0;
+  for (const f of foes) if (manhattan(x, y, f.x, f.y) === 1) n++;
+  return n;
+}
+
 export function decideAction(state, unit) {
   if (unit.classId === 'shield_guard') return guardAction(state, unit);
   if (unit.classId === 'necromancer') return kiteAction(state, unit);
@@ -124,16 +133,19 @@ export function decideAction(state, unit) {
   const tiles = getMoveTiles(state, unit);
   const ox = unit.x;
   const oy = unit.y;
+  let firstDangerous = null;
   for (const tile of tiles) {
     unit.x = tile.x;
     unit.y = tile.y;
     const targets = getAttackTargets(state, unit);
     unit.x = ox;
     unit.y = oy;
-    if (targets.length > 0) {
-      return { moveTo: { x: tile.x, y: tile.y }, attack: selectTarget(state, unit, targets) };
-    }
+    if (targets.length === 0) continue;
+    const action = { moveTo: { x: tile.x, y: tile.y }, attack: selectTarget(state, unit, targets) };
+    if (adjacencyDanger(tile.x, tile.y, foes) < CONFIG.ai.dangerAdjacency) return action;
+    if (!firstDangerous) firstDangerous = action;
   }
+  if (firstDangerous) return firstDangerous;
 
   const nearest = pickFoe(state, unit, foes);
   let bestDist = manhattan(unit.x, unit.y, nearest.x, nearest.y);
