@@ -98,7 +98,9 @@ export const CONFIG = Object.freeze({
     // Non-boss scale bonus by zoneIndex (zone 5 already in range; bosses untouched)
     normalZoneBonus: Object.freeze([0, 0, 0.45, 0.3, 0]),
     endless: Object.freeze({
-      scalePerDepth: 0.12,
+      scalePerDepth: 0.45,
+      scaleExponent: 0.19,
+      deepScalePerDepth: 0.025,
       baseCount: 4,
       maxCount: 10,
       bossEvery: 5,

@@ -84,11 +84,11 @@ describe('buildEndlessEncounter', () => {
     noDupTiles(r.enemies);
   });
 
-  it('depth 20 -> 10 enemies, not boss, scale 3.4', () => {
+  it('depth 20 -> 10 enemies, not boss, scale 1.795', () => {
     const r = buildEndlessEncounter(20, makeRng(1));
     expect(r.enemies).toHaveLength(10);
     expect(r.enemies[0].classId).not.toBe('ash_lord');
-    expect(r.scale).toBeCloseTo(3.4);
+    expect(r.scale).toBeCloseTo(1.795, 3);
     noDupTiles(r.enemies);
   });
 });

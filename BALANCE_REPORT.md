@@ -1,6 +1,6 @@
 # Balance Report
 
-Generated: 2026-12-26T04:59:50.946Z
+Generated: 2026-12-26T05:30:59.057Z
 
 | Case | Win Rate | Avg Turns | Avg Surviving |
 |------|----------|-----------|---------------|
@@ -14,9 +14,9 @@ Generated: 2026-12-26T04:59:50.946Z
 | zone 4 boss | 26.7% | 19.7 | 0.6 |
 | zone 5 normal | 83.3% | 20.4 | 2.2 |
 | zone 5 boss | 0.0% | 17.3 | 0.1 |
-| endless depth 1 | 100.0% | 6.7 | 5.8 |
+| endless depth 1 | 100.0% | 8.0 | 5.0 |
 | endless depth 5 | 100.0% | 11.6 | 3.1 |
-| endless depth 10 | 3.3% | 6.7 | 0.0 |
-| endless depth 20 | 3.3% | 5.5 | 0.0 |
-| endless depth 30 | 3.3% | 5.4 | 0.0 |
-| endless depth 40 | 0.0% | 4.3 | 0.0 |
+| endless depth 10 | 46.7% | 14.6 | 1.0 |
+| endless depth 20 | 20.0% | 11.4 | 0.5 |
+| endless depth 30 | 3.3% | 6.6 | 0.0 |
+| endless depth 40 | 3.3% | 6.0 | 0.0 |

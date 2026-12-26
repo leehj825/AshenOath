@@ -54,7 +54,8 @@ export function buildEncounter({ zoneIndex, nodeIndex, nodeType, scale }, rng) {
 export function buildEndlessEncounter(depth, rng) {
   const endless = CONFIG.campaign.endless;
   const zoneIndex = depth % 5;
-  const scale = 1 + endless.scalePerDepth * depth;
+  const deep = Math.max(0, depth - 20);
+  const scale = 1 + endless.scalePerDepth * Math.pow(depth, endless.scaleExponent) + endless.deepScalePerDepth * deep;
   const count = Math.min(endless.maxCount, endless.baseCount + Math.floor(depth / 2));
 
   const isBoss = (depth + 1) % endless.bossEvery === 0;
