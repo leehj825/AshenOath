@@ -10,10 +10,25 @@ const DIMS = {
   shoulderHalf: 0.21, upper: 0.27, fore: 0.24, headR: 0.17, handR: 0.075, footLen: 0.24, footW: 0.14, footH: 0.1,
 };
 const R = { pelvis: 0.12, torso: 0.17, chestX: 0.2, neck: 0.06, shoulder: 0.09, upperArm: 0.088, forearm: 0.075, thigh: 0.115, shin: 0.095 };
+export const CHIBI = {
+  shin: 0.7, thigh: 0.7, upper: 0.7, fore: 0.7,
+  headR: 0.21, handR: 0.095,
+  footLen: 1.25, footW: 1.25, footH: 1.25,
+  thighR: 1.4, shinR: 1.4, upperArmR: 1.4, forearmR: 1.4,
+};
 const Y = new THREE.Vector3(0, 1, 0);
 
 export function buildFigure(look = {}) {
-  const D = { ...DIMS, ...look.dims };
+  const D = { ...DIMS };
+  if (look.chibi) {
+    D.shin *= CHIBI.shin; D.thigh *= CHIBI.thigh; D.upper *= CHIBI.upper; D.fore *= CHIBI.fore;
+    D.headR = CHIBI.headR; D.handR = CHIBI.handR;
+    D.footLen *= CHIBI.footLen; D.footW *= CHIBI.footW; D.footH *= CHIBI.footH;
+  }
+  Object.assign(D, look.dims);
+  const radii = look.chibi
+    ? { ...R, thigh: R.thigh * CHIBI.thighR, shin: R.shin * CHIBI.shinR, upperArm: R.upperArm * CHIBI.upperArmR, forearm: R.forearm * CHIBI.forearmR }
+    : R;
   const C = { body: 0x6a7a90, legs: 0x4a3a2a, skin: PAL.skin, shoes: 0x2e241c, hair: PAL.hairBrown, ...look.colours };
 
   const ankle = D.ankle, kneeY = ankle + D.shin, hipY = kneeY + D.thigh;
@@ -49,19 +64,19 @@ export function buildFigure(look = {}) {
   };
 
   // 몸통과 골반
-  bone(j.hips, j.torso, R.torso, C.body, 0.85);
+  bone(j.hips, j.torso, radii.torso, C.body, 0.85);
   for (const s of ['L', 'R']) {
-    bone(j.hips, j['hip' + s], R.pelvis, C.legs, 0.85);
-    bone(j['hip' + s], j['knee' + s], R.thigh, C.legs, 0.82);
-    bone(j['knee' + s], j['ank' + s], R.shin, C.legs, 0.78);
-    bone(j.torso, j['sh' + s], R.shoulder, C.body, 0.85);
-    bone(j['sh' + s], j['el' + s], R.upperArm, C.body, 0.8);
-    bone(j['el' + s], j['wr' + s], R.forearm, C.body, 0.75);
+    bone(j.hips, j['hip' + s], radii.pelvis, C.legs, 0.85);
+    bone(j['hip' + s], j['knee' + s], radii.thigh, C.legs, 0.82);
+    bone(j['knee' + s], j['ank' + s], radii.shin, C.legs, 0.78);
+    bone(j.torso, j['sh' + s], radii.shoulder, C.body, 0.85);
+    bone(j['sh' + s], j['el' + s], radii.upperArm, C.body, 0.8);
+    bone(j['el' + s], j['wr' + s], radii.forearm, C.body, 0.75);
   }
 
   // 흉부(어깨 기저부에서 목 기저부까지), 목, 머리
-  add(j.torso, box(R.chestX * 2, D.chest, R.chestX * 1.6), C.body, 0, D.chest / 2, 0);
-  add(j.head, cylinder(R.neck, R.neck, D.neck, 6), C.body, 0, D.neck / 2, 0);
+  add(j.torso, box(radii.chestX * 2, D.chest, radii.chestX * 1.6), C.body, 0, D.chest / 2, 0);
+  add(j.head, cylinder(radii.neck, radii.neck, D.neck, 6), C.body, 0, D.neck / 2, 0);
   const headTop = neckBase + D.neck + 2 * D.headR;
   const s = D.headR / 0.17, hy = D.neck + D.headR;
   add(j.head, box(0.24 * s, 0.25 * s, 0.24 * s), C.skin, 0, hy, 0);
