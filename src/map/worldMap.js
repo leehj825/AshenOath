@@ -157,28 +157,52 @@ function buildRoad(from, to, disposables) {
   const dirz = len > 0 ? dz / len : 1;
   const perpx = -dirz;
   const perpz = dirx;
+  // 결정적 오프셋: 끝점 좌표 해시로 중간점을 옆으로 꺾어 완만한 곡선을 만든다
+  const hash = Math.sin(from.x * 12.9898 + from.z * 78.233 + to.x * 37.719 + to.z * 11.13) * 43758.5453;
+  const bend = ((hash - Math.floor(hash)) - 0.5) * 1.2;
+  const mx = (from.x + to.x) / 2 + perpx * bend;
+  const mz = (from.z + to.z) / 2 + perpz * bend;
   const segs = Math.max(3, Math.round(len / 0.5));
   for (let i = 0; i < segs; i += 1) {
     const t = (i + 0.5) / segs;
-    const wob = Math.sin(t * Math.PI * 6) * 0.18;
-    const cx = from.x + dx * t + perpx * wob;
-    const cz = from.z + dz * t + perpz * wob;
+    // 2차 베지에: 양끝은 노드, 중간점은 꺾인 지점
+    const cx = (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * mx + t * t * to.x;
+    const cz = (1 - t) * (1 - t) * from.z + 2 * (1 - t) * t * mz + t * t * to.z;
+    const edgeY = islandHeight(cx, cz) ?? 0;
+    // 중간에서 넓고 노드 쪽에서 좁은 너비
+    const width = 0.34 + Math.sin(t * Math.PI) * 0.14;
+    const segLen = len / segs + 0.08;
+    // 중앙: 어두운 다짐 흙
     const seg = new THREE.Mesh(
-      new THREE.BoxGeometry(0.35, 0.05, 0.5),
-      new THREE.MeshStandardMaterial({ color: 0x6a5a44, flatShading: true }),
+      new THREE.BoxGeometry(width * 0.55, 0.05, segLen),
+      new THREE.MeshStandardMaterial({ color: 0x5e4c38, flatShading: true }),
     );
-    seg.position.set(cx, 0.06, cz);
-    seg.rotation.y = Math.atan2(dirx, dirz);
+    seg.position.set(cx, edgeY + 0.04, cz);
+    seg.rotation.y = Math.atan2(dx, dz);
     g.add(seg);
     disposables.push(seg);
+    // 양쪽: 밝은 자갈
     for (const s of [-1, 1]) {
-      const stone = new THREE.Mesh(
-        new THREE.BoxGeometry(0.08, 0.06, 0.08),
-        new THREE.MeshStandardMaterial({ color: 0x777780, flatShading: true }),
+      const gravel = new THREE.Mesh(
+        new THREE.BoxGeometry(width * 0.28, 0.04, segLen),
+        new THREE.MeshStandardMaterial({ color: 0x9a8d74, flatShading: true }),
       );
-      stone.position.set(cx + perpx * 0.2 * s, 0.05, cz + perpz * 0.2 * s);
-      g.add(stone);
-      disposables.push(stone);
+      gravel.position.set(cx + perpx * (width * 0.38) * s, edgeY + 0.03, cz + perpz * (width * 0.38) * s);
+      gravel.rotation.y = Math.atan2(dx, dz);
+      g.add(gravel);
+      disposables.push(gravel);
+    }
+    // 모서리 돌: 자갈 바깥에 띄엄띄엄
+    if (i % 2 === 0) {
+      for (const s of [-1, 1]) {
+        const stone = new THREE.Mesh(
+          new THREE.BoxGeometry(0.09, 0.07, 0.09),
+          new THREE.MeshStandardMaterial({ color: 0x777780, flatShading: true }),
+        );
+        stone.position.set(cx + perpx * (width * 0.6) * s, edgeY + 0.03, cz + perpz * (width * 0.6) * s);
+        g.add(stone);
+        disposables.push(stone);
+      }
     }
   }
   return g;
