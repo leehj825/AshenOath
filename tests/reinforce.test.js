@@ -14,11 +14,11 @@ function makeState(turn, torch, extra = {}) {
 }
 
 describe('reinforceChance', () => {
-  it('turn 3, torch 10 -> 0', () => expect(reinforceChance(makeState(3, 10))).toBe(0));
-  it('turn 6, torch 10 -> 0.24', () => expect(reinforceChance(makeState(6, 10))).toBeCloseTo(0.24));
-  it('turn 6, torch 3 -> 0.39', () => expect(reinforceChance(makeState(6, 3))).toBeCloseTo(0.39));
+  it('turn 3, torch 10 -> 0.08', () => expect(reinforceChance(makeState(3, 10))).toBeCloseTo(0.08));
+  it('turn 6, torch 10 -> 0.32', () => expect(reinforceChance(makeState(6, 10))).toBeCloseTo(0.32));
+  it('turn 6, torch 3 -> 0.62 (capped at 0.6)', () => expect(reinforceChance(makeState(6, 3))).toBeCloseTo(0.6));
   it('turn 30 caps at 0.6', () => expect(reinforceChance(makeState(30, 10))).toBeCloseTo(0.6));
-  it('extra 0.2 adds 0.2 at turn 6', () => expect(reinforceChance(makeState(6, 10), 0.2)).toBeCloseTo(0.44));
+  it('extra 0.2 adds 0.2 at turn 6', () => expect(reinforceChance(makeState(6, 10), 0.2)).toBeCloseTo(0.52));
   it('reinforced 6 -> 0', () => expect(reinforceChance(makeState(6, 10, { reinforced: 6 }))).toBe(0));
 });
 

@@ -63,9 +63,9 @@ export const CONFIG = Object.freeze({
     campRefill: 4,
   }),
   reinforce: Object.freeze({
-    startTurn: 3,
+    startTurn: 2,
     perTurn: 0.08,
-    lowTorchBonus: 0.15,
+    lowTorchBonus: 0.30,
     lowTorchAt: 3,
     maxChance: 0.6,
     maxTotal: 6,
