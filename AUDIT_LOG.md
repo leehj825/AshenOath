@@ -30,3 +30,4 @@ shield-guard-head-box verified: replaced closed-helmet sphere with box in shield
 203j-node-glow verified
 203l-world-final verified
 206a-boss-zone12 verified
+206g-full-playthrough verified
