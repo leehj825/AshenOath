@@ -1,34 +1,44 @@
 // 프롤로그 대사 데이터: 함락된 왕도 밤, 서약 의식과 보린의 질문 (순수)
 
 export const PROLOGUE = Object.freeze([
-  { speaker: '내레이션', text: '함락된 왕도, 잿빛 안개가 성벽을 감싼 밤.' },
-  { speaker: '알드릭', text: '마지막 불씨입니다. 함께해 주십시오.' },
-  { speaker: '세렌', text: '서약의 의식을 시작하겠습니다.' },
-  { speaker: '내레이션', text: '의식 끝에, 가슴에 빈자리가 남았다.' },
+  { speaker: '내레이션', text: '왕도가 무너진 밤. 하늘에서 재가 눈처럼 내렸다.' },
+  { speaker: '내레이션', text: '열일곱 견습 기사 카일런은 성벽 위에서 떨고 있었다.' },
+  { speaker: '카일런', text: '다들 도망쳤어요. 저도... 도망쳐도 되죠?' },
+  { speaker: '브란', text: '도망쳐도 된다. 부끄러운 건 돌아보지 않는 거다.' },
+  { speaker: '카일런', text: '스승님은 무섭지 않으세요?' },
+  { speaker: '브란', text: '무섭지. 사십 년을 기사로 살아도 매번 무섭다.' },
+  { speaker: '브란', text: '근데 말이다, 뒤에 누가 있는지 보면 발이 움직이더라.' },
+  { speaker: '내레이션', text: '성당 지하에서 작은 불꽃이 흔들렸다. 마지막 서약의 불씨.' },
+  { speaker: '세렌', text: '서약을 맺으면 가장 소중한 기억 하나를 잃어요.' },
+  { speaker: '세렌', text: '그래도... 하실 건가요?' },
+  { speaker: '카일런', text: '...할게요. 이제 남은 사람이 없으니까요.' },
+  { speaker: '내레이션', text: '불씨가 가슴에 스며들자, 무언가가 빠져나갔다.' },
+  { speaker: '카일런', text: '어... 뭘 잃었는지도 모르겠어요. 이상하게 시리네요.' },
+  { speaker: '브란', text: '그게 서약이다. 가자, 꼬마 기사. 이제 불씨는 네 몫이다.' },
 ]);
 
 export const OATH_CHOICE = Object.freeze({
-  prompt: '보린: 왜 우리, 계속 가는 거야?',
+  prompt: '브란: 길이 멀다. 넌 왜 가려는 거냐?',
   options: Object.freeze([
     {
-      label: '동료를 지키는 것',
+      label: '아직 지킬 사람이 있어서',
       reply: Object.freeze([
-        { speaker: '알드릭', text: '동료를 지키려면, 가야 합니다.' },
-        { speaker: '알드릭', text: '왕좌에서 답을 찾겠습니다.' },
+        { speaker: '카일런', text: '스승님이랑 세렌 님이 아직 여기 있잖아요.' },
+        { speaker: '브란', text: '허허, 그 마음 잊지 마라.' },
       ]),
     },
     {
-      label: '빈 자리를 채우는 것',
+      label: '잃어버린 걸 찾고 싶어서',
       reply: Object.freeze([
-        { speaker: '알드릭', text: '가슴의 빈자리를 채우려면, 가야 합니다.' },
-        { speaker: '알드릭', text: '잊힌 것을 되찾으리라.' },
+        { speaker: '카일런', text: '비어 버린 이 자리, 꼭 채우고 싶어요.' },
+        { speaker: '브란', text: '좋다. 찾다 보면 길도 찾게 되지.' },
       ]),
     },
     {
-      label: '불씨를 꺼뜨리지 않기',
+      label: '무서워도 멈추기 싫어서',
       reply: Object.freeze([
-        { speaker: '알드릭', text: '안개가 왕국을 삼키더라도, 이 불씨는 꺼지지 않습니다.' },
-        { speaker: '알드릭', text: '그래서, 멈출 수 없습니다.' },
+        { speaker: '카일런', text: '무서운데요... 멈추면 더 무서울 것 같아요.' },
+        { speaker: '브란', text: '그게 기사의 시작이다.' },
       ]),
     },
   ]),
