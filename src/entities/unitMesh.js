@@ -185,6 +185,22 @@ export function createUnitMesh(unit) {
         add(f.j.torso, box(0.5, 0.6, 0.05), PAL.gold, 0, D.chest * 0.45, -0.24, 0.18, 0, 0);
         add(f.j.head, torus(D.headR * 0.9, 0.03, 6, 16), PAL.gold, 0, D.neck + D.headR + 0.05, 0, -Math.PI / 2);
       }
+      if (unit.charId === 'kailen') {
+        // 카일런 전용: 붉은 목도리(흰꼬리 포함) + 헝클어진 머리숱 + 허리 불씨 등롱.
+        const D = f.dims;
+        const s = D.headR / 0.17, hy = D.neck + D.headR;
+        const hairCol = char?.appearance?.hair ?? PAL.hairBrown;
+        add(f.j.head, torus(0.09, 0.03, 6, 16), 0xc0392b, 0, D.neck * 0.6, 0, -Math.PI / 2);
+        add(f.j.head, box(0.09, 0.3, 0.04), 0xc0392b, 0.06, -0.08, -0.16, 0.3, 0, 0.1);
+        add(f.j.head, cone(0.05 * s, 0.12 * s, 5), hairCol, 0.06 * s, hy + 0.16 * s, 0, -0.15, 0, -0.3);
+        add(f.j.head, cone(0.045 * s, 0.11 * s, 5), hairCol, -0.07 * s, hy + 0.15 * s, 0, -0.1, 0, 0.35);
+        const lx = 0.22, ly = 0.02, lz = 0.16;
+        add(f.j.hips, torus(0.055, 0.012, 6, 12), PAL.iron, lx, ly, lz);
+        add(f.j.hips, cylinder(0.012, 0.012, 0.08, 5), PAL.iron, lx, ly + 0.09, lz);
+        const ember = new THREE.Mesh(sphere(0.05, 1), new THREE.MeshBasicMaterial({ color: 0xffc040 }));
+        ember.position.set(lx, ly, lz);
+        f.j.hips.add(ember);
+      }
       const JD = f.dims;
       switch (unit.jobId) {
         case 'swordmage':
