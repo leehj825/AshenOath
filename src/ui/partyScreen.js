@@ -30,11 +30,11 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
   function charName(u) { return CHARACTERS[u.charId]?.name ?? u.name; }
 
   const left = document.createElement('div');
-  left.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:8px;';
+  left.style.cssText = 'flex:1;display:flex;flex-direction:column;gap:8px;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;';
   const right = document.createElement('div');
-  right.style.cssText = 'flex:1.3;display:flex;flex-direction:column;gap:10px;min-width:0;';
+  right.style.cssText = 'flex:1.3;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;';
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'display:flex;gap:20px;width:780px;max-width:94vw;padding:16px;max-height:92vh;overflow-y:auto;';
+  wrap.style.cssText = 'display:flex;gap:20px;width:780px;max-width:94vw;padding:16px;height:92vh;max-height:92vh;box-sizing:border-box;overflow:hidden;';
   wrap.appendChild(left); wrap.appendChild(right); overlay.appendChild(wrap);
 
   party.forEach((u, i) => {

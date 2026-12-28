@@ -10,25 +10,25 @@ const DIMS = {
   shoulderHalf: 0.21, upper: 0.27, fore: 0.24, headR: 0.17, handR: 0.075, footLen: 0.24, footW: 0.14, footH: 0.1,
 };
 const R = { pelvis: 0.12, torso: 0.17, chestX: 0.2, neck: 0.06, shoulder: 0.09, upperArm: 0.088, forearm: 0.075, thigh: 0.115, shin: 0.095 };
+// SD(치비) 배율: look.chibi 가 true 면 1, 숫자면 그 강도(0~1)로 보간한다. 적·보스는 낮은 강도로 위압감을 남긴다.
 export const CHIBI = {
-  shin: 0.7, thigh: 0.7, upper: 0.7, fore: 0.7,
-  headR: 0.21, handR: 0.095,
-  footLen: 1.25, footW: 1.25, footH: 1.25,
-  thighR: 1.4, shinR: 1.4, upperArmR: 1.4, forearmR: 1.4,
+  limbLen: 0.5, chest: 0.82, neck: 0.35, headR: 1.5, handR: 1.5, foot: 1.4, limbR: 1.55, torsoR: 1.15,
 };
+const lerp = (k, v) => 1 + (v - 1) * k;
 const Y = new THREE.Vector3(0, 1, 0);
 
 export function buildFigure(look = {}) {
-  const D = { ...DIMS };
-  if (look.chibi) {
-    D.shin *= CHIBI.shin; D.thigh *= CHIBI.thigh; D.upper *= CHIBI.upper; D.fore *= CHIBI.fore;
-    D.headR = CHIBI.headR; D.handR = CHIBI.handR;
-    D.footLen *= CHIBI.footLen; D.footW *= CHIBI.footW; D.footH *= CHIBI.footH;
+  const D = { ...DIMS, ...look.dims };
+  const k = look.chibi === true ? 1 : +look.chibi || 0;
+  let radii = R;
+  if (k) {
+    const L = lerp(k, CHIBI.limbLen), T = lerp(k, CHIBI.limbR);
+    D.shin *= L; D.thigh *= L; D.upper *= L; D.fore *= L;
+    D.chest *= lerp(k, CHIBI.chest); D.neck *= lerp(k, CHIBI.neck);
+    D.headR *= lerp(k, CHIBI.headR); D.handR *= lerp(k, CHIBI.handR);
+    D.footLen *= lerp(k, CHIBI.foot); D.footW *= lerp(k, CHIBI.foot); D.footH *= lerp(k, CHIBI.foot);
+    radii = { ...R, torso: R.torso * lerp(k, CHIBI.torsoR), thigh: R.thigh * T, shin: R.shin * T, upperArm: R.upperArm * T, forearm: R.forearm * T };
   }
-  Object.assign(D, look.dims);
-  const radii = look.chibi
-    ? { ...R, thigh: R.thigh * CHIBI.thighR, shin: R.shin * CHIBI.shinR, upperArm: R.upperArm * CHIBI.upperArmR, forearm: R.forearm * CHIBI.forearmR }
-    : R;
   const C = { body: 0x6a7a90, legs: 0x4a3a2a, skin: PAL.skin, shoes: 0x2e241c, hair: PAL.hairBrown, ...look.colours };
 
   const ankle = D.ankle, kneeY = ankle + D.shin, hipY = kneeY + D.thigh;
@@ -83,10 +83,20 @@ export function buildFigure(look = {}) {
   add(j.head, box(0.26 * s, 0.08 * s, 0.26 * s), C.hair, 0, hy + 0.135 * s, 0);
   add(j.head, box(0.26 * s, 0.25 * s, 0.08 * s), C.hair, 0, hy, -0.09 * s);
   for (const sd of [1, -1]) add(j.head, box(0.06 * s, 0.18 * s, 0.22 * s), C.hair, 0.1 * s * sd, hy, -0.02 * s);
-  add(j.head, box(0.05 * s, 0.08 * s, 0.06 * s), C.skin, 0, hy - 0.01 * s, 0.135 * s);
-  add(j.head, box(0.18 * s, 0.05 * s, 0.06 * s), C.hair, 0, hy + 0.05 * s, 0.135 * s);
-  add(j.head, box(0.045 * s, 0.03 * s, 0.03 * s), PAL.eye, 0.055 * s, hy + 0.01 * s, 0.135 * s);
-  add(j.head, box(0.045 * s, 0.03 * s, 0.03 * s), PAL.eye, -0.055 * s, hy + 0.01 * s, 0.135 * s);
+  if (k) {
+    // SD 얼굴: 작고 단순한 눈 + 옅은 볼 홍조 + 작은 입
+    const ex = 0.065 * s, ey = hy - 0.02 * s, ez = 0.125 * s;
+    for (const sd of [1, -1]) {
+      add(j.head, box(0.04 * s, 0.045 * s, 0.03 * s), PAL.eye, ex * sd, ey, ez + 0.012 * s);
+      add(j.head, box(0.04 * s, 0.022 * s, 0.02 * s), 0xe0a0a0, (ex + 0.04 * s) * sd, hy - 0.065 * s, ez + 0.005 * s);
+    }
+    add(j.head, box(0.03 * s, 0.014 * s, 0.02 * s), 0x7a3a3a, 0, hy - 0.07 * s, ez + 0.012 * s);
+  } else {
+    add(j.head, box(0.05 * s, 0.08 * s, 0.06 * s), C.skin, 0, hy - 0.01 * s, 0.135 * s);
+    add(j.head, box(0.18 * s, 0.05 * s, 0.06 * s), C.hair, 0, hy + 0.05 * s, 0.135 * s);
+    add(j.head, box(0.045 * s, 0.03 * s, 0.03 * s), PAL.eye, 0.055 * s, hy + 0.01 * s, 0.135 * s);
+    add(j.head, box(0.045 * s, 0.03 * s, 0.03 * s), PAL.eye, -0.055 * s, hy + 0.01 * s, 0.135 * s);
+  }
 
   // 손과 발
   for (const s of ['L', 'R']) {

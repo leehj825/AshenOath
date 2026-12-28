@@ -84,6 +84,7 @@ function ashLordGear(j, D, C) {
 
 export const BOSS_LOOKS = {
   ogre: {
+    chibi: 0.55,
     idle: 'idle',
     attack: 'slashHeavy',
     dims: { shin: 0.32, thigh: 0.32, headR: 0.13, shoulderHalf: 0.32, chest: 0.46 },
@@ -91,6 +92,7 @@ export const BOSS_LOOKS = {
     gear: ogreGear,
   },
   ash_knight: {
+    chibi: 0.6,
     idle: 'idleSword',
     attack: 'slashHeavy',
     dims: { shin: 0.34, thigh: 0.34, headR: 0.14, shoulderHalf: 0.28, chest: 0.42 },
@@ -98,6 +100,7 @@ export const BOSS_LOOKS = {
     gear: ashKnightGear,
   },
   ash_lord: {
+    chibi: 0.65,
     idle: 'idleStaff',
     attack: 'cast',
     dims: { shin: 0.34, thigh: 0.34, headR: 0.15, shoulderHalf: 0.2, chest: 0.34 },

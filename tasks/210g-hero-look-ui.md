@@ -1,0 +1,11 @@
+milestone: M30
+check: npx vitest run
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need with offset/limit; do not read the entire file. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. No image files, no new dependencies. Story tone rules: read CHARACTERS.md first. Each dialogue line is a plain string under 40 characters (tests enforce this). Keep exported names and data shapes unchanged. Only speakers allowed: 카일런, 브란, 세렌, 보린, 카엘, 미라, 내레이션 (plus named NPCs/bosses where the file already uses them). NEVER use the old names 알드릭 or 리라 anywhere.
+
+Part 7/7: make the protagonist 카일런 feel like a distinct young hero, and clean the dialogue UI of the old cast. Check with: node tools/check_units.mjs && npx vitest run
+1) src/ui/dialogue.js: SPEAKER_COLORS (line ~3-10) and any PORTRAITS map still use 알드릭/리라. Replace with the real cast 카일런, 브란, 세렌, 보린, 카엘, 미라, 내레이션, each with a distinct readable colour (카일런 warm red #c0392b-ish, 브란 steel grey, 세렌 gold, 보린 blue, 카엘 green, 미라 purple). Do not add image files; the portrait stays a coloured box with the first letter.
+2) Make 카일런 visually distinct in the battle model, built in code only (THREE primitives, rig joints and names unchanged): a short red scarf with a tail that trails behind the neck, slightly messy hair tuft, and a small glowing 불씨 lantern (emissive sphere ~0.05 radius in a tiny cage) on his belt. First Grep for how appearance/charId is applied (src/entities/modelsParty.js, src/entities/characters.js, src/entities/unitMesh.js, src/entities/rig/*) and Read only those ranges. Add the decoration only for unit.charId === 'kailen' (or the equivalent field you find), never for other units. Keep mesh count small and keep working with the chibi preset in rig/figure.js. If no clean hook exists, add one small optional field on the look (e.g. look.extras) instead of special-casing deep inside the rig.
+3) src/entities/characters.js: update kailen's role text to '견습 기사' and keep all ids unchanged.
+4) Do NOT touch enemies, bosses or other heroes' looks.
+
+If nothing needs fixing, make ONE tiny harmless edit: append the line "210g-hero-look-ui verified" to AUDIT_LOG.md in the project root (create it if missing; NEVER use DEV_STATUS.md).
