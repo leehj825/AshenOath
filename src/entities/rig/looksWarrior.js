@@ -7,9 +7,6 @@ function warriorGear(j, D, C) {
   // 강철 투구 + 붉은 깃 (머리)
   add(j.head, cone(0.23, 0.22, 6), PAL.steel, 0, D.neck + D.headR + 0.02, 0);
   add(j.head, cone(0.04, 0.32, 4), PAL.red, 0, D.neck + D.headR + 0.14, -0.07, -0.5, 0, 0);
-  // 투사 특화: 넓고 각진 턱 (정사각형 얼굴)
-  add(j.head, box(D.headR * 1.25, D.headR * 0.45, D.headR * 1.05), PAL.skinTan, 0, D.neck + D.headR * 0.55, 0.03);
-  add(j.head, box(D.headR * 0.9, D.headR * 0.18, D.headR * 0.5), PAL.steel, 0, D.neck + D.headR * 0.35, D.headR * 0.7);
 
   // 가슴판 + 금테 + 허리띠 (몸통)
   add(j.torso, box(D.chest * 1.16, D.chest * 0.92, D.chest * 0.64), C.body, 0, D.chest * 0.55, 0.01);
@@ -18,8 +15,8 @@ function warriorGear(j, D, C) {
   add(j.torso, box(0.08, 0.06, 0.05), PAL.gold, 0, 0.05, 0.21);
 
   // 강철 어깨 갑옷 (각진 폴곤)
-  add(j.shL, box(0.27, 0.13, 0.27), PAL.steel, 0, 0.03, 0);
-  add(j.shR, box(0.27, 0.13, 0.27), PAL.steel, 0, 0.03, 0);
+  add(j.shL, box(0.2, 0.1, 0.2), PAL.steel, 0, 0.03, 0);
+  add(j.shR, box(0.2, 0.1, 0.2), PAL.steel, 0, 0.03, 0);
 
   // 겹쳐진 흉부 갑판 (두 번째 철판)
   add(j.torso, box(D.chest * 1.02, D.chest * 0.6, D.chest * 0.5), PAL.iron, 0, D.chest * 0.28, 0.03);
@@ -29,8 +26,8 @@ function warriorGear(j, D, C) {
   add(j.hips, box(0.24, 0.17, 0.22), PAL.steel, -0.12, -0.05, 0.02);
 
   // 강철 전완 갑옷 (vambrace)
-  add(j.elL, box(0.23, 0.16, 0.23), PAL.steel, 0, -0.08, 0);
-  add(j.elR, box(0.23, 0.16, 0.23), PAL.steel, 0, -0.08, 0);
+  add(j.elL, box(0.18, 0.1, 0.18), PAL.steel, 0, -0.05, 0);
+  add(j.elR, box(0.18, 0.1, 0.18), PAL.steel, 0, -0.05, 0);
 
   // 붉은 망토 (몸통 뒤 -z)
   add(j.torso, box(0.5, 0.55, 0.05), PAL.red, 0, D.chest * 0.45, -0.24, 0.18, 0, 0);
