@@ -1,23 +1,25 @@
 // 스토리 대사창 & 야영/전직 선택 UI (SRPG 비주얼노블 스타일)
+import { renderPortrait } from './portraitRenderer.js';
 
 const SPEAKER_COLORS = {
   '카일런': '#c0392b', '브란': '#7f8c8d', '세렌': '#e0c04a',
   '보린': '#2e86c1', '카엘': '#27ae60', '미라': '#8e44ad',
   '내레이션': '#9a9a9a', '카스파르': '#8a2a2a', '하이른': '#8a2a2a',
 };
-const PORTRAITS = {}; // speaker -> optional image url (비어 있음, 이후 이미지 추가)
+const PORTRAITS = { '카일런': 'kailen', '브란': 'bran', '세렌': 'seren', '보린': 'borin', '카엘': 'kael', '미라': 'mira' }; // speaker -> charId
 const TYPE_SPEED = 35; // chars/sec
 
 let overlay = null;
 let keydown = null;
 let typeTimer = null;
 let styleInjected = false;
+let lastPortraitName = null;
 
 function ensureStyle() {
   if (styleInjected) return;
   styleInjected = true;
   const s = document.createElement('style');
-  s.textContent = '@keyframes aoBlink{0%,49%{opacity:1}50%,100%{opacity:0}}';
+  s.textContent = '@keyframes aoBlink{0%,49%{opacity:1}50%,100%{opacity:0}}@keyframes aoPop{0%{transform:scale(.85)}60%{transform:scale(1.06)}100%{transform:scale(1)}}';
   document.head.appendChild(s);
 }
 
@@ -64,13 +66,20 @@ function speakerColor(name) {
 
 function updatePortrait(portrait, name) {
   portrait.style.backgroundColor = speakerColor(name);
-  const img = PORTRAITS[name];
+  const charId = PORTRAITS[name];
+  const img = charId ? renderPortrait(charId) : null;
   if (img) {
     portrait.style.backgroundImage = `url(${img})`;
     portrait.textContent = '';
   } else {
     portrait.style.backgroundImage = 'none';
     portrait.textContent = name ? name[0] : '?';
+  }
+  if (name !== lastPortraitName) {
+    lastPortraitName = name;
+    portrait.style.animation = 'none';
+    void portrait.offsetWidth;
+    portrait.style.animation = 'aoPop .25s ease';
   }
 }
 
@@ -87,9 +96,9 @@ export function showDialogue(lines, onDone) {
 
   const portrait = document.createElement('div');
   Object.assign(portrait.style, {
-    width: '88px', height: '88px', flex: '0 0 88px',
+    width: '112px', height: '112px', flex: '0 0 112px',
     borderRadius: '6px', display: 'flex', alignItems: 'center',
-    justifyContent: 'center', fontSize: '48px', fontWeight: 'bold',
+    justifyContent: 'center', fontSize: '56px', fontWeight: 'bold',
     color: 'rgba(255,255,255,.92)', fontFamily: 'sans-serif',
     backgroundSize: 'cover', backgroundPosition: 'center',
     border: '1px solid rgba(255,255,255,.15)',

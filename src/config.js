@@ -12,6 +12,17 @@ export const CONFIG = Object.freeze({
     near: 0.5,
     far: 160,
   }),
+  portrait: Object.freeze({
+    size: 160,
+    fov: 32,
+    near: 0.1,
+    far: 10,
+    camDist: 0.9,
+    camHeight: 0.12,
+    lightPos: Object.freeze({ x: 1.2, y: 2.2, z: 2.5 }),
+    lightIntensity: 1.6,
+    ambientIntensity: 0.55,
+  }),
   tileColors: Object.freeze({
     floor: 0x6b6f5a,
     grass: 0x4f7a3a,
