@@ -3,11 +3,11 @@ import { PARTY_EVENTS } from '../core/partyFlow.js';
 
 const L = {
   seren_join: [
-    { speaker: '내레이션', text: '잿더미 사이에서 쓰러진 이가 눈을 떴다.' },
-    { speaker: '세렌', text: '저를 살려 주셔서 고맙습니다…' },
-    { speaker: '카일런', text: '혼자 가기엔 위험해요. 저와 함께 가요.' },
-    { speaker: '세렌', text: '약초를 알기에 길을 잃은 이들을 돕고 싶습니다.' },
-    { speaker: '세렌', text: '다만 이 불씨의 비밀은 아직 말씀드릴 수 없어요.' },
+    { speaker: '내레이션', text: '마을을 나서던 길, 어린 사제가 홀로 서 있었다.' },
+    { speaker: '세렌', text: '저는 세렌. 혼자서는 무서워서 못 가요.' },
+    { speaker: '브란', text: '괜찮아. 우리 뒤에서 치유만 해주면 돼.' },
+    { speaker: '카일런', text: '함께 가요. 위험하면 제가 먼저 막을게요.' },
+    { speaker: '세렌', text: '약초와 기도로, 다친 이들을 도울게요.' },
   ],
   borin_join: [
     { speaker: '내레이션', text: '산길에서 무거운 망치 소리가 들려왔다.' },

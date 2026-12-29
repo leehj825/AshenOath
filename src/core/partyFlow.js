@@ -4,7 +4,7 @@ import { PARTY_MAX } from './party.js';
 import { ensurePool, addToPool } from './jobPool.js';
 
 export const PARTY_EVENTS = [
-  { id: 'seren_join', type: 'join', charId: 'seren', at: { zone: 0, when: 'end' } },
+  { id: 'seren_join', type: 'join', charId: 'seren', at: { zone: 0, when: 'start' } },
   { id: 'borin_join', type: 'join', charId: 'borin', at: { zone: 1, when: 'start' }, setFlags: { fusionUnlocked: true } },
   { id: 'kael_join', type: 'join', charId: 'kael', at: { zone: 1, when: 'start' } },
   { id: 'bran_death', type: 'die', charId: 'bran', at: { zone: 1, when: 'end' }, setFlags: { oathguard_owner: 'kailen' }, legacy: { skill: 'guardStrike', item: '브란의 방패' } },
