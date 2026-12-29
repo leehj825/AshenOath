@@ -7,6 +7,7 @@ import { ZONES } from '../entities/zones.js';
 import { isNodeAvailable, nodeId } from '../core/campaign.js';
 import { buildFigure } from '../entities/rig/figure.js';
 import { LOOKS } from '../entities/rig/looks.js';
+import { lookForMember } from '../entities/partyLook.js';
 import { buildWorldIsland, islandHeight } from './worldIsland.js';
 import { buildWorldProps } from './worldProps.js';
 import { buildWorldLandmarks } from './worldLandmarks.js';
@@ -459,9 +460,11 @@ export function createWorldMap(scene, api) {
     party.name = 'worldParty';
     party.position.set(anchor.position.x, 0, anchor.position.z);
 
-    const offset = ((PARTY_LOOKS.length - 1) / 2) * PARTY_SPACING;
-    for (let i = 0; i < PARTY_LOOKS.length; i += 1) {
-      const built = buildFigure(LOOKS[PARTY_LOOKS[i]]);
+    const looks = (campaign.party ?? []).map((member) => lookForMember(member)).filter(Boolean);
+    const fallback = looks.length ? looks : PARTY_LOOKS.map((id) => LOOKS[id]).filter(Boolean);
+    const offset = ((fallback.length - 1) / 2) * PARTY_SPACING;
+    for (let i = 0; i < fallback.length; i += 1) {
+      const built = buildFigure(fallback[i]);
       const scale = PARTY_HEIGHT / built.headTop;
       built.root.scale.setScalar(scale);
       built.root.position.set(i * PARTY_SPACING - offset, 0, 0);

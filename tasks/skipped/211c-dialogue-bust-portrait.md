@@ -1,0 +1,10 @@
+milestone: M31
+check: npx vitest run
+Do NOT write new tests; existing tests must pass. Grep first and Read only the ranges you need with offset/limit; do not read the entire file. NEVER read src/data/clips.js (huge generated data). Do NOT edit tools/. All UI text is Korean. No image files, no new dependencies; characters are built from code (THREE primitives via src/entities/rig/figure.js buildFigure), never image sprites. Keep exported names and data shapes unchanged. Work in small steps and finish within 20 minutes.
+
+Part 3/4: replace the coloured letter box in the dialogue with a real 3D bust portrait of the speaker (built from code, chibi style).
+1) Create src/ui/portraitRenderer.js exporting renderPortrait(charId) -> HTMLCanvas (or dataURL) of the character head and shoulders. Use one small shared offscreen THREE.WebGLRenderer (about 160x160, transparent background, soft front light), build the figure with buildFigure + lookForMember from src/entities/partyLook.js (created in task 211a; if it does not exist, import LOOKS and CHARACTERS and merge the appearance colours like src/entities/unitMesh.js lines 172-179), position a perspective camera on the head, render once, and CACHE the result per charId so each portrait renders only once. Provide a plain fallback (the old letter) when WebGL is unavailable or it throws.
+2) src/ui/dialogue.js: PORTRAITS map (line 8) and updatePortrait (lines 65-75). Read only lines 1-80 using offset/limit; do not read the entire file. Map speaker names to charIds (카일런 kailen, 브란 bran, 세렌 seren, 보린 borin, 카엘 kael, 미라 mira) and use the rendered portrait as the backgroundImage. Make the portrait box larger (about 112px) and give it a subtle bounce when the speaker changes. Enemies/NPCs/내레이션 keep the coloured box.
+3) The dialogue must still work in vitest (no DOM WebGL): guard everything so tests pass.
+Check with: node tools/check_units.mjs && npx vitest run
+If nothing needs fixing, append "211c verified" to AUDIT_LOG.md (NEVER DEV_STATUS.md).

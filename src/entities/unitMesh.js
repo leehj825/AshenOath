@@ -15,6 +15,7 @@ import { LOOKS } from './rig/looks.js';
 import { buildFigure } from './rig/figure.js';
 import { buildWolf } from './rig/wolfRig.js';
 import { CHARACTERS } from './characters.js';
+import { lookForMember } from './partyLook.js';
 
 const CLASS_COLORS = {
   warrior: 0xb04040,
@@ -170,8 +171,7 @@ export function createUnitMesh(unit) {
     group.userData.creature = w;
   } else {
     const look = LOOKS[unit.classId];
-    const ap = unit.charId ? CHARACTERS[unit.charId]?.appearance : null;
-    const lk = look && ap ? { ...look, colours: { ...look.colours, skin: ap.skin, hair: ap.hair, body: ap.accent, ...(look.colours.robe !== undefined ? { robe: ap.accent } : {}) } } : look;
+    const lk = lookForMember(unit) ?? look;
     if (look) {
       const f = buildFigure(lk);
       f.look = lk;
