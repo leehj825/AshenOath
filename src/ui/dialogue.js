@@ -1,5 +1,5 @@
 // 스토리 대사창 & 야영/전직 선택 UI (SRPG 비주얼노블 스타일)
-import { renderPortrait, renderFullBody } from './portraitRenderer.js';
+import { renderPortrait } from './portraitRenderer.js';
 
 const SPEAKER_COLORS = {
   '카일런': '#c0392b', '브란': '#7f8c8d', '세렌': '#e0c04a',
@@ -8,11 +8,6 @@ const SPEAKER_COLORS = {
 };
 const PORTRAITS = { '카일런': 'kailen', '브란': 'bran', '세렌': 'seren', '보린': 'borin', '카엘': 'kael', '미라': 'mira' }; // speaker -> charId
 const TYPE_SPEED = 35; // chars/sec
-const STAGE_MAX = 4; // 등장 인물의 최대 수
-const STAGE_DIM_OPACITY = 0.55;
-const STAGE_DIM_GRAYSCALE = 0.4;
-const STAGE_W = 128;
-const STAGE_H = 171;
 
 let overlay = null;
 let keydown = null;
@@ -24,7 +19,7 @@ function ensureStyle() {
   if (styleInjected) return;
   styleInjected = true;
   const s = document.createElement('style');
-  s.textContent = '@keyframes aoBlink{0%,49%{opacity:1}50%,100%{opacity:0}}@keyframes aoPop{0%{transform:scale(.85)}60%{transform:scale(1.06)}100%{transform:scale(1)}}@keyframes aoSlideL{from{transform:translateX(-60px);opacity:0}to{transform:translateX(0);opacity:1}}@keyframes aoSlideR{from{transform:translateX(60px);opacity:0}to{transform:translateX(0);opacity:1}}@keyframes aoBounce{0%{transform:scale(1.12)}40%{transform:scale(1.2)}100%{transform:scale(1.12)}}';
+  s.textContent = '@keyframes aoBlink{0%,49%{opacity:1}50%,100%{opacity:0}}@keyframes aoPop{0%{transform:scale(.85)}60%{transform:scale(1.06)}100%{transform:scale(1)}}';
   document.head.appendChild(s);
 }
 
@@ -67,60 +62,6 @@ function finishSilently() {
 
 function speakerColor(name) {
   return SPEAKER_COLORS[name] || '#888';
-}
-
-function distinctKnownSpeakers(lines) {
-  const seen = [];
-  for (const line of lines || []) {
-    const name = line && line.speaker;
-    if (name && PORTRAITS[name] && !seen.includes(name)) {
-      seen.push(name);
-      if (seen.length >= STAGE_MAX) break;
-    }
-  }
-  return seen;
-}
-
-function buildStage(parent, names) {
-  const stage = document.createElement('div');
-  Object.assign(stage.style, {
-    position: 'absolute', left: '0', right: '0', bottom: '100%',
-    display: 'flex', justifyContent: 'center', alignItems: 'flex-end',
-    gap: '8px', pointerEvents: 'none', overflow: 'visible',
-  });
-  names.forEach((name, i) => {
-    const url = renderFullBody(PORTRAITS[name]);
-    if (!url) return;
-    const fig = document.createElement('div');
-    fig.dataset.charId = PORTRAITS[name];
-    Object.assign(fig.style, {
-      width: STAGE_W + 'px', height: STAGE_H + 'px', flex: '0 0 auto',
-      backgroundImage: `url(${url})`, backgroundSize: 'contain',
-      backgroundPosition: 'bottom center', backgroundRepeat: 'no-repeat',
-      transition: 'opacity .2s ease, filter .2s ease',
-      animation: `${i % 2 === 0 ? 'aoSlideL' : 'aoSlideR'} .45s ease`,
-    });
-    stage.appendChild(fig);
-  });
-  if (stage.children.length === 0) return null;
-  parent.insertBefore(stage, parent.firstChild);
-  return stage;
-}
-
-function highlightStage(stage, activeCharId) {
-  if (!stage) return;
-  const kids = stage.children;
-  for (let i = 0; i < kids.length; i++) {
-    const fig = kids[i];
-    const isActive = !!activeCharId && fig.dataset.charId === activeCharId;
-    fig.style.opacity = isActive ? '1' : STAGE_DIM_OPACITY;
-    fig.style.filter = isActive ? 'none' : `grayscale(${STAGE_DIM_GRAYSCALE})`;
-    if (isActive) {
-      fig.style.animation = 'none';
-      void fig.offsetWidth;
-      fig.style.animation = 'aoBounce .35s ease';
-    }
-  }
 }
 
 function updatePortrait(portrait, name) {
@@ -193,7 +134,6 @@ export function showDialogue(lines, onDone) {
   col.appendChild(marker);
   el.appendChild(portrait);
   el.appendChild(col);
-  const stage = buildStage(el, distinctKnownSpeakers(lines));
   document.body.appendChild(el);
   overlay = el;
 
@@ -213,7 +153,6 @@ export function showDialogue(lines, onDone) {
     const name = line.speaker || '';
     plate.style.background = speakerColor(name);
     plate.textContent = name;
-    highlightStage(stage, PORTRAITS[name] || null);
     updatePortrait(portrait, name);
     marker.style.animation = 'none';
     marker.style.opacity = '0';
@@ -279,8 +218,6 @@ export function showChoice(prompt, options, onPick) {
   finishSilently();
   ensureStyle();
   const el = makeOverlay(true);
-  // 파티 전원이 버튼 뒤에서 밝게 선다.
-  buildStage(el, Object.keys(PORTRAITS).slice(0, STAGE_MAX));
   const p = document.createElement('div');
   p.textContent = prompt;
   el.appendChild(p);
