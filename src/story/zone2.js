@@ -18,7 +18,7 @@ const preBattle1 = L([
 const preBattle2 = L([
   { speaker: '세렌', text: '보린 님, 식량은 아껴야 합니다.' },
   { speaker: '보린', text: '그렇게 아끼면 장수가 못 돼! 한입 더 줘.' },
-  { speaker: '브란', text: '아이들이 싸우면, 웃음이 난다. 기침 한 번만 하고.' },
+  { speaker: '브란', text: '허허, 아이들 보는 맛에 산다. 콜록.' },
 ]);
 
 const postBattle1 = L([
@@ -30,7 +30,7 @@ const postBattle1 = L([
 const postBattle2 = L([
   { speaker: '세렌', text: '보린 님, 내일 아침은 가벼운 식사로 합시다.' },
   { speaker: '보린', text: '아, 안 돼. 내 아침은 내가 지킨다!' },
-  { speaker: '브란', text: '아이들 싸움, 재미있구먼. 기침 한 번 더 하고.' },
+  { speaker: '브란', text: '별것 아니다. 나이 탓이야. 콜록.' },
 ]);
 
 const bossIntro = L([
@@ -40,8 +40,8 @@ const bossIntro = L([
 ]);
 
 const bossDefeat = L([
-  { speaker: '오거', text: '...왕이시여...' },
-  { speaker: '내레이션', text: '오거는 잿빛으로 녹으며, 왕의 이름을 불렀다.' },
+  { speaker: '오거', text: '...집에... 가고 싶다...' },
+  { speaker: '내레이션', text: '오거는 잿빛으로 녹으며, 마을 쪽을 돌아보았다.' },
   { speaker: '카엘', text: '이제, 정말 편히 자겠지.' },
 ]);
 

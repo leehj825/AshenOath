@@ -6,13 +6,13 @@ const intro = L([
   { speaker: '내레이션', text: '가라앉은 지하묘지. 물 위로 시신이 둥둥 떠다녔다.' },
   { speaker: '미라', text: '스-스승님 기록관이... 여기 있을 거예요!' },
   { speaker: '미라', text: '오르넬 스승님이, 여기 계실까요?' },
-  { speaker: '카일런', text: '브란님의 방패를... 제가 들고 있어요.' },
+  { speaker: '카일런', text: '브란 님의 방패를... 제가 들고 있어요.' },
   { speaker: '세렌', text: '잊힌 자들의 잠든 곳. 조심히 가요.' },
 ]);
 
 const preBattle1 = L([
   { speaker: '내레이션', text: '물 속에 손이 닿았다. 시신이 몸을 일으켰다.' },
-  { speaker: '카일런', text: '미라 씨, 겁나요. 근데... 도망은 안 갈래요.' },
+  { speaker: '카일런', text: '아직 겁나요. 그래도 아까보단 덜해요.' },
   { speaker: '미라', text: '저-저도 무서워요. 근데 기록은... 봐야 해요!' },
 ]);
 
@@ -42,10 +42,11 @@ const bossIntro = L([
 ]);
 
 const bossDefeat = L([
-  { speaker: '카엘', text: '...지켰네. 근데 나는 이제... 쉬고 싶어.' },
-  { speaker: '카엘', text: '끝나면... 나는 따로 갈 거야.' },
+  { speaker: '오거', text: '...문은... 닫았다... 지켰다...' },
+  { speaker: '카엘', text: '이 사람도 끝까지 지킨 거네.' },
+  { speaker: '카엘', text: '난 여기까지야. 정 주면 또 잃을까 겁나.' },
   { speaker: '카일런', text: '카엘... 그래도 여기까지 고마워요.' },
-  { speaker: '보린', text: '길은 달라도, 마음은 같은 거지.' },
+  { speaker: '보린', text: '가는 길이 달라도, 밥은 같이 먹었잖냐.' },
 ]);
 
 export const ZONE3 = Object.freeze({

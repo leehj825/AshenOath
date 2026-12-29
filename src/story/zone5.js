@@ -12,7 +12,7 @@ const intro = L([
 const preBattle1 = L([
   { speaker: '내레이션', text: '왕좌 앞의 복도에서 불꽃 병사가 일어섰다.' },
   { speaker: '미라', text: '이-이건... 기록에 없던 불꽃이에요!' },
-  { speaker: '카일런', text: '겁나도, 같이 가요. 도망은 안 가요.' },
+  { speaker: '카일런', text: '아직 무섭지만, 이제 발이 먼저 나가요.' },
 ]);
 
 const preBattle2 = L([
@@ -44,7 +44,7 @@ const bossIntro = L([
 const bossDefeat = L([
   { speaker: '하이른', text: '나는 모두를 지키려 했다.' },
   { speaker: '하이른', text: '지쳤다. 하지만 잘했다, 아이야.' },
-  { speaker: '카일런', text: '하이른님... 감사해요. 제 빈자리, 잊지 않을게요.' },
+  { speaker: '카일런', text: '하이른 님... 감사해요. 제 빈자리, 잊지 않을게요.' },
   { speaker: '보린', text: '지키는 마음이... 이렇게까지 갔었구만.' },
 ]);
 

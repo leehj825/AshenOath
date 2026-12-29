@@ -18,13 +18,13 @@ export const BATTLE_EVENTS = Object.freeze({
   ]),
   1: L([
     ev('z1-start', 'start', [
-      { speaker: '리라', text: '가시숲이, 나를 부른다.' },
+      { speaker: '브란', text: '숲이 깊다. 대열을 흩트리지 마라.' },
     ]),
     ev('z1-turn', 'turn', [
       { speaker: '카엘', text: '가시가, 눈을 찌르는데?' },
     ], 2),
     ev('z1-ally', 'allyDown', [
-      { speaker: '리라', text: '나는, 여기서 멈추지 않는다.' },
+      { speaker: '카일런', text: '쓰러지지 마요. 제가 갈게요!' },
     ]),
   ]),
   2: L([
@@ -43,7 +43,7 @@ export const BATTLE_EVENTS = Object.freeze({
       { speaker: '보린', text: '내 대장간. 지켜내자!' },
     ]),
     ev('z3-turn', 'turn', [
-      { speaker: '알드릭', text: '스승이시여, 여기십니다.' },
+      { speaker: '보린', text: '대장간 문이 저기다! 밀어붙여!' },
     ], 3),
     ev('z3-boss', 'bossHpBelow', [
       { speaker: '카스파르', text: '나는, 지키려 했을 뿐이다.' },
@@ -57,7 +57,7 @@ export const BATTLE_EVENTS = Object.freeze({
       { speaker: '하이른', text: '나는, 모두를 지키려 했다.' },
     ], 0.5),
     ev('z4-ally', 'allyDown', [
-      { speaker: '알드릭', text: '아직, 포기하지 마십시오.' },
+      { speaker: '미라', text: '아직 포기하면 안 돼요!' },
     ]),
   ]),
 });

@@ -22,7 +22,7 @@ import { ZONE2 } from './story/zone2.js';
 import { ZONE3 } from './story/zone3.js';
 import { ZONE4 } from './story/zone4.js';
 import { ZONE5 } from './story/zone5.js';
-import { FINAL_CHOICE } from './story/endings.js';
+import { FINAL_CHOICE, ENDING_RELIGHT, ENDING_EXTINGUISH } from './story/endings.js';
 import { eventsAt, applyEvent, resolveSerenFate } from './core/partyFlow.js';
 import { getPool, ensurePool } from './core/jobPool.js';
 import { PARTY_STORY } from './entities/partyStory.js';
@@ -294,7 +294,7 @@ function onEnd(winner) {
           const choice = FINAL_CHOICE.options[i].id;
           campaign.ending = choice;
           saveCampaign(localStorage, campaign);
-          const ending = getEnding(campaign.flags);
+          const ending = [...(choice === 'relight' ? ENDING_RELIGHT : ENDING_EXTINGUISH), ...getEnding(campaign.flags, choice)];
           showDialogue(ending, () => showResult({
             title: '1차 엔딩',
             lines: [choice === 'relight' ? '불씨를 이었다. 잿빛 서약이 지켜졌다.' : '불꽃을 껐다. 기억이 돌아왔다.'],

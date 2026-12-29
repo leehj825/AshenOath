@@ -59,7 +59,15 @@ export function getBossIntro(zoneIndex) {
   return STORY.bossIntro[zoneIndex] ?? [];
 }
 
-export function getEnding(flags) {
+export function getEnding(flags, choice) {
+  const lines = baseEnding(flags);
+  if (choice !== 'extinguish') return lines;
+  // 불꽃을 끈 결말: 마지막 내레이션의 "불씨가 타오른다" 문구를 맞춘다
+  return lines.map((l, i) => (i === lines.length - 1 && l.speaker === '내레이션'
+    ? { ...l, text: '회랑이 열리고, 안개 없는 새벽이 밝아 왔다.' } : l));
+}
+
+function baseEnding(flags) {
   const fate = flags?.seren_fate;
   if (fate === 'slain') {
     return [
