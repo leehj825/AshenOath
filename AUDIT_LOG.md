@@ -33,3 +33,4 @@ shield-guard-head-box verified: replaced closed-helmet sphere with box in shield
 206g-full-playthrough verified
 211a verified
 211c verified
+- 211d verified

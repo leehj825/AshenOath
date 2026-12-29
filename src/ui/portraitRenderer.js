@@ -5,6 +5,7 @@ import { buildFigure } from '../entities/rig/figure.js';
 import { lookForMember } from '../entities/partyLook.js';
 
 const cache = new Map();
+const fullCache = new Map();
 let renderer = null;
 let scene = null;
 let camera = null;
@@ -37,9 +38,9 @@ export function renderPortrait(charId) {
   if (cache.has(charId)) return cache.get(charId);
   let url = null;
   try {
-    if (!charId || !ensureRenderer()) return cacheSet(charId, null);
+    if (!charId || !ensureRenderer()) return cacheSet(cache, charId, null);
     const look = lookForMember({ charId });
-    if (!look) return cacheSet(charId, null);
+    if (!look) return cacheSet(cache, charId, null);
     const P = CONFIG.portrait;
     const f = buildFigure(look);
     const D = f.dims;
@@ -47,16 +48,65 @@ export function renderPortrait(charId) {
     camera.position.set(0, headY + P.camHeight, P.camDist);
     camera.lookAt(0, headY, 0);
     scene.add(f.root);
-    renderer.render(scene, camera);
-    url = renderer.domElement.toDataURL('image/png');
-    scene.remove(f.root);
+    try {
+      renderer.render(scene, camera);
+      url = renderer.domElement.toDataURL('image/png');
+    } finally {
+      scene.remove(f.root);
+      disposeFigure(f);
+    }
   } catch (e) {
     url = null;
   }
-  return cacheSet(charId, url);
+  return cacheSet(cache, charId, url);
 }
 
-function cacheSet(charId, url) {
-  cache.set(charId, url);
+export function renderFullBody(charId) {
+  if (fullCache.has(charId)) return fullCache.get(charId);
+  let url = null;
+  const P = CONFIG.portrait;
+  const fw = P.size;
+  const fh = Math.round((P.size * 4) / 3);
+  try {
+    if (!charId || !ensureRenderer()) return cacheSet(fullCache, charId, null);
+    const look = lookForMember({ charId });
+    if (!look) return cacheSet(fullCache, charId, null);
+    const f = buildFigure(look);
+    // 보일 높이 = headTop * 1.15, 그에 맞는 거리로 전신 프레이밍.
+    const half = (f.headTop * 1.15) / 2;
+    const dist = half / Math.tan(((P.fov * Math.PI) / 180) / 2);
+    renderer.setSize(fw, fh, false);
+    camera.aspect = fw / fh;
+    camera.updateProjectionMatrix();
+    camera.position.set(0, f.headTop / 2, dist);
+    camera.lookAt(0, f.headTop / 2, 0);
+    scene.add(f.root);
+    try {
+      renderer.render(scene, camera);
+      url = renderer.domElement.toDataURL('image/png');
+    } finally {
+      scene.remove(f.root);
+      disposeFigure(f);
+      renderer.setSize(P.size, P.size, false);
+      camera.aspect = 1;
+      camera.updateProjectionMatrix();
+    }
+  } catch (e) {
+    url = null;
+  }
+  return cacheSet(fullCache, charId, url);
+}
+
+function disposeFigure(f) {
+  f.root.traverse((o) => {
+    if (o.geometry) o.geometry.dispose();
+    const m = o.material;
+    if (Array.isArray(m)) m.forEach((x) => x.dispose());
+    else if (m) m.dispose();
+  });
+}
+
+function cacheSet(map, charId, url) {
+  map.set(charId, url);
   return url;
 }
