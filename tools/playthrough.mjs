@@ -221,7 +221,7 @@ async function playRun(seed) {
   try {
     await server.ssrLoadModule('/src/main.js');
     const R = { ...(await server.ssrLoadModule('/src/combat/actions.js')), ...(await server.ssrLoadModule('/src/combat/skills.js')) };
-    let seenState = null, idle = 0, rounds = 0, lastSig = '', forced = false, lostOnce = false, partyOpened = 0;
+    let seenState = null, idle = 0, rounds = 0, lastSig = '', forced = false, lostOnce = false, loseState = null, partyOpened = 0;
     for (let step = 0; step < 6000; step++) {
       if (step % 20 === 0) await new Promise((r) => realSetTimeout(r, 0));
       const s = globalThis.__state;
@@ -252,8 +252,8 @@ async function playRun(seed) {
         if (s.phase !== 'player') { advance(1000); continue; }
         // 끝까지 가 보는 것이 목적: 아군 체력을 채워 준다 (첫 전투 한 번은 패배 흐름 확인)
         const lose = seed === SEEDS[0] && !lostOnce && stats.battles.length === 2;
-        if (lose) { lostOnce = true; for (const u of s.units) if (u.team === 'player') u.hp = 1, u.def = 0; }
-        else if (!(seed === SEEDS[0] && lostOnce && stats.defeats === 0)) for (const u of s.units) if (u.team === 'player' && u.alive) { u.hp = u.maxHp; u.mp = u.maxMp; }
+        if (lose) { lostOnce = true; loseState = s; for (const u of s.units) if (u.team === 'player') u.hp = 1, u.def = 0; }
+        else if (!(seed === SEEDS[0] && lostOnce && stats.defeats === 0 && s === loseState)) for (const u of s.units) if (u.team === 'player' && u.alive) { u.hp = u.maxHp; u.mp = u.maxMp; }
         if (++rounds > 40 && !forced) {
           forced = true;
           report('balance', `battle not finished after 40 turns (${s.objective?.type}); enemies left: ${s.units.filter((u) => u.alive && u.team === 'enemy').map((u) => `${u.classId}@${u.x},${u.y}`).join(' ')}`);
