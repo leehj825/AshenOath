@@ -15,6 +15,8 @@ import { makeRng } from './core/rng.js';
 import { saveCampaign, loadCampaign, clearSave } from './core/save.js';
 import { STORY, getBossIntro, getEnding, getZoneIntro } from './entities/story.js';
 import { PROLOGUE, OATH_CHOICE } from './story/prologue.js';
+import { PROLOGUE_SCRIPT } from './story/prologueScene.js';
+import { playCutscene, stepsFromLines } from './core/cutscene.js';
 import { ZONE1 } from './story/zone1.js';
 import { ZONE2 } from './story/zone2.js';
 import { ZONE3 } from './story/zone3.js';
@@ -106,16 +108,53 @@ function cameraTick() {
   if (u) camCtl.ensureVisible(u.x, u.y);
 }
 
+function playReplyCutscene(i) {
+  const reply = OATH_CHOICE.options[i].reply;
+  const ctx = { scene, parent: scene.scene };
+  const script = [
+    { set: { id: 'kailen', charId: 'kailen', x: 0, z: 0, face: [0, 0, -6] } },
+    { set: { id: 'bran', charId: 'bran', x: -1.6, z: 0.4, face: [0, 0, -6] } },
+    { set: { id: 'seren', charId: 'seren', x: 1.6, z: -0.8, face: [0, 0, -6] } },
+    { cam: { at: [0, 3, 8], look: [0, 1.2, 0], dur: 700 } },
+    ...stepsFromLines(reply, { '카일런': 'kailen', '브란': 'bran', '세렌': 'seren' }),
+  ];
+  let started = false;
+  try {
+    playCutscene(ctx, script, () => {
+      if (!started) { showDialogue(reply, enterWorld); return; }
+      enterWorld();
+    });
+    started = true;
+  } catch { showDialogue(reply, enterWorld); }
+}
+
 function playPrologue() {
   if (PROLOGUE && OATH_CHOICE) {
-    showDialogue(PROLOGUE, () => {
-      showChoice(OATH_CHOICE.prompt, OATH_CHOICE.options.map((o) => o.label), (i) => {
-        showDialogue(OATH_CHOICE.options[i].reply, enterWorld);
-      });
-    });
+    const cutsceneOk = scene && scene.scene && scene.renderer && typeof document !== 'undefined';
+    if (cutsceneOk) {
+      const ctx = { scene, parent: scene.scene };
+      let started = false;
+      try {
+        playCutscene(ctx, PROLOGUE_SCRIPT, () => {
+          if (!started) { playPrologueLegacy(); return; }
+          showChoice(OATH_CHOICE.prompt, OATH_CHOICE.options.map((o) => o.label), playReplyCutscene);
+        });
+        started = true;
+        return;
+      } catch { /* fall through to legacy dialogue */ }
+    }
+    playPrologueLegacy();
     return;
   }
   showDialogue(STORY.intro, enterWorld);
+}
+
+function playPrologueLegacy() {
+  showDialogue(PROLOGUE, () => {
+    showChoice(OATH_CHOICE.prompt, OATH_CHOICE.options.map((o) => o.label), (i) => {
+      showDialogue(OATH_CHOICE.options[i].reply, enterWorld);
+    });
+  });
 }
 
 function setPartyButton() {
