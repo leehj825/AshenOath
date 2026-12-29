@@ -23,7 +23,8 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
   const overlay = document.createElement('div');
   overlay.style.cssText =
     'position:fixed;inset:0;background:rgba(8,8,12,.92);color:#eee;z-index:30;' +
-    'font-family:sans-serif;display:flex;align-items:center;justify-content:center;';
+    'font-family:sans-serif;display:flex;align-items:flex-start;justify-content:center;box-sizing:border-box;'+
+    'padding:max(8px,env(safe-area-inset-top)) 0 max(8px,env(safe-area-inset-bottom)) 0;';
   document.body.appendChild(overlay);
   function close() { overlay.remove(); if (onClose) onClose(); }
   function changed() { slot = null; if (onChange) onChange(); render(); }
@@ -34,7 +35,7 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
   const right = document.createElement('div');
   right.style.cssText = 'flex:1.3;display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;';
   const wrap = document.createElement('div');
-  wrap.style.cssText = 'display:flex;gap:20px;width:780px;max-width:94vw;padding:16px;height:92vh;max-height:92vh;box-sizing:border-box;overflow:hidden;';
+  wrap.style.cssText = 'display:flex;gap:20px;width:780px;max-width:94vw;padding:16px;height:92vh;max-height:92vh;height:100%;max-height:100%;box-sizing:border-box;overflow:hidden;';
   wrap.appendChild(left); wrap.appendChild(right); overlay.appendChild(wrap);
 
   party.forEach((u, i) => {
