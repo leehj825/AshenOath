@@ -112,6 +112,7 @@ function playReplyCutscene(i) {
   const reply = OATH_CHOICE.options[i].reply;
   const ctx = { scene, parent: scene.scene };
   const script = [
+    { backdrop: 'ruinedCity' },
     { set: { id: 'kailen', charId: 'kailen', x: 0, z: 0, face: [0, 0, -6] } },
     { set: { id: 'bran', charId: 'bran', x: -1.6, z: 0.4, face: [0, 0, -6] } },
     { set: { id: 'seren', charId: 'seren', x: 1.6, z: -0.8, face: [0, 0, -6] } },

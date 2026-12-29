@@ -10,6 +10,7 @@ const line = (i, hold) => {
 
 export const PROLOGUE_SCRIPT = Object.freeze([
   // 1) 재가 내리는 벽 위, 불타는 도시 뒤로 카메라가 천천히 다가온다
+  { backdrop: 'ruinedCity' },
   { cam: { at: [0, 3.5, 10], look: [0, 1, 0], dur: 700 } },
   { par: true, fx: 'ashfall' },
   { par: true, cam: { at: [0, 2.6, 7], look: [0, 1.2, 0], dur: 3000 } },
