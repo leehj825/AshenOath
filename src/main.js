@@ -174,6 +174,19 @@ function enterWorld() {
   setPartyButton();
 }
 
+function findMesh(idOrName) {
+  const u = curState?.units.find((v) => v.charId === idOrName || v.name === idOrName);
+  return u ? battle?.view?.meshes?.get(u.id) ?? null : null;
+}
+function talk(lines, done) {
+  const meshes = battle?.view?.meshes;
+  if (!meshes || meshes.size === 0) { showDialogue(lines, done); return; }
+  try {
+    showSceneTalk(lines, done, { findMesh, focus: (x, y) => camCtl.ensureVisible(x, y) });
+  } catch {
+    showDialogue(lines, done);
+  }
+}
 function playPartyEvents(campaign, zoneIndex, when, done) {
   if (!Array.isArray(campaign.party)) { done(); return; }
   const evs = eventsAt(campaign, zoneIndex, when);
@@ -185,7 +198,7 @@ function playPartyEvents(campaign, zoneIndex, when, done) {
     if (ev.type === 'grant' && !(getPool(campaign.flags) || []).includes(ev.jobId)) {
       lines = [...lines, { speaker: '내레이션', text: '새 직업을 쓸 수 있다: ' + (JOBS[ev.jobId]?.name ?? ev.jobId) }];
     }
-    showDialogue(lines, () => {
+    talk(lines, () => {
       applyEvent(campaign, ev);
       saveCampaign(localStorage, campaign);
       next();
@@ -222,19 +235,7 @@ function startBattle() {
   lastPhase = state.phase;
   battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: state.zoneIndex, onFocus: (x, y) => camCtl.ensureVisible(x, y) });
   playBattleMusic(state.zoneIndex);
-  const findMesh = (idOrName) => {
-    const u = state.units.find((v) => v.charId === idOrName || v.name === idOrName);
-    return u ? battle?.view?.meshes?.get(u.id) ?? null : null;
-  };
-  const playIntroLines = () => {
-    const meshes = battle?.view?.meshes;
-    if (!meshes || meshes.size === 0) { showDialogue(lines, () => {}); return; }
-    try {
-      showSceneTalk(lines, () => {}, { findMesh, focus: (x, y) => camCtl.ensureVisible(x, y) });
-    } catch {
-      showDialogue(lines, () => {});
-    }
-  };
+  const playIntroLines = () => { talk(lines, () => {}); };
   if (!campaign.endless && curNode && curNode.nodeIndex === 0) {
     playPartyEvents(campaign, curNode.zoneIndex, 'start', playIntroLines);
   } else {
