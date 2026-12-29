@@ -15,6 +15,7 @@ import { checkEvents } from './battleEvents.js';
 import { threatTiles } from './threat.js';
 import { pickCampTalk } from '../entities/campTalks.js';
 import { showDialogue, isDialogueOpen } from '../ui/dialogue.js';
+import { isSceneTalkOpen } from '../ui/sceneTalk.js';
 import { unitAt, aliveUnits } from './state.js';
 import { BATTLE_EVENTS } from '../story/battleEvents.js';
 import { showBanner } from '../ui/banner.js';
@@ -145,7 +146,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   function onClick(e) {
-    if (isDialogueOpen()) return;
+    if (isDialogueOpen() || isSceneTalkOpen()) return;
     if (view.motion.longest() > 0.05) return;
     if (state.phase !== 'player' || state.winner) return;
     const t = view.pick(e.clientX, e.clientY);
@@ -315,7 +316,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     view.dispose();
   }
 
-  return { update, dispose };
+  return { update, dispose, view };
 }
 
 export default createBattle;

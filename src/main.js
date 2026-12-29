@@ -34,6 +34,7 @@ const ZONE_STORY = [ZONE1, ZONE2, ZONE3, ZONE4, ZONE5];
 import { createWorldMap } from './map/worldMap.js';
 import { createBattle } from './core/battleController.js';
 import { showDialogue, showChoice } from './ui/dialogue.js';
+import { showSceneTalk } from './ui/sceneTalk.js';
 import { showTitle, showResult } from './ui/screens.js';
 import { showSettings } from './ui/settings.js';
 import { showRelicChoice } from './ui/relicScreen.js';
@@ -221,10 +222,23 @@ function startBattle() {
   lastPhase = state.phase;
   battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: state.zoneIndex, onFocus: (x, y) => camCtl.ensureVisible(x, y) });
   playBattleMusic(state.zoneIndex);
+  const findMesh = (idOrName) => {
+    const u = state.units.find((v) => v.charId === idOrName || v.name === idOrName);
+    return u ? battle?.view?.meshes?.get(u.id) ?? null : null;
+  };
+  const playIntroLines = () => {
+    const meshes = battle?.view?.meshes;
+    if (!meshes || meshes.size === 0) { showDialogue(lines, () => {}); return; }
+    try {
+      showSceneTalk(lines, () => {}, { findMesh, focus: (x, y) => camCtl.ensureVisible(x, y) });
+    } catch {
+      showDialogue(lines, () => {});
+    }
+  };
   if (!campaign.endless && curNode && curNode.nodeIndex === 0) {
-    playPartyEvents(campaign, curNode.zoneIndex, 'start', () => showDialogue(lines, () => {}));
+    playPartyEvents(campaign, curNode.zoneIndex, 'start', playIntroLines);
   } else {
-    showDialogue(lines, () => {});
+    playIntroLines();
   }
 }
 

@@ -26,16 +26,18 @@ function stopHop() {
 function startHop(mesh) {
   stopHop();
   if (!mesh) return;
-  const baseY = mesh.position.y;
+  const state = { mesh, baseY: mesh.position.y, raf: 0 };
+  hop = state;
   const t0 = performance.now();
   const dur = 350;
   const step = (now) => {
+    if (hop !== state) return;
     const t = Math.min(1, (now - t0) / dur);
-    mesh.position.y = baseY + Math.sin(t * Math.PI) * 0.25;
-    if (t < 1) hop.raf = requestAnimationFrame(step);
-    else { mesh.position.y = baseY; hop = null; }
+    mesh.position.y = state.baseY + Math.sin(t * Math.PI) * 0.25;
+    if (t < 1) state.raf = requestAnimationFrame(step);
+    else { mesh.position.y = state.baseY; hop = null; }
   };
-  hop = { mesh, baseY, raf: requestAnimationFrame(step) };
+  state.raf = requestAnimationFrame(step);
 }
 
 export function showSceneTalk(lines, onDone, hooks = {}) {
