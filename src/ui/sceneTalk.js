@@ -16,14 +16,6 @@ for (const c of Object.values(CHARACTERS)) NAME_TO_ID[c.name] = c.id;
 let overlay = null;
 let keydown = null;
 let hop = null; // { mesh, baseY, raf }
-let walk = null; // { rec, to, raf, last, pendingTarget }
-
-function cancelWalk() {
-  if (!walk) return;
-  cancelAnimationFrame(walk.raf);
-  if (walk.rec) walk.rec.walking = false;
-  walk = null;
-}
 
 export function isSceneTalkOpen() { return overlay !== null; }
 
@@ -59,40 +51,50 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
   const focus = typeof hooks.focus === 'function' ? hooks.focus : null;
   const restore = typeof hooks.restore === 'function' ? hooks.restore : null;
   const spawnActor = typeof hooks.spawnActor === 'function' ? hooks.spawnActor : null;
+  const occupied = typeof hooks.occupied === 'function' ? hooks.occupied : () => false;
   const grid = hooks.grid || null;
   let beginCalled = false;
-  const actors = new Map(); // key -> { group, dispose, tile, walking }
+  const actors = new Map(); // speaker -> { group, dispose, tile, walking, raf, faceObj }
   let lastTarget = null; // { obj, record? }
+  const WALK_SPEED = 3 * CONFIG.TILE;
+  const EXIT_WAIT_MS = 3000;
 
   const faceToward = (obj, targetObj) => {
     if (!obj || !targetObj || obj === targetObj) return;
     obj.rotation.y = Math.atan2(targetObj.position.x - obj.position.x, targetObj.position.z - obj.position.z);
   };
-  const faceEachOther = (a, b) => { faceToward(a, b); faceToward(b, a); };
   const tileWorldPos = (tile) => {
-    const t = grid ? getTile(grid, tile.x, tile.y) : null;
+    const t = getTile(grid, tile.x, tile.y);
     const w = tileToWorld(tile.x, tile.y, t ? t.h : 0);
-    return new THREE_Vector3(w.x, t ? tileTopY(t) : w.y, w.z);
+    return new THREE.Vector3(w.x, t ? tileTopY(t) : w.y, w.z);
   };
   const anchorTile = () => {
-    if (grid && lastTarget) {
-      if (lastTarget.record?.tile) return lastTarget.record.tile;
-      const obj = lastTarget.obj;
-      if (obj) {
-        return {
-          x: Math.max(0, Math.min(grid.w - 1, Math.round(obj.position.x / CONFIG.TILE))),
-          y: Math.max(0, Math.min(grid.h - 1, Math.round(obj.position.z / CONFIG.TILE))),
-        };
-      }
+    if (lastTarget?.record?.tile) return lastTarget.record.tile;
+    const obj = lastTarget?.obj;
+    if (obj) {
+      return {
+        x: Math.max(0, Math.min(grid.w - 1, Math.round(obj.position.x / CONFIG.TILE))),
+        y: Math.max(0, Math.min(grid.h - 1, Math.round(obj.position.z / CONFIG.TILE))),
+      };
     }
-    return grid ? { x: Math.floor(grid.w / 2), y: Math.floor(grid.h / 2) } : null;
+    return { x: Math.floor(grid.w / 2), y: Math.floor(grid.h / 2) };
+  };
+  const tileFree = (x, y) => {
+    const t = getTile(grid, x, y);
+    if (!t || t.blocked || occupied(x, y)) return false;
+    for (const r of actors.values()) if (r.tile && r.tile.x === x && r.tile.y === y) return false;
+    return true;
   };
   const pickToTile = (anchor) => {
-    for (const n of neighbors4(grid, anchor.x, anchor.y)) {
-      if (grid && !getTile(grid, n.x, n.y)?.blocked) return n;
+    for (let r = 1; r <= 3; r++) {
+      for (let dx = -r; dx <= r; dx++) {
+        for (let dy = -r; dy <= r; dy++) {
+          if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+          if (tileFree(anchor.x + dx, anchor.y + dy)) return { x: anchor.x + dx, y: anchor.y + dy };
+        }
+      }
     }
-    if (grid && !getTile(grid, anchor.x, anchor.y)?.blocked) return anchor;
-    return { x: Math.floor(grid.w / 2), y: Math.floor(grid.h / 2) };
+    return anchor;
   };
   const nearestEdgeTile = (toTile) => {
     const cands = [
@@ -104,36 +106,54 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
       return d < best.d ? { tile: c, d } : best;
     }, { tile: cands[0], d: Infinity }).tile;
   };
-  const startWalk = (rec, fromTile, toTile) => {
-    cancelWalk();
+  const stopActor = (rec) => { cancelAnimationFrame(rec.raf); rec.walking = false; };
+  const moveActor = (rec, toTile, onArrive) => {
+    stopActor(rec);
     rec.walking = true;
-    rec.tile = toTile;
     const group = rec.group;
-    const from = tileWorldPos(fromTile);
     const to = tileWorldPos(toTile);
-    group.position.set(from.x, from.y, from.z);
-    const speed = 3 * CONFIG.TILE;
-    const state = { rec, to, raf: 0, last: performance.now(), pendingTarget: lastTarget?.obj ?? null };
-    walk = state;
+    let last = performance.now();
     const step = (now) => {
-      if (walk !== state) return;
-      const dt = Math.min(0.05, (now - state.last) / 1000);
-      state.last = now;
+      if (!rec.walking) return;
+      const dt = Math.min(0.05, (now - last) / 1000);
+      last = now;
       const dx = to.x - group.position.x, dz = to.z - group.position.z;
       const dist = Math.hypot(dx, dz);
       if (dist > 0.001) group.rotation.y = Math.atan2(dx, dz);
-      if (dist <= Math.max(0.001, speed * dt)) {
+      if (dist <= Math.max(0.001, WALK_SPEED * dt)) {
         group.position.set(to.x, to.y, to.z);
         rec.walking = false;
-        walk = null;
-        if (state.pendingTarget && state.pendingTarget !== group) faceToward(group, state.pendingTarget);
+        if (onArrive) onArrive();
         return;
       }
-      group.position.x += (dx / dist) * speed * dt;
-      group.position.z += (dz / dist) * speed * dt;
-      state.raf = requestAnimationFrame(step);
+      group.position.x += (dx / dist) * WALK_SPEED * dt;
+      group.position.z += (dz / dist) * WALK_SPEED * dt;
+      rec.raf = requestAnimationFrame(step);
     };
-    state.raf = requestAnimationFrame(step);
+    rec.raf = requestAnimationFrame(step);
+  };
+  const ensureActor = (speaker) => {
+    const have = actors.get(speaker);
+    if (have) return have;
+    if (!spawnActor || !grid) return null;
+    let made = null;
+    try { made = spawnActor(speaker); } catch { made = null; }
+    if (!made || !made.group) return null;
+    const toTile = pickToTile(anchorTile());
+    const fromTile = nearestEdgeTile(toTile);
+    const rec = { group: made.group, dispose: made.dispose, tile: toTile, walking: false, raf: 0, faceObj: lastTarget?.obj ?? null };
+    actors.set(speaker, rec);
+    const from = tileWorldPos(fromTile);
+    rec.group.position.set(from.x, from.y, from.z);
+    moveActor(rec, toTile, () => { if (rec.faceObj) faceToward(rec.group, rec.faceObj); });
+    return rec;
+  };
+  const disposeActors = () => {
+    for (const rec of actors.values()) {
+      stopActor(rec);
+      try { rec.dispose?.(); } catch { /* ignore */ }
+    }
+    actors.clear();
   };
 
   const root = document.createElement('div');
@@ -159,14 +179,26 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
 
   let i = 0;
   let finished = false;
-  const finish = () => {
+  const closeOverlay = () => {
+    if (overlay) { overlay.remove(); overlay = null; }
+    done();
+  };
+  const finish = (immediate = false) => {
     if (finished) return;
     finished = true;
     stopHop();
     if (beginCalled && restore) { try { restore(); } catch { /* ignore */ } }
     if (keydown) { window.removeEventListener('keydown', keydown); keydown = null; }
-    if (overlay) { overlay.remove(); overlay = null; }
-    done();
+    if (immediate || actors.size === 0) { disposeActors(); closeOverlay(); return; }
+    // 대화는 바로 닫고, 등장했던 인물은 가장자리로 걸어 나간 뒤 사라진다 (최대 EXIT_WAIT_MS, 입력은 막지 않음)
+    closeOverlay();
+    let pending = actors.size;
+    let closed = false;
+    const end = () => { if (closed) return; closed = true; clearTimeout(timer); disposeActors(); };
+    const timer = setTimeout(end, EXIT_WAIT_MS);
+    for (const rec of actors.values()) {
+      moveActor(rec, nearestEdgeTile(rec.tile), () => { if (--pending <= 0) end(); });
+    }
   };
   const showLine = () => {
     const line = lines[i] || {};
@@ -179,15 +211,22 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
       const charId = NAME_TO_ID[speaker];
       mesh = charId ? findMesh(charId) : null;
       if (!mesh && speaker) mesh = findMesh(speaker);
+      if (mesh && mesh.visible === false) mesh = null; // 쓰러졌거나 숨겨진 유닛
     }
-    if (mesh) {
-      if (!beginCalled) {
-        const begin = typeof hooks.begin === 'function' ? hooks.begin : null;
-        if (begin) { begin(); beginCalled = true; }
-      }
-      if (focus) focus(Math.round(mesh.position.x / CONFIG.TILE), Math.round(mesh.position.z / CONFIG.TILE));
-      startHop(mesh);
+    let rec = null;
+    if (!mesh && speaker && speaker !== '내레이션') rec = ensureActor(speaker);
+    const obj = mesh || rec?.group || null;
+    if (!obj) return;
+    if (!beginCalled) {
+      const begin = typeof hooks.begin === 'function' ? hooks.begin : null;
+      if (begin) { begin(); beginCalled = true; }
     }
+    lastTarget = { obj, record: rec };
+    if (focus) {
+      if (rec) focus(rec.tile.x, rec.tile.y);
+      else focus(Math.round(obj.position.x / CONFIG.TILE), Math.round(obj.position.z / CONFIG.TILE));
+    }
+    if (!rec?.walking) startHop(obj);
   };
   const advance = () => {
     if (finished) return;
@@ -196,7 +235,7 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
     else showLine();
   };
   bubble.addEventListener('click', (e) => { if (e.target !== skip) advance(); });
-  skip.addEventListener('click', finish);
+  skip.addEventListener('click', () => finish(true));
   keydown = (e) => {
     if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); advance(); }
   };

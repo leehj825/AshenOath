@@ -35,6 +35,7 @@ import { createWorldMap } from './map/worldMap.js';
 import { createBattle } from './core/battleController.js';
 import { showDialogue, showChoice } from './ui/dialogue.js';
 import { showSceneTalk } from './ui/sceneTalk.js';
+import { createUnitMesh } from './entities/unitMesh.js';
 import { showTitle, showResult } from './ui/screens.js';
 import { showSettings } from './ui/settings.js';
 import { showRelicChoice } from './ui/relicScreen.js';
@@ -178,6 +179,27 @@ function findMesh(idOrName) {
   const u = curState?.units.find((v) => v.charId === idOrName || v.name === idOrName);
   return u ? battle?.view?.meshes?.get(u.id) ?? null : null;
 }
+// 전투에 없는 화자(파티 이탈·사망자, NPC)를 대화용으로 잠깐 세운다 (전투 상태와 무관한 연출용 모델)
+const NPC_ACTORS = {
+  '피난민': { classId: 'refugee' }, '피난민 소년': { classId: 'refugee', scale: 0.75 },
+  '사냥꾼': { classId: 'archer' }, '오르넬': { classId: 'mage' }, '오르넬의 유령': { classId: 'mage' },
+  '카스파르': { classId: 'ash_knight', team: 'enemy' }, '하이른': { classId: 'ash_lord', team: 'enemy' },
+  '오거': { classId: 'ogre', team: 'enemy' },
+};
+function spawnActor(speaker) {
+  const ch = Object.values(CHARACTERS).find((c) => c.name === speaker);
+  const npc = NPC_ACTORS[speaker];
+  let unit;
+  if (ch) unit = { id: 'actor:' + ch.id, charId: ch.id, classId: JOBS[ch.startJob]?.classId, jobId: ch.startJob, team: 'player', alive: true, acted: false };
+  else if (npc) unit = { id: 'actor:' + speaker, classId: npc.classId, team: npc.team ?? 'player', alive: true, acted: false };
+  else return null;
+  const group = createUnitMesh(unit);
+  const ring = group.getObjectByName('readyRing');
+  if (ring) ring.visible = false;
+  if (npc?.scale) group.scale.multiplyScalar(npc.scale);
+  scene.scene.add(group);
+  return { group, dispose: () => scene.scene.remove(group) };
+}
 function talk(lines, done) {
   let saved = null;
   const meshes = battle?.view?.meshes;
@@ -185,6 +207,9 @@ function talk(lines, done) {
   try {
     showSceneTalk(lines, done, {
       findMesh,
+      spawnActor,
+      grid: curState?.grid,
+      occupied: (x, y) => !!curState?.units.some((u) => u.alive && u.x === x && u.y === y),
       focus: (x, y) => camCtl.ensureVisible(x, y),
       begin: () => { const t = scene.getTarget(); saved = { x: t.x, z: t.z }; },
       restore: () => { if (saved) camCtl.focusOn(saved.x / CONFIG.TILE, saved.z / CONFIG.TILE, 0.5); },
