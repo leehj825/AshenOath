@@ -179,10 +179,16 @@ function findMesh(idOrName) {
   return u ? battle?.view?.meshes?.get(u.id) ?? null : null;
 }
 function talk(lines, done) {
+  let saved = null;
   const meshes = battle?.view?.meshes;
   if (!meshes || meshes.size === 0) { showDialogue(lines, done); return; }
   try {
-    showSceneTalk(lines, done, { findMesh, focus: (x, y) => camCtl.ensureVisible(x, y) });
+    showSceneTalk(lines, done, {
+      findMesh,
+      focus: (x, y) => camCtl.ensureVisible(x, y),
+      begin: () => { const t = scene.getTarget(); saved = { x: t.x, z: t.z }; },
+      restore: () => { if (saved) camCtl.focusOn(saved.x / CONFIG.TILE, saved.z / CONFIG.TILE, 0.5); },
+    });
   } catch {
     showDialogue(lines, done);
   }
