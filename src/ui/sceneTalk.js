@@ -46,6 +46,8 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
   if (overlay) { done(); return; }
   const findMesh = typeof hooks.findMesh === 'function' ? hooks.findMesh : null;
   const focus = typeof hooks.focus === 'function' ? hooks.focus : null;
+  const restore = typeof hooks.restore === 'function' ? hooks.restore : null;
+  let beginCalled = false;
 
   const root = document.createElement('div');
   root.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;';
@@ -74,6 +76,7 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
     if (finished) return;
     finished = true;
     stopHop();
+    if (beginCalled && restore) { try { restore(); } catch { /* ignore */ } }
     if (keydown) { window.removeEventListener('keydown', keydown); keydown = null; }
     if (overlay) { overlay.remove(); overlay = null; }
     done();
@@ -91,6 +94,10 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
       if (!mesh && speaker) mesh = findMesh(speaker);
     }
     if (mesh) {
+      if (!beginCalled) {
+        const begin = typeof hooks.begin === 'function' ? hooks.begin : null;
+        if (begin) { begin(); beginCalled = true; }
+      }
       if (focus) focus(Math.round(mesh.position.x / CONFIG.TILE), Math.round(mesh.position.z / CONFIG.TILE));
       startHop(mesh);
     }
