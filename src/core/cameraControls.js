@@ -85,8 +85,11 @@ export function createCameraControls(scene, canvas, bounds) {
   // 타일이 화면 가장자리 밖에 있을 때만 이동 (전체 보기 중에는 움직이지 않는다)
   function ensureVisible(x, y) {
     cam.updateMatrixWorld();
-    const p = cam.position.clone().set(x * CONFIG.TILE, 0.5, y * CONFIG.TILE).project(cam);
-    if (Math.abs(p.x) > 0.8 || Math.abs(p.y) > 0.8) focusOn(x, y);
+    const wx = x * CONFIG.TILE, wz = y * CONFIG.TILE;
+    // 발과 머리 둘 다 화면 안(여유 포함)에 있어야 한다
+    const feet = cam.position.clone().set(wx, 0.2, wz).project(cam);
+    const head = cam.position.clone().set(wx, 1.6, wz).project(cam);
+    if (Math.abs(feet.x) > 0.8 || Math.abs(feet.y) > 0.8 || Math.abs(head.x) > 0.8 || head.y > 0.7) focusOn(x, y);
   }
   // points(월드 좌표)를 center 기준으로 offset 배율에 맞춰 필요한 배율 계산
   function fitZoomFor(points, center, offset) {

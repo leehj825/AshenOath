@@ -53,6 +53,7 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
   const spawnActor = typeof hooks.spawnActor === 'function' ? hooks.spawnActor : null;
   const occupied = typeof hooks.occupied === 'function' ? hooks.occupied : () => false;
   const grid = hooks.grid || null;
+  const anchorHint = typeof hooks.anchorHint === 'function' ? hooks.anchorHint : null;
   let beginCalled = false;
   const actors = new Map(); // speaker -> { group, dispose, tile, walking, raf, faceObj }
   let lastTarget = null; // { obj, record? }
@@ -79,6 +80,32 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
     }
     return { x: Math.floor(grid.w / 2), y: Math.floor(grid.h / 2) };
   };
+  const clampTile = (p) => ({
+    x: Math.max(0, Math.min(grid.w - 1, Math.round(p.x))),
+    y: Math.max(0, Math.min(grid.h - 1, Math.round(p.y))),
+  });
+  // 직전 화자가 없으면 같은 편의 가까운 유닛 근처에 선다
+  const anchorFor = (speaker) => {
+    if (lastTarget) return anchorTile();
+    if (anchorHint) {
+      try { const p = anchorHint(speaker); if (p) return clampTile(p); } catch { /* ignore */ }
+    }
+    return anchorTile();
+  };
+  // 두 타일 사이 직선 경로가 막혀 있지 않은지 확인
+  const lineClear = (a, b) => {
+    const n = Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+    let prev = getTile(grid, a.x, a.y);
+    for (let s = 1; s <= n; s++) {
+      const x = Math.round(a.x + ((b.x - a.x) * s) / n);
+      const y = Math.round(a.y + ((b.y - a.y) * s) / n);
+      const t = getTile(grid, x, y);
+      if (!t || t.blocked) return false;
+      if (prev && Math.abs((t.h ?? 0) - (prev.h ?? 0)) > 1) return false;
+      prev = t;
+    }
+    return true;
+  };
   const tileFree = (x, y) => {
     const t = getTile(grid, x, y);
     if (!t || t.blocked || occupied(x, y)) return false;
@@ -96,15 +123,22 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
     }
     return anchor;
   };
+  // 가장자리 중 가깝고 직선 경로가 막히지 않은 칸 (없으면 가장 가까운 칸)
   const nearestEdgeTile = (toTile) => {
-    const cands = [
-      { x: 0, y: toTile.y }, { x: grid.w - 1, y: toTile.y },
-      { x: toTile.x, y: 0 }, { x: toTile.x, y: grid.h - 1 },
-    ];
-    return cands.reduce((best, c) => {
-      const d = Math.abs(c.x - toTile.x) + Math.abs(c.y - toTile.y);
-      return d < best.d ? { tile: c, d } : best;
-    }, { tile: cands[0], d: Infinity }).tile;
+    const cands = [];
+    for (let x = 0; x < grid.w; x++) { cands.push({ x, y: 0 }, { x, y: grid.h - 1 }); }
+    for (let y = 1; y < grid.h - 1; y++) { cands.push({ x: 0, y }, { x: grid.w - 1, y }); }
+    const dist = (c) => Math.abs(c.x - toTile.x) + Math.abs(c.y - toTile.y);
+    const ok = cands.filter((c) => { const t = getTile(grid, c.x, c.y); return t && !t.blocked; });
+    const pool = ok.length ? ok : cands;
+    pool.sort((p, q) => dist(p) - dist(q));
+    // 걸어 들어오는 모습이 보이도록 되도록 4칸 이상 떨어진 가장자리를 쓴다
+    const far = pool.filter((c) => dist(c) >= 4);
+    return far.find((c) => lineClear(c, toTile)) || pool.find((c) => lineClear(c, toTile)) || far[0] || pool[0];
+  };
+  const groundY = (x, z) => {
+    const t = getTile(grid, Math.round(x / CONFIG.TILE), Math.round(z / CONFIG.TILE));
+    return t ? tileTopY(t) : null;
   };
   const stopActor = (rec) => { cancelAnimationFrame(rec.raf); rec.walking = false; };
   const moveActor = (rec, toTile, onArrive) => {
@@ -128,6 +162,8 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
       }
       group.position.x += (dx / dist) * WALK_SPEED * dt;
       group.position.z += (dz / dist) * WALK_SPEED * dt;
+      const gy = groundY(group.position.x, group.position.z);
+      if (gy !== null) group.position.y = gy;
       rec.raf = requestAnimationFrame(step);
     };
     rec.raf = requestAnimationFrame(step);
@@ -139,7 +175,7 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
     let made = null;
     try { made = spawnActor(speaker); } catch { made = null; }
     if (!made || !made.group) return null;
-    const toTile = pickToTile(anchorTile());
+    const toTile = pickToTile(anchorFor(speaker));
     const fromTile = nearestEdgeTile(toTile);
     const rec = { group: made.group, dispose: made.dispose, tile: toTile, walking: false, raf: 0, faceObj: lastTarget?.obj ?? null };
     actors.set(speaker, rec);

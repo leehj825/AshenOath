@@ -210,6 +210,16 @@ function talk(lines, done) {
       spawnActor,
       grid: curState?.grid,
       occupied: (x, y) => !!curState?.units.some((u) => u.alive && u.x === x && u.y === y),
+      anchorHint: (speaker) => {
+        const ch = Object.values(CHARACTERS).find((c) => c.name === speaker);
+        const team = ch ? 'player' : (NPC_ACTORS[speaker]?.team ?? 'player');
+        const us = (curState?.units ?? []).filter((u) => u.alive && u.team === team);
+        if (!us.length) return null;
+        const cx = us.reduce((s, u) => s + u.x, 0) / us.length;
+        const cy = us.reduce((s, u) => s + u.y, 0) / us.length;
+        us.sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
+        return { x: us[0].x, y: us[0].y };
+      },
       focus: (x, y) => camCtl.ensureVisible(x, y),
       begin: () => { const t = scene.getTarget(); saved = { x: t.x, z: t.z }; },
       restore: () => { if (saved) camCtl.focusOn(saved.x / CONFIG.TILE, saved.z / CONFIG.TILE, 0.5); },
