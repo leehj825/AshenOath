@@ -1,4 +1,5 @@
 // 전장 위 3D 유닛을 카메라로 비추며 말풍선으로 대사를 보여주는 씬 토크 UI
+import * as THREE from 'three';
 import { CHARACTERS } from '../entities/characters.js';
 import { CONFIG } from '../config.js';
 import { getTile, neighbors4, tileToWorld } from '../map/grid.js';
