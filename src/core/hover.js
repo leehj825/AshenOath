@@ -38,6 +38,7 @@ export function createHover({ view, state, canvas, getSelected }) {
         const preview = previewAttack(state, selected, enemy);
         preview.combo = comboMult(state, selected, enemy);
         preview.flank = !enemy.chant;
+        preview.interruptible = !!enemy.chant;
         showForecast(e.clientX, e.clientY, preview);
         return;
       }

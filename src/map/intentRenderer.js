@@ -20,8 +20,8 @@ export function createIntentLines(scene, grid) {
     disposeAll(prev);
     if (!intents?.length) return;
     const vis = visibleSet(state);
-    const color = CONFIG.highlight.attack;
     for (const it of intents) {
+      const color = it.kind === 'chant' ? CONFIG.highlight.chantEnemy : CONFIG.highlight.attack;
       const e = state.units.find((u) => u.id === it.enemyId);
       const t = state.units.find((u) => u.id === it.targetId);
       if (!e || !t) continue;

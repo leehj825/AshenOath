@@ -27,7 +27,8 @@ export function showForecast(x, y, preview) {
   const el = ensure();
   let text = `피해 ${preview.damage}  반격 ${preview.counterDamage}` +
     (preview.killed ? '  처치!' : '');
-  if (preview.combo > 1) text += preview.flank ? '  협공!' : '  영창 약점!';
+  if (preview.interruptible) text += '  인터럽트 가능!';
+  else if (preview.combo > 1) text += preview.flank ? '  협공!' : '  영창 약점!';
   el.textContent = text;
   el.style.left = `${x + 12}px`;
   el.style.top = `${y + 12}px`;
