@@ -1,10 +1,20 @@
 // 캠페인 저장/불러오기 (storage 주입, 순수)
 
 export const SAVE_KEY = 'ashenoath.save.v1';
+export const CHECKPOINT_KEY = 'ashenoath.checkpoint.v1';
 
 export function saveCampaign(storage, campaign) {
   try {
     storage.setItem(SAVE_KEY, JSON.stringify(campaign));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function saveCheckpoint(storage, campaign) {
+  try {
+    storage.setItem(CHECKPOINT_KEY, JSON.stringify(campaign));
     return true;
   } catch {
     return false;
