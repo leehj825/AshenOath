@@ -27,7 +27,7 @@ export function reachable(grid, start, move, jump, opts = {}) {
     const aCost = aEntry.cost;
 
     // 시작 타일은 항상 확장; ZOC 타일(시작 제외)은 확장하지 않음(진입만 가능)
-    if (aEntry.from !== null && isZocTile(grid, a.x, a.y, opts.units, opts.team)) {
+    if (aEntry.from !== null && !opts.ignoreZoc && isZocTile(grid, a.x, a.y, opts.units, opts.team)) {
       continue;
     }
 
