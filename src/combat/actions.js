@@ -145,6 +145,7 @@ export function attackUnit(state, attacker, target) {
   target.hp = Math.max(0, target.hp - damage);
   target.lastHit = 'blade';
   let killed = false;
+  let chantCancelled = false;
   if (target.hp <= 0) {
     target.alive = false;
     killed = true;
@@ -155,7 +156,10 @@ export function attackUnit(state, attacker, target) {
     turnToward(target, attacker);
     if (target.hp > 0) onHit(target);
     if (damage >= 1 && target.chant !== null) {
+      const cancelledSkillId = target.chant.skillId;
       cancelChant(state, target);
+      state.lastChantCancel = { unitId: target.id, unitName: target.name, skillId: cancelledSkillId, reason: 'hit', byId: attacker.id, byName: attacker.name };
+      chantCancelled = true;
     }
   }
   attacker.acted = true;
