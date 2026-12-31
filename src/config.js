@@ -93,6 +93,7 @@ export const CONFIG = Object.freeze({
     damageMult: 0.6,
   }),
   combo: Object.freeze({ flank: 1.3, chant: 1.25 }),
+  chantGuard: Object.freeze({ damageMult: 0.5 }),
   facing: Object.freeze({ rear: 1.3, side: 1.15 }),
   attack: Object.freeze({ lunge: 0.25, flash: 0.15, ko: 0.5 }),
   shake: Object.freeze({

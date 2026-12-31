@@ -25,6 +25,16 @@ export function bondLevel(bonds, a, b) {
   return Math.min(3, Math.floor(getBond(bonds, a, b) / 25));
 }
 
+// 영창 보호 서약의 방벽: 영창 중인 유닛 인접(맨해튼 1)에 살아있는 아군이 있으면
+// 첫 피격 한 번에 영창 취소 없이 피해만 감소시키는 방벽이 활성.
+export function chantGuardActive(state, target) {
+  if (!target || !target.alive || !target.chant || target.chant.guardUsed) return false;
+  return state.units.some(
+    (u) => u.alive && u !== target && u.team === target.team &&
+      Math.abs(u.x - target.x) + Math.abs(u.y - target.y) === 1,
+  );
+}
+
 export function getBondBonus(bonds, unit, allies) {
   let best = 0;
   for (const ally of allies || []) {
