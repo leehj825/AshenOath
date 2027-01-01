@@ -2,8 +2,8 @@
 import { CONFIG } from '../config.js';
 import { aliveUnits } from './state.js';
 import { manhattan } from '../map/grid.js';
-import { refillTorch, drainTorch } from './torch.js';
-import { rollReinforcement } from './reinforce.js';
+import { sightRadius, refillTorch, drainTorch } from './torch.js';
+import { reinforceChance, rollReinforcement } from './reinforce.js';
 
 export function canCamp(state) {
   const mods = state.modifiers || {};
