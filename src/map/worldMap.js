@@ -736,12 +736,14 @@ export function createWorldMap(scene, api) {
       group.add(endless);
       nodes.push(endless);
       disposables.push(endless);
-      const sprite = makeLabel('무한 회랑');
+      const sprite = makeLabel('무한 회랑 ▶ 입장');
+      sprite.userData.endless = true; // 지명판을 눌러도 들어간다
       if (model) sprite.scale.multiplyScalar(1.4);
       sprite.position.set(ex, eg + 1.8, ez - (model ? 2 : 3.6));
       group.add(sprite);
       disposables.push(sprite);
-      if (campaign.endless) bobbers.push(endless);
+      bobbers.push(endless); // 누를 수 있다는 표시로 항상 떠다닌다
+      if (model) endless.scale.setScalar(1.6);
     }
 
     const party = buildParty(campaign);
