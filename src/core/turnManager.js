@@ -45,6 +45,9 @@ export function isPhaseOver(state) {
 
 export function endPhase(state) {
   if (checkWinner(state) !== null) return;
+  for (const u of state.units) {
+    if (!u.alive) u.chant = null;
+  }
 
   if (state.phase === 'player') {
     recordTogether(state);

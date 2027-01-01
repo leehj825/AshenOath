@@ -33,6 +33,9 @@ export function doCamp(state) {
     u.mp = u.maxMp;
     u.chant = null;
   }
+  for (const u of state.units) {
+    if (!u.alive) u.chant = null;
+  }
   state.campsLeft -= 1;
   refillTorch(state, CONFIG.torch.campRefill);
   state.turn += 1;

@@ -109,7 +109,10 @@ export function useSkill(state, unit, skillId, tx, ty) {
   if (skill.kind === 'damage') {
     const damage = computeDamage(unit, target, skill, state.grid);
     target.hp = Math.max(0, target.hp - damage);
-    if (target.hp === 0) target.alive = false;
+    if (target.hp === 0) {
+      target.alive = false;
+      target.chant = null;
+    }
     if (skill.push && target.alive) {
       const bonus = pushTarget(state, unit, target, skill.push);
       if (bonus) {

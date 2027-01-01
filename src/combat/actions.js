@@ -176,7 +176,10 @@ export function attackUnit(state, attacker, target) {
       attacker.hp = Math.max(0, attacker.hp - counterDamage);
       attacker.lastHit = 'blade';
       if (attacker.hp > 0) onHit(attacker);
-      if (attacker.hp <= 0) attacker.alive = false;
+      if (attacker.hp <= 0) {
+        attacker.alive = false;
+        attacker.chant = null;
+      }
       state.log.push(`${target.name} 반격! ${attacker.name}에게 ${counterDamage} 피해`);
     }
   }
