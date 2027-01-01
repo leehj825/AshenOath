@@ -48,7 +48,7 @@ import { playTitleMusic, playZoneMusic, playBattleMusic } from './core/music.js'
 const canvas = document.getElementById('game');
 const scene = createScene(canvas);
 const camera = scene.camera;
-const WORLD_POINTS = [-11 * 1.8, 14 * 1.8].flatMap((x) => [-4 * 1.8, 3 * 1.8].map((z) => ({ x, y: 1.6, z })));
+const WORLD_POINTS = [-23, 24].flatMap((x) => [-21, 24].map((z) => ({ x, y: 1.6, z })));
 const hudRoot = document.getElementById('hud');
 const worldMap = createWorldMap(scene.scene, scene);
 const raycaster = new Raycaster();
@@ -173,7 +173,7 @@ function enterWorld() {
   worldMap.show(campaign);
   playZoneMusic(campaign.zoneIndex);
   scene.setView(CONFIG.camera.worldOffset);
-  camCtl.frame({ x: 1.5 * 1.8, z: -0.5 * 1.8 }, WORLD_POINTS, CONFIG.camera.worldOffset);
+  camCtl.frame({ x: 1, z: 1 }, WORLD_POINTS, CONFIG.camera.worldOffset);
   setPartyButton();
 }
 

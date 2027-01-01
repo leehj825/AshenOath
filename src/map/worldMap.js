@@ -15,11 +15,17 @@ import { buildWorldLandmarks } from './worldLandmarks.js';
 import { buildWorldFeatures } from './worldFeatures.js';
 import { buildWorldTrees } from './worldTrees.js';
 import { buildWorldCoast } from './worldCoast.js';
+import { getWorldModel, preloadWorldModel, buildSea } from './worldModel.js';
+import { MODEL_NODES, MODEL_LABELS, MODEL_ENDLESS, NODE_DIST, pointOnRoad } from './worldModelLayout.js';
 import { WORLD_SCALE as K, WORLD_CZ, ENDLESS_POS, nodePosition, bannerPosition, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
 const PARTY_HEIGHT = 0.7;
 const PARTY_SPACING = 0.5;
+const MODEL_PARTY_SCALE = 2.2;
+const MODEL_PARTY_GAP = 1.2; // 한 줄로 걸을 때 앞사람과의 간격
+const MODEL_STOP_SHORT = 1.6; // 노드 구조물 앞에서 멈추는 거리
+const MODEL_WALK_MAX = 4; // 긴 길도 이 시간(초) 안에 걷는다
 const PARTY_FRONT_Z = 1.5; // 노드 구조물에 가리지 않게 앞에 선다
 const WALK_SPEED = 5; // party 이동 속도(초당 세계 단위)
 const WALK_HOP = 0.18; // 보행 홑(bob) 높이
@@ -124,11 +130,11 @@ function makeNodeGeo() {
   return new THREE.CylinderGeometry(0.75, 0.85, 0.18, 10);
 }
 
-function makeNode(zi, ni, type, x, z, cleared) {
+function makeNode(zi, ni, type, x, z, cleared, ground = 0) {
   const node = new THREE.Mesh(makeNodeGeo(), new THREE.MeshStandardMaterial({ color: 0x55555c, flatShading: true }));
   const y = cleared ? 0.35 : 0.3;
-  node.position.set(x, y, z);
-  node.userData = { zoneIndex: zi, nodeIndex: ni, baseY: y, type, isBoss: type === 'boss', cleared: !!cleared };
+  node.position.set(x, ground + y, z);
+  node.userData = { zoneIndex: zi, nodeIndex: ni, baseY: ground + y, ground, type, isBoss: type === 'boss', cleared: !!cleared };
   const padTop = 0.09;
   const child = (geo, color, px, py, pz, rotX, rotZ) => {
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, flatShading: true }));
@@ -219,17 +225,17 @@ function makeNode(zi, ni, type, x, z, cleared) {
   return node;
 }
 
-function makeEndlessNode(x, z) {
+function makeEndlessNode(x, z, ground = 0) {
   const mesh = new THREE.Mesh(
     new THREE.OctahedronGeometry(0.8),
     new THREE.MeshStandardMaterial({ color: 0xb070ff, flatShading: true }),
   );
-  mesh.position.set(x, 0.3, z);
-  mesh.userData = { endless: true, baseY: 0.3 };
+  mesh.position.set(x, ground + 0.3, z);
+  mesh.userData = { endless: true, baseY: ground + 0.3, ground };
   return mesh;
 }
 
-function buildRoad(from, to, disposables) {
+function buildRoad(from, to, disposables, heightAt = islandHeight) {
   const g = new THREE.Group();
   g.name = 'road';
   const dx = to.x - from.x;
@@ -250,7 +256,7 @@ function buildRoad(from, to, disposables) {
     // 2차 베지에: 양끝은 노드, 중간점은 꺾인 지점
     const cx = (1 - t) * (1 - t) * from.x + 2 * (1 - t) * t * mx + t * t * to.x;
     const cz = (1 - t) * (1 - t) * from.z + 2 * (1 - t) * t * mz + t * t * to.z;
-    const edgeY = islandHeight(cx, cz) ?? 0;
+    const edgeY = heightAt(cx, cz) ?? 0;
     // 중간에서 넓고 노드 쪽에서 좁은 너비
     const width = 0.34 + Math.sin(t * Math.PI) * 0.14;
     const segLen = len / segs + 0.08;
@@ -435,6 +441,10 @@ export function createWorldMap(scene, api) {
   const birds = [];
   let intro = null; // { elapsed, fromOffset, fromZoom, toOffset, toZoom, toTarget }
   let introPending = false;
+  let ground = () => 0; // 파티가 걷는 지면 높이(모델 지형일 때만 0이 아니다)
+  let shown = null; // 지금 월드맵을 보여주는 캠페인
+  // 모델이 늦게 도착하면 월드맵을 다시 짓는다
+  preloadWorldModel().then((m) => { if (m && shown) build(shown); });
   if (api && typeof api.setView === 'function') {
     const cancelIntro = () => {
       if (!intro) return;
@@ -446,6 +456,17 @@ export function createWorldMap(scene, api) {
     };
     window.addEventListener('pointerdown', cancelIntro);
     window.addEventListener('wheel', cancelIntro, { passive: true });
+  }
+
+  // 모델 길 위에 파티를 한 줄로 세운다. head는 선두의 길 위 거리.
+  function placeOnRoad(party, head, step = 0, backwards = false) {
+    party.userData.head = head;
+    party.children.forEach((child, i) => {
+      const p = pointOnRoad(head + (backwards ? i : -i) * MODEL_PARTY_GAP);
+      const hop = step ? Math.abs(Math.sin(step * WALK_FREQ + i)) * WALK_HOP : 0;
+      child.position.set(p.x, ground(p.x, p.z) + hop, p.z);
+      child.rotation.y = Math.atan2(backwards ? -p.dx : p.dx, backwards ? -p.dz : p.dz);
+    });
   }
 
   function buildParty(campaign) {
@@ -460,7 +481,10 @@ export function createWorldMap(scene, api) {
 
     const party = new THREE.Group();
     party.name = 'worldParty';
-    party.position.set(anchor.position.x, 0, anchor.position.z + PARTY_FRONT_Z);
+    const px = anchor.position.x;
+    const pz = anchor.position.z + PARTY_FRONT_Z;
+    const onRoad = !!getWorldModel();
+    if (!onRoad) party.position.set(px, ground(px, pz), pz);
 
     const entries = (campaign.party ?? []).map((member) => ({ member, look: lookForMember(member) })).filter((e) => e.look);
     if (entries.length) {
@@ -487,6 +511,12 @@ export function createWorldMap(scene, api) {
           if (obj.geometry) disposables.push(obj);
         });
       }
+    }
+    if (onRoad) {
+      // 큰 섬에서는 파티가 묻히지 않게 키운다
+      for (const child of party.children) child.scale.multiplyScalar(MODEL_PARTY_SCALE);
+      const { zoneIndex, nodeIndex } = anchor.userData;
+      placeOnRoad(party, NODE_DIST[zoneIndex * 3 + nodeIndex] - MODEL_STOP_SHORT);
     }
     return party;
   }
@@ -526,6 +556,24 @@ export function createWorldMap(scene, api) {
     return g;
   }
 
+  // 모델 길을 따라 찍는 발자국 점
+  function buildRoadDots(disposables) {
+    const geo = new THREE.CircleGeometry(0.16, 8);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color: 0xf0ddb0, transparent: true, opacity: 0.75 });
+    const spots = [];
+    for (let d = NODE_DIST[0]; d < NODE_DIST[NODE_DIST.length - 1]; d += 0.8) {
+      const p = pointOnRoad(d);
+      if (!spots.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 0.6)) spots.push(p); // 되짚는 길은 한 번만
+    }
+    const dots = new THREE.InstancedMesh(geo, mat, spots.length);
+    const m = new THREE.Matrix4();
+    spots.forEach((p, i) => dots.setMatrixAt(i, m.makeTranslation(p.x, ground(p.x, p.z) + 0.15, p.z)));
+    dots.name = 'worldRoadDots';
+    disposables.push(dots);
+    return dots;
+  }
+
   function build(campaign) {
     clearAll(scene, group, disposables);
     nodes.length = 0;
@@ -546,17 +594,29 @@ export function createWorldMap(scene, api) {
     const fill = new THREE.HemisphereLight(0x7f96bd, 0x4a3a30, 0.4);
     group.add(sun, fill);
     group.add(buildSkyDome(disposables, sunDir));
-    group.add(...buildClouds(disposables, cloudMeshes));
+    if (!getWorldModel()) group.add(...buildClouds(disposables, cloudMeshes));
 
-    group.add(buildWorldIsland(disposables));
-    group.add(buildWorldProps(disposables));
-    group.add(buildWorldLandmarks(disposables));
-    group.add(buildWorldFeatures(disposables));
-    group.add(buildWorldTrees(disposables));
-    coastRoot = buildWorldCoast(disposables);
-    group.add(coastRoot);
-    mistGroup = buildWorldMist(disposables);
-    group.add(mistGroup);
+    const model = getWorldModel();
+    if (model) {
+      walk = null;
+      ground = (x, z) => model.height(x, z) ?? 0;
+      group.add(model.object, buildSea(disposables));
+      // 텍스처에 음영이 이미 있어서 밝은 보조광을 더한다
+      group.add(new THREE.AmbientLight(0xdfe6ff, 0.9));
+    } else {
+      ground = () => 0;
+      group.add(buildWorldIsland(disposables));
+      group.add(buildWorldProps(disposables));
+      group.add(buildWorldLandmarks(disposables));
+      group.add(buildWorldFeatures(disposables));
+      group.add(buildWorldTrees(disposables));
+      coastRoot = buildWorldCoast(disposables);
+      group.add(coastRoot);
+      mistGroup = buildWorldMist(disposables);
+      group.add(mistGroup);
+    }
+
+    if (model) group.add(buildRoadDots(disposables));
 
     const zoneNodesByZone = [];
     const roadsGroup = new THREE.Group();
@@ -568,8 +628,8 @@ export function createWorldMap(scene, api) {
       const zoneNodes = [];
       for (let ni = 0; ni < ZONES[zi].nodes.length; ni += 1) {
         const type = ZONES[zi].nodes[ni];
-        const [nx, nz] = nodePosition(zi, ni);
-        const node = makeNode(zi, ni, type, nx, nz);
+        const [nx, nz] = model ? MODEL_NODES[zi][ni] : nodePosition(zi, ni);
+        const node = makeNode(zi, ni, type, nx, nz, false, model ? ground(nx, nz) : 0);
         group.add(node);
         nodes.push(node);
         disposables.push(node);
@@ -578,30 +638,35 @@ export function createWorldMap(scene, api) {
         });
         zoneNodes.push(node);
       }
-      for (let i = 1; i < zoneNodes.length; i += 1) {
-        roadsGroup.add(buildRoad(zoneNodes[i - 1].position, zoneNodes[i].position, disposables));
+      for (let i = 1; !model && i < zoneNodes.length; i += 1) {
+        roadsGroup.add(buildRoad(zoneNodes[i - 1].position, zoneNodes[i].position, disposables, model?.height));
       }
-      if (zi > 0) {
+      if (!model && zi > 0) {
         const prevBoss = nodes.find(n => n.userData.zoneIndex === zi - 1 && n.userData.isBoss);
         const first = nodes.find(n => n.userData.zoneIndex === zi && n.userData.nodeIndex === 0);
         if (prevBoss && first) {
-          roadsGroup.add(buildRoad(prevBoss.position, first.position, disposables));
+          roadsGroup.add(buildRoad(prevBoss.position, first.position, disposables, model?.height));
         }
       }
-      const [bx, bz] = bannerPosition(zi);
+      const [bx, bz] = model ? MODEL_LABELS[zi] : bannerPosition(zi);
       const sprite = makeLabel(ZONES[zi].name);
-      sprite.position.set(bx, 3.6, bz);
+      sprite.position.set(bx, model ? ground(bx, bz) + 3 : 3.6, bz);
+      if (model) sprite.scale.multiplyScalar(1.4);
       group.add(sprite);
       disposables.push(sprite);
-      const banner = makeBanner(zi, bx, 3.6, bz, disposables);
-      group.add(banner);
-      disposables.push(banner);
+      if (!model) {
+        const banner = makeBanner(zi, bx, 3.6, bz, disposables);
+        group.add(banner);
+        disposables.push(banner);
+      }
       zoneNodesByZone.push(zoneNodes);
     }
 
-    const mtns = buildMountains(disposables);
-    group.add(mtns);
-    disposables.push(mtns);
+    if (!model) {
+      const mtns = buildMountains(disposables);
+      group.add(mtns);
+      disposables.push(mtns);
+    }
 
     for (const node of nodes) {
       const { zoneIndex, nodeIndex, isBoss } = node.userData;
@@ -664,13 +729,16 @@ export function createWorldMap(scene, api) {
     }
 
     if (campaign.endlessUnlocked) {
-      const endless = makeEndlessNode(ENDLESS_POS[0], ENDLESS_POS[1]);
+      const [ex, ez] = model ? MODEL_ENDLESS : ENDLESS_POS;
+      const eg = model ? ground(ex, ez) : 0;
+      const endless = makeEndlessNode(ex, ez, eg);
       endless.material.color.setHex(0xb070ff);
       group.add(endless);
       nodes.push(endless);
       disposables.push(endless);
       const sprite = makeLabel('무한 회랑');
-      sprite.position.set(ENDLESS_POS[0], 1.8, ENDLESS_POS[1] - 3.6);
+      if (model) sprite.scale.multiplyScalar(1.4);
+      sprite.position.set(ex, eg + 1.8, ez - (model ? 2 : 3.6));
       group.add(sprite);
       disposables.push(sprite);
       if (campaign.endless) bobbers.push(endless);
@@ -688,6 +756,7 @@ export function createWorldMap(scene, api) {
   function show(campaign, camera) {
     prevFog = scene.fog;
     scene.fog = new THREE.Fog(SKY_HORIZON, 140, 340); // 지평선 색과 일치
+    shown = campaign;
     build(campaign);
     if (camera) {
       camera.position.set(0, 13, 11);
@@ -696,6 +765,7 @@ export function createWorldMap(scene, api) {
   }
 
   function hide() {
+    shown = null;
     if (group) scene.remove(group);
     scene.fog = prevFog;
   }
@@ -716,6 +786,13 @@ export function createWorldMap(scene, api) {
       n => n.userData.zoneIndex === zoneIndex && n.userData.nodeIndex === nodeIndex,
     );
     if (!target) return;
+    if (getWorldModel()) {
+      const from = worldParty.userData.head;
+      const to = NODE_DIST[zoneIndex * 3 + nodeIndex] - MODEL_STOP_SHORT;
+      const dur = Math.min(MODEL_WALK_MAX, Math.abs(to - from) / WALK_SPEED);
+      walk = { road: { from, to, dur }, elapsed: 0, onDone };
+      return;
+    }
     walk = {
       from: worldParty.position.clone(),
       to: target.position.clone().add(new THREE.Vector3(0, 0, PARTY_FRONT_Z)),
@@ -727,19 +804,29 @@ export function createWorldMap(scene, api) {
   function update(dt) {
     time += dt;
     if (coastRoot?.userData.update) coastRoot.userData.update(dt);
-    if (walk && worldParty) {
+    if (walk?.road && worldParty) {
+      const { from, to, dur } = walk.road;
+      walk.elapsed += dt;
+      const frac = dur > 0 ? Math.min(1, walk.elapsed / dur) : 1;
+      placeOnRoad(worldParty, from + (to - from) * frac, frac < 1 ? walk.elapsed : 0, to < from);
+      if (frac >= 1) {
+        const cb = walk.onDone;
+        walk = null;
+        if (cb) cb();
+      }
+    } else if (walk && worldParty) {
       const dist = walk.from.distanceTo(walk.to);
       walk.elapsed += dt;
       const frac = dist > 0 ? walk.elapsed * WALK_SPEED / dist : 1;
       if (frac >= 1) {
         worldParty.position.copy(walk.to);
-        worldParty.position.y = 0;
+        worldParty.position.y = ground(worldParty.position.x, worldParty.position.z);
         const cb = walk.onDone;
         walk = null;
         if (cb) cb();
       } else {
         worldParty.position.lerpVectors(walk.from, walk.to, frac);
-        worldParty.position.y = Math.abs(Math.sin(walk.elapsed * WALK_FREQ)) * WALK_HOP;
+        worldParty.position.y = ground(worldParty.position.x, worldParty.position.z) + Math.abs(Math.sin(walk.elapsed * WALK_FREQ)) * WALK_HOP;
         for (const child of worldParty.children) {
           child.rotation.x = Math.sin(walk.elapsed * WALK_FREQ) * WALK_SWING;
         }
