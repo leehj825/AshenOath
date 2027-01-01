@@ -32,7 +32,7 @@ export function buildSea(disposables) {
     new THREE.MeshStandardMaterial({ color: 0x2f5f86, roughness: 0.6, metalness: 0.1 }),
   );
   mesh.rotation.x = -Math.PI / 2;
-  mesh.position.y = 0.25;
+  mesh.position.y = 0.08; // 사막 길(약 0.23)보다 낮아야 길이 잠기지 않는다
   mesh.name = 'worldSea';
   disposables.push(mesh);
   return mesh;
