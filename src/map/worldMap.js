@@ -6,6 +6,7 @@ import { CONFIG } from '../config.js';
 import { ZONES } from '../entities/zones.js';
 import { isNodeAvailable, nodeId } from '../core/campaign.js';
 import { buildFigure } from '../entities/rig/figure.js';
+import { createHeroFigure } from '../entities/heroModels.js';
 import { LOOKS } from '../entities/rig/looks.js';
 import { lookForMember } from '../entities/partyLook.js';
 import { buildWorldIsland, islandHeight } from './worldIsland.js';
