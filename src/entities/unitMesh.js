@@ -176,7 +176,7 @@ export function createUnitMesh(unit) {
       hero.look = lookForMember(unit) ?? LOOKS[unit.classId];
       group.add(hero.root);
       group.userData.rig = hero;
-      group.userData.ranged = false;
+      group.userData.ranged = hero.look.attack === 'shoot' || hero.look.attack === 'cast';
     } else {
     const look = LOOKS[unit.classId];
     const lk = lookForMember(unit) ?? look;

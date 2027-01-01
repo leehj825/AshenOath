@@ -1,4 +1,4 @@
-// 카일런/브란 리깅 GLB 모델 로드/클론 (three 렌더)
+// 동료 리깅 GLB 모델 로드/클론 (three 렌더)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -7,6 +7,10 @@ import { BONES } from './rig/rig.js';
 const HEROES = {
   kailen: { url: new URL('../assets/Kylen_rigged.glb', import.meta.url).href, scale: 1.18, height: 0.886, headY: 0.70 },
   bran: { url: new URL('../assets/Brin_rigged.glb', import.meta.url).href, scale: 1.55, height: 0.714, headY: 0.52 },
+  seren: { url: new URL('../assets/Seren_rigged.glb', import.meta.url).href, scale: 1.08, height: 0.967, headY: 0.76 },
+  borin: { url: new URL('../assets/Borin_rigged.glb', import.meta.url).href, scale: 1.18, height: 0.745, headY: 0.57 },
+  kael: { url: new URL('../assets/Kael_rigged.glb', import.meta.url).href, scale: 1.10, height: 0.808, headY: 0.57 },
+  mira: { url: new URL('../assets/Mira_rigged.glb', import.meta.url).href, scale: 1.04, height: 1.000, headY: 0.68 },
 };
 
 let heroPromise = null;
