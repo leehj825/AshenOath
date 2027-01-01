@@ -8,6 +8,7 @@ const DEFAULTS = {
   screenShake: true,
   damageNumbers: true,
   fastEnemyPhase: false,
+  easyMode: true,
 };
 
 let overlay = null;
@@ -131,6 +132,11 @@ export function showSettings({ onClose, onTitle } = {}) {
   })));
   el.appendChild(makeRow('빠른 적 행동', makeToggle(s.fastEnemyPhase, (v) => {
     s.fastEnemyPhase = v;
+    persist(s);
+  })));
+
+  el.appendChild(makeRow('쉬운 모드 (다음 전투부터)', makeToggle(s.easyMode, (v) => {
+    s.easyMode = v;
     persist(s);
   })));
 

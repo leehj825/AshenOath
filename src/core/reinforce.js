@@ -1,6 +1,6 @@
 // 순수 보충 증원: 증원 확률·발동 (three/DOM 없음)
 import { CONFIG } from '../config.js';
-import { createUnit, unitAt } from './state.js';
+import { createUnit, unitAt, easeEnemy } from './state.js';
 import { getTile } from '../map/grid.js';
 
 export function reinforceChance(state, extra = 0) {
@@ -20,7 +20,7 @@ export function rollReinforcement(state, rng, extra = 0) {
   });
   if (free.length === 0) return null;
   const s = free[Math.floor(rng() * free.length)];
-  const unit = createUnit('r' + state.reinforced, r.classId, s.x, s.y);
+  const unit = easeEnemy(state, createUnit('r' + state.reinforced, r.classId, s.x, s.y));
   state.units.push(unit);
   state.reinforced += 1;
   state.log.push('증원: ' + unit.name + ' 등장');

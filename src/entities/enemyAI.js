@@ -4,7 +4,8 @@ import { getMoveTiles, getAttackTargets } from '../combat/actions.js';
 import { getSkill } from './skills.js';
 import { canUseSkill, getSkillTargets } from '../combat/skills.js';
 import { manhattan, neighbors4, getTile } from '../map/grid.js';
-import { createUnit, unitAt } from '../core/state.js';
+import { createUnit, unitAt, easeEnemy } from '../core/state.js';
+import { distanceField } from '../map/pathfinding.js';
 
 function pickTarget(list) {
   let chant = null;
@@ -25,34 +26,40 @@ function pickTarget(list) {
 
 const BACKLINE = new Set(['mage', 'cleric', 'archer']);
 
+// 길 거리가 가장 짧은 상대 (길이 없으면 첫 상대)
+function nearestByPath(state, unit, list) {
+  let best = list[0];
+  let bestDist = Infinity;
+  for (const f of list) {
+    const d = distanceField(state.grid, f, unit.jump)(unit.x, unit.y);
+    if (d < bestDist) { bestDist = d; best = f; }
+  }
+  return best;
+}
+
+// 이번 이동으로 goal에 길 거리상 가장 가까워지는 칸 (더 가까워질 칸이 없으면 null)
+function stepToward(state, unit, tiles, goal) {
+  const dist = distanceField(state.grid, goal, unit.jump);
+  let bestDist = dist(unit.x, unit.y);
+  let best = null;
+  for (const tile of tiles) {
+    const d = dist(tile.x, tile.y);
+    if (d < bestDist) { bestDist = d; best = { x: tile.x, y: tile.y }; }
+  }
+  return best;
+}
+
 function pickFoe(state, unit, foes) {
   const chanting = foes.filter((f) => f.chant);
-  if (chanting.length > 0) {
-    let nearest = chanting[0];
-    for (const f of chanting) {
-      if (manhattan(unit.x, unit.y, f.x, f.y) < manhattan(unit.x, unit.y, nearest.x, nearest.y)) nearest = f;
-    }
-    return nearest;
-  }
-  const npcs = foes.filter((f) => f.npc);
-  if (npcs.length > 0) {
-    let nearest = null;
-    for (const f of npcs) {
-      const d = manhattan(unit.x, unit.y, f.x, f.y);
-      if (d <= unit.mov + unit.rangeMax && (nearest === null || d < manhattan(unit.x, unit.y, nearest.x, nearest.y))) nearest = f;
-    }
-    if (nearest) return nearest;
-  }
+  if (chanting.length > 0) return nearestByPath(state, unit, chanting);
+  const npcs = foes.filter((f) => f.npc && manhattan(unit.x, unit.y, f.x, f.y) <= unit.mov + unit.rangeMax);
+  if (npcs.length > 0) return nearestByPath(state, unit, npcs);
   let pool = foes;
   if (unit.classId === 'ash_wolf') {
     const back = foes.filter((f) => BACKLINE.has(f.classId));
     if (back.length > 0) pool = back;
   }
-  let nearest = pool[0];
-  for (const f of pool) {
-    if (manhattan(unit.x, unit.y, f.x, f.y) < manhattan(unit.x, unit.y, nearest.x, nearest.y)) nearest = f;
-  }
-  return nearest;
+  return nearestByPath(state, unit, pool);
 }
 
 function selectTarget(state, unit, list) {
@@ -88,13 +95,7 @@ function guardAction(state, unit) {
   const pool = allies.length > 0 ? allies : foes;
   let weak = pool[0];
   for (const a of pool) if (a.hp < weak.hp) weak = a;
-  let best = null;
-  let bestDist = Infinity;
-  for (const tile of getMoveTiles(state, unit)) {
-    const d = manhattan(tile.x, tile.y, weak.x, weak.y);
-    if (d < bestDist) { bestDist = d; best = { x: tile.x, y: tile.y }; }
-  }
-  return { moveTo: best, attack: null };
+  return { moveTo: stepToward(state, unit, getMoveTiles(state, unit), weak), attack: null };
 }
 
 function kiteAction(state, unit) {
@@ -147,17 +148,7 @@ export function decideAction(state, unit) {
   }
   if (firstDangerous) return firstDangerous;
 
-  const nearest = pickFoe(state, unit, foes);
-  let bestDist = manhattan(unit.x, unit.y, nearest.x, nearest.y);
-  let best = null;
-  for (const tile of tiles) {
-    const d = manhattan(tile.x, tile.y, nearest.x, nearest.y);
-    if (d < bestDist) {
-      bestDist = d;
-      best = { x: tile.x, y: tile.y };
-    }
-  }
-  return { moveTo: best, attack: null };
+  return { moveTo: stepToward(state, unit, tiles, pickFoe(state, unit, foes)), attack: null };
 }
 
 export function decideCast(state, unit) {
@@ -185,7 +176,7 @@ export function trySummon(state, necromancer) {
     break;
   }
   if (!spot) return null;
-  const unit = createUnit('s' + state.reinforced, 'skeleton', spot.x, spot.y);
+  const unit = easeEnemy(state, createUnit('s' + state.reinforced, 'skeleton', spot.x, spot.y));
   state.units.push(unit);
   state.reinforced += 1;
   state.log.push('Summon: ' + unit.name + ' rises');

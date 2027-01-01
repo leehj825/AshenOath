@@ -157,6 +157,8 @@ export const CONFIG = Object.freeze({
   }),
   hazard: Object.freeze({ bump: 4, water: 8, brazier: 6, fall: 4 }),
   ai: Object.freeze({ dangerAdjacency: 2 }),
+  // 쉬운 모드: 적 체력·공격력·방어 배율과 호위 대상 체력 배율
+  easy: Object.freeze({ enemyHp: 0.5, enemyAtk: 0.35, enemyDef: 0.5, escortHp: 2 }),
 });
 
 export default CONFIG;

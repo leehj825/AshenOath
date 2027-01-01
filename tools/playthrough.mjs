@@ -108,6 +108,8 @@ const key = (k) => { const e = { key: k, preventDefault() {}, stopPropagation() 
 
 // ---------- 게임 로드 (화면 의존 부분만 바꿔치기) ----------
 const SIMULATE = process.argv.includes('--simulate-fixes');
+// --auto: 모든 전투를 '자동 전투' 버튼으로만, 체력 보정 없이 진행한다
+const AUTO = process.argv.includes('--auto');
 function patch(id, code) {
   if (SIMULATE && id.endsWith('/src/core/battleSetup.js')) return code.replace("startPhase(state, 'player');", "{ const n = campaign.endless ? null : getCurrentNode(campaign); state.objective = createObjective(n ? pickObjective(n.zoneIndex, n.nodeIndex, n.nodeType) : 'rout'); } startPhase(state, 'player');");
   if (SIMULATE && id.endsWith('/src/combat/skills.js')) return code.replace('const killed = !target.alive;', 'if (target.hp === 0) target.alive = false; const killed = !target.alive;');
@@ -151,7 +153,7 @@ const trail = [];
 const tap = (x, y) => {
   const s = globalThis.__state;
   if (s) { trail.push({ tap: x + ',' + y, pos: s.units.filter((u) => u.alive).map((u) => `${u.id}@${u.x},${u.y}`), log: s.log.length }); if (trail.length > 6) trail.shift(); } globalThis.__tile = { x, y }; fire(canvas, 'click'); };
-const settle = () => { for (let i = 0; i < 100 && (globalThis.__view?.motion.longest() ?? 0) > 0.05; i++) advance(100); advance(100); const sk = byText(/^건너뛰기$/); if (sk) { fire(sk, 'click'); advance(100); } };
+const settle = () => { for (let i = 0; i < 100 && globalThis.__view?.busy(); i++) advance(100); advance(100); const sk = byText(/^건너뛰기$/); if (sk) { fire(sk, 'click'); advance(100); } };
 const hudBtn = (action) => buttons(hud).find((b) => b.dataset.action === action);
 const press = (b) => { if (b) { fire(b, 'click'); settle(); } return !!b; };
 
@@ -249,6 +251,12 @@ async function playRun(seed) {
         if (!s.objective) report('invariant', 'battle has no objective (state.objective is never set)');
         if (s !== seenState) { seenState = s; rounds = 0; forced = false; stats.battles.push(`${s.zoneIndex + 1}-${(save?.nodeIndex ?? 0) + 1}:${s.objective?.type}`); }
         if (s.winner) { advance(1000); continue; }
+        if (AUTO && hudBtn('auto') && !byText(/^자동 전투 끄기$/)) { press(hudBtn('auto')); continue; }
+        // 자동 전투 중에는 지켜보기만 한다
+        if (byText(/^자동 전투 끄기$/)) {
+          if (s.turn > 80) { report('stall', 'auto battle never ends: ' + s.objective?.type); stats.stopped = context; break; }
+          advance(1000); continue;
+        }
         if (s.phase !== 'player') { advance(1000); continue; }
         // 끝까지 가 보는 것이 목적: 아군 체력을 채워 준다 (첫 전투 한 번은 패배 흐름 확인)
         const lose = seed === SEEDS[0] && !lostOnce && stats.battles.length === 2;

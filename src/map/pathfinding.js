@@ -88,3 +88,25 @@ export function pathTo(reach, x, y) {
   path.reverse();
   return path;
 }
+
+// 목표 칸까지 지형을 돌아가는 실제 거리(이동 비용). 유닛은 무시한다.
+// 직선거리만 보면 벽을 사이에 두고 서로 멈춰 서므로 접근 판단에는 이 값을 쓴다.
+export function distanceField(grid, goal, jump) {
+  const dist = new Map([[tileKey(goal.x, goal.y), 0]]);
+  const queue = [{ x: goal.x, y: goal.y }];
+  while (queue.length) {
+    queue.sort((m, n) => dist.get(tileKey(m.x, m.y)) - dist.get(tileKey(n.x, n.y)));
+    const a = queue.shift();
+    const aTile = getTile(grid, a.x, a.y);
+    const cost = dist.get(tileKey(a.x, a.y)) + terrainAt(grid, a.x, a.y).moveCost;
+    for (const b of neighbors4(grid, a.x, a.y)) {
+      const key = tileKey(b.x, b.y);
+      const t = getTile(grid, b.x, b.y);
+      if (t.blocked || Math.abs(t.h - aTile.h) > jump) continue;
+      if (dist.has(key) && dist.get(key) <= cost) continue;
+      dist.set(key, cost);
+      queue.push(b);
+    }
+  }
+  return (x, y) => dist.get(tileKey(x, y)) ?? Infinity;
+}

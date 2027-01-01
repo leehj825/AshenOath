@@ -39,7 +39,7 @@ import { showSceneTalk } from './ui/sceneTalk.js';
 import { createUnitMesh } from './entities/unitMesh.js';
 import { preloadHeroModels } from './entities/heroModels.js';
 import { showTitle, showResult } from './ui/screens.js';
-import { showSettings } from './ui/settings.js';
+import { showSettings, getSettings } from './ui/settings.js';
 import { showRelicChoice } from './ui/relicScreen.js';
 import { createCameraControls } from './core/cameraControls.js';
 import { CONFIG } from './config.js';
@@ -258,7 +258,7 @@ function startBattle() {
   const rng = makeRng(seed);
   const node = campaign.endless ? null : getCurrentNode(campaign);
   const joins = node && node.nodeIndex === 0 ? applyStartEvents(campaign, node.zoneIndex) : [];
-  const state = setupBattle(campaign, rng, seed);
+  const state = setupBattle(campaign, rng, seed, { easy: getSettings().easyMode });
   let lines = [];
   if (!campaign.endless) {
     curNode = node;

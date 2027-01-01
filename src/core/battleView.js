@@ -65,6 +65,8 @@ export function createBattleView({ scene, state, hudRoot }) {
 
   let exitMarker = null;
   let pulseT = 0;
+  // 공격 동작·투사체가 끝날 때까지 남은 시간(초)
+  let strikeLeft = 0;
   function buildExitMarker() {
     const obj = state.objective;
     if (!obj || obj.type !== 'escort') return null;
@@ -129,7 +131,7 @@ export function createBattleView({ scene, state, hudRoot }) {
       const p = meshes.get(u.id)?.userData.prev;
       if (p) prevPos.set(u.id, { x: p.x, y: p.y });
     }
-    const { damaged, died } = syncUnits(motion, items);
+    const { damaged, died } = syncUnits(motion, items, strikeLeft);
     scheduleShake(damaged, died);
     scheduleFx(damaged, items, prevPos);
 
@@ -188,7 +190,12 @@ export function createBattleView({ scene, state, hudRoot }) {
     }
   }
 
+  function busy() {
+    return strikeLeft > 0 || motion.active();
+  }
+
   function update(dt) {
+    strikeLeft = Math.max(0, strikeLeft - dt);
     fx.update(dt);
     atmo.update(dt, state.torch);
     motion.update(dt);
@@ -216,6 +223,8 @@ export function createBattleView({ scene, state, hudRoot }) {
     const u = state.units.find((v) => v.id === attackerId);
     if (!u) return;
     const ax = u.x, ay = u.y;
+    // 근접은 휘두르는 동작, 원거리는 투사체가 닿을 때까지 다음 행동을 미룬다
+    strikeLeft = manhattan(ax, ay, tx, ty) >= 2 ? 0.25 : 0.55;
     if (manhattan(ax, ay, tx, ty) >= 2) {
       const colors = { archer: 0xd8c090, mage: 0xff7a30, cleric: 0xfff0a0 };
       fx.projectile(ax, ay, tx, ty, colors[u.classId] ?? 0xffffff);
@@ -248,7 +257,7 @@ export function createBattleView({ scene, state, hudRoot }) {
     hudRoot.innerHTML = '';
   }
 
-  return { grid, meshes, hi, fx, fog, hud, pick, refresh, update, strike, dispose, motion };
+  return { grid, meshes, hi, fx, fog, hud, pick, refresh, update, strike, dispose, motion, busy };
 }
 
 export default createBattleView;

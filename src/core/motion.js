@@ -140,5 +140,10 @@ export function createMotion() {
       },
     });
   }
-  return { update, busy, longest, hop, lunge, knock, die };
+  // 아직 끝나지 않은 동작이 하나라도 있는지 (longest는 대기열 합을 세지 않는다)
+  function active() {
+    for (const q of queueMap.values()) if (q.some((t) => !t.done)) return true;
+    return false;
+  }
+  return { update, busy, active, longest, hop, lunge, knock, die };
 }

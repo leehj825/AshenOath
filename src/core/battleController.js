@@ -25,6 +25,7 @@ import { awardScars } from '../entities/scars.js';
 import { rateBattle } from './rating.js';
 import { grantExp } from './growth.js';
 import { awardBattleJp } from './abilities.js';
+import { planAuto } from '../entities/autoPlayer.js';
 
 export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1, onFocus = () => {}, deferEvents = false }) {
   const view = createBattleView({ scene, state, hudRoot });
@@ -37,6 +38,12 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   let endTimer = null;
   let ended = false;
   let lastMoved = null;
+  // 자동 전투: 켠 동안 아군 행동을 대신 고른다
+  let auto = false;
+  let autoWait = 0;
+  let autoPlan = null;
+  // 공격 동작이 끝난 뒤에 시작할 적 턴
+  let enemyTurnQueued = false;
   const events = zoneIndex >= 0 ? BATTLE_EVENTS[zoneIndex] : null;
   const fired = new Set();
 
@@ -76,12 +83,95 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     state.winner = battleResult(state);
     view.refresh(null);
     if (!state.winner && state.phase === 'player' && isPhaseOver(state)) {
-      endPhase(state);
-      showEvents();
-      playEvents();
-      runEnemies();
+      enemyTurnQueued = true;
     }
     maybeEnd();
+  }
+
+  function startEnemyTurn() {
+    enemyTurnQueued = false;
+    endPhase(state);
+    showEvents();
+    view.refresh(null);
+    playEvents();
+    runEnemies();
+    maybeEnd();
+  }
+
+  // 동작 중이거나 적 턴을 기다리는 동안에는 입력을 받지 않는다
+  function locked() {
+    return enemyTurnQueued || view.busy();
+  }
+
+  function autoStep(dt) {
+    if (!auto || locked() || state.winner || state.phase !== 'player') return;
+    if (isDialogueOpen() || isSceneTalkOpen()) return;
+    autoWait -= dt;
+    if (autoWait > 0) return;
+    autoWait = 0.2;
+    if (!autoPlan) {
+      const ready = aliveUnits(state, 'player').filter((u) => !u.acted);
+      const unit = ready.find((u) => u.npc) ?? ready[0];
+      if (!unit) { afterAction(); return; }
+      autoPlan = { unit, ...planAuto(state, unit) };
+      onFocus(unit.x, unit.y);
+      // 이동과 공격은 나눠서 보여준다
+      if (autoPlan.move && moveUnit(state, unit, autoPlan.move.x, autoPlan.move.y).ok) {
+        view.refresh(null);
+        return;
+      }
+    }
+    const { unit, action } = autoPlan;
+    autoPlan = null;
+    if (!unit.alive || unit.acted) return;
+    const done = action.type === 'attack' ? doAttack(unit, action.target)
+      : action.type === 'skill' ? doSkill(unit, action.skillId, action.target.x, action.target.y)
+        : false;
+    if (!done) waitUnit(unit);
+    afterAction();
+  }
+
+  function setAuto(on) {
+    auto = on;
+    autoPlan = null;
+    autoWait = 0;
+    skillMode = null;
+    selected = null;
+    tapConfirm.reset();
+    hideForecast();
+    view.hi.clear();
+    view.hud.setAuto(on);
+    view.refresh(null);
+  }
+
+  function doAttack(attacker, target) {
+    const lv = attacker.level;
+    const r = attackUnit(state, attacker, target);
+    if (!r || !r.ok) return false;
+    view.strike(attacker.id, target.x, target.y);
+    view.fx.floatText(target.x, target.y, '-' + r.damage, '#ffffff');
+    playSfx(r.killed ? 'ko' : 'hit');
+    if (attacker.level > lv) playSfx('levelup');
+    return true;
+  }
+
+  function doSkill(caster, skillId, x, y) {
+    const lv = caster.level;
+    const r = useSkill(state, caster, skillId, x, y);
+    if (!r || !r.ok) return false;
+    if (r.chanting) {
+      view.fx.floatText(x, y, '영창!', '#c090ff');
+      playSfx('chant');
+    } else if (r.damage) {
+      view.strike(caster.id, x, y);
+      view.fx.floatText(x, y, '-' + r.damage, '#ff8080');
+      playSfx('hit');
+    } else if (r.amount) {
+      view.fx.floatText(x, y, '+' + r.amount, '#7CFC7C');
+      playSfx('heal');
+    }
+    if (caster.level > lv) playSfx('levelup');
+    return true;
   }
 
   function runEnemies() {
@@ -95,6 +185,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
         }
         view.refresh(null);
       },
+      isBusy: () => view.busy(),
       onDone: () => {
         showEvents();
         view.refresh(null);
@@ -125,7 +216,13 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       const jpTotal = playerTeam.reduce((sum, u) => sum + Object.values(u.jp ?? {}).reduce((a, b) => a + b, 0), 0) - jpBefore;
       state.news ??= [];
       state.news.push(`JP +${jpTotal}`);
-      endTimer = setTimeout(() => onEnd(state.winner), 1200 + view.motion.longest() * 1000);
+      // 마지막 적이 쓰러지는 동작까지 보여주고 끝낸다 (화면이 멈춰도 최대 3초)
+      let tries = 30;
+      const finish = () => {
+        if (view.busy() && tries-- > 0) { endTimer = setTimeout(finish, 100); return; }
+        onEnd(state.winner);
+      };
+      endTimer = setTimeout(finish, 1200);
     }
   }
 
@@ -149,7 +246,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
 
   function onClick(e) {
     if (isDialogueOpen() || isSceneTalkOpen()) return;
-    if (view.motion.longest() > 0.05) return;
+    if (auto || locked()) return;
     if (state.phase !== 'player' || state.winner) return;
     const t = view.pick(e.clientX, e.clientY);
     if (!t) return;
@@ -162,24 +259,9 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
           tapPreview(selected, skTarget, e);
           return;
         }
-        const r = useSkill(state, selected, skillMode, t.x, t.y);
-        if (r && r.ok) {
-          const lv = selected.level;
-          if (r.chanting) {
-            view.fx.floatText(t.x, t.y, '영창!', '#c090ff');
-            playSfx('chant');
-          } else if (r.damage) {
-            view.strike(selected.id, t.x, t.y);
-            view.fx.floatText(t.x, t.y, '-' + r.damage, '#ff8080');
-            view.refresh(null);
-            playSfx('hit');
-          } else if (r.amount) {
-            view.fx.floatText(t.x, t.y, '+' + r.amount, '#7CFC7C');
-            playSfx('heal');
-          }
+        if (doSkill(selected, skillMode, t.x, t.y)) {
           tapConfirm.reset();
           hideForecast();
-          if (selected.level > lv) playSfx('levelup');
           skillMode = null; selected = null; view.hi.clear(); afterAction(); selectNext(); return;
         }
       } else {
@@ -210,14 +292,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
         tapPreview(selected, clicked, e);
         return;
       }
-      const lv = selected.level;
-      const r = attackUnit(state, selected, clicked);
-      if (r && r.ok) {
-        view.strike(selected.id, clicked.x, clicked.y);
-        view.fx.floatText(clicked.x, clicked.y, '-' + r.damage, '#ffffff');
-        playSfx(r.killed ? 'ko' : 'hit');
-        if (selected.level > lv) playSfx('levelup');
-      }
+      doAttack(selected, clicked);
       tapConfirm.reset();
       hideForecast();
       selected = null; view.hi.clear(); afterAction();
@@ -250,7 +325,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   function onContextMenu(e) {
-    if (state.phase !== 'player' || state.winner) return;
+    if (auto || locked() || state.phase !== 'player' || state.winner) return;
     e.preventDefault();
     if (skillMode) { skillMode = null; selectUnit(selected); return; }
     cancelMove();
@@ -259,14 +334,15 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
 
   function onEscape(e) {
     if (e.key !== 'Escape') return;
-    if (state.phase !== 'player' || state.winner) return;
+    if (auto || locked() || state.phase !== 'player' || state.winner) return;
     if (skillMode) { skillMode = null; selectUnit(selected); return; }
     cancelMove();
   }
   window.addEventListener('keydown', onEscape);
 
   view.hud.onAction((action) => {
-    if (state.phase !== 'player' || state.winner) return;
+    if (action === 'auto') { if (!state.winner) setAuto(!auto); return; }
+    if (auto || locked() || state.phase !== 'player' || state.winner) return;
       if (action === 'wait') {
         if (selected) waitUnit(selected);
         selected = null; view.hi.clear(); afterAction(); selectNext();
@@ -277,8 +353,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
         }
       } else if (action === 'end') {
       for (const u of aliveUnits(state, 'player')) u.acted = true;
-      selected = null; view.hi.clear(); endPhase(state); showEvents(); runEnemies();
-      maybeEnd();
+      selected = null; view.hi.clear(); startEnemyTurn();
     } else if (action === 'camp') {
       const r = doCamp(state);
       if (r.ok) {
@@ -305,6 +380,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
 
   function update(dt) {
     view.update(dt);
+    if (enemyTurnQueued && !view.busy()) startEnemyTurn();
+    autoStep(dt);
   }
 
   function dispose() {

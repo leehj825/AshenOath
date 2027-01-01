@@ -45,7 +45,11 @@ export function createHud(root) {
   const campBtn = document.createElement('button');
   campBtn.textContent = '야영';
   campBtn.dataset.action = 'camp';
-  for (const b of [attackBtn, waitBtn, burnBtn, cancelBtn, endBtn, campBtn]) {
+  const autoBtn = document.createElement('button');
+  autoBtn.textContent = '자동 전투';
+  autoBtn.dataset.action = 'auto';
+  autoBtn.title = '아군 행동을 자동으로 진행한다. 다시 누르면 직접 조작';
+  for (const b of [attackBtn, waitBtn, burnBtn, cancelBtn, endBtn, campBtn, autoBtn]) {
     b.style.cssText = 'min-height:44px;padding:6px 10px;font-size:14px;cursor:pointer;border-radius:4px';
   }
   buttons.appendChild(attackBtn);
@@ -59,6 +63,7 @@ export function createHud(root) {
   buttons.appendChild(cancelBtn);
   buttons.appendChild(endBtn);
   buttons.appendChild(campBtn);
+  buttons.appendChild(autoBtn);
   root.appendChild(buttons);
 
   const hint = document.createElement('div');
@@ -168,5 +173,9 @@ export function createHud(root) {
     });
   }
 
-  return { update, onAction };
+  function setAuto(on) {
+    autoBtn.textContent = on ? '자동 전투 끄기' : '자동 전투';
+  }
+
+  return { update, onAction, setAuto };
 }

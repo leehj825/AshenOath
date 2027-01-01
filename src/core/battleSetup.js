@@ -1,7 +1,7 @@
 // 전투 초기화: 캠페인/무한 노드 -> 배치·유닛·상태 생성 (순수)
 
 import { CONFIG } from '../config.js';
-import { createState, createUnit, scaleUnit, unitAt } from './state.js';
+import { createState, createUnit, scaleUnit, unitAt, easeEnemy } from './state.js';
 import { getTile, manhattan } from '../map/grid.js';
 import { startPhase } from './turnManager.js';
 import { generateMap } from '../map/mapgen.js';
@@ -59,7 +59,7 @@ function pickObjective(zoneIndex, nodeIndex, nodeType) {
   return 'rout';
 }
 
-export function setupBattle(campaign, rng, seed) {
+export function setupBattle(campaign, rng, seed, { easy = false } = {}) {
   let zoneIndex;
   let enc;
   let curse = null;
@@ -201,6 +201,14 @@ export function setupBattle(campaign, rng, seed) {
           state.objective = createObjective('escort', { exitX: exit.x, exitY: exit.y });
         }
       }
+    }
+  }
+  if (easy) {
+    state.easy = CONFIG.easy;
+    for (const u of state.units) easeEnemy(state, u);
+    if (state.escort) {
+      state.escort.maxHp = Math.round(state.escort.maxHp * CONFIG.easy.escortHp);
+      state.escort.hp = state.escort.maxHp;
     }
   }
   startPhase(state, 'player');

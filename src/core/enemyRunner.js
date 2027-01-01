@@ -5,7 +5,7 @@ import { useSkill } from '../combat/skills.js';
 import { endPhase, checkWinner } from './turnManager.js';
 import { getSettings } from '../ui/settings.js';
 
-export function runEnemyPhase(state, { delay = 350, onStep, onDone, getDelay } = {}) {
+export function runEnemyPhase(state, { delay = 350, onStep, onDone, getDelay, isBusy } = {}) {
   const eff = getSettings().fastEnemyPhase ? delay / 2 : delay;
   const units = state.units.filter((u) => u.alive && u.team === 'enemy' && !u.acted);
   let i = 0;
@@ -22,6 +22,11 @@ export function runEnemyPhase(state, { delay = 350, onStep, onDone, getDelay } =
 
   function tick() {
     if (cancelled) return;
+    // 앞 행동의 공격·쓰러짐 동작이 끝나기 전에는 다음 적이 움직이지 않는다
+    if (isBusy?.()) {
+      timer = setTimeout(tick, 50);
+      return;
+    }
     if (state.winner) {
       onDone?.();
       return;

@@ -61,7 +61,7 @@ try {
   const t = { dataset: { action: 'end' }, disabled: false };
   t.closest = () => t;
   for (const fn of clicks.slice()) fn({ target: t, stopPropagation() {}, preventDefault() {} });
-  await new Promise((r) => setTimeout(r, 1500));
+  for (let i = 0; i < 30; i++) { b2.update(0.1); await new Promise((r) => setTimeout(r, 50)); }
   b2.dispose();
   if (won !== 'player') throw new Error('victory flow broken: onEnd -> ' + won);
   console.log('smoke ok: units=' + state.units.length);

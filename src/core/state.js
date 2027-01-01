@@ -63,6 +63,17 @@ export function aliveUnits(state, team) {
   return state.units.filter((u) => u.alive && (team === undefined || u.team === team));
 }
 
+// 쉬운 모드 적 약화. 증원·소환처럼 전투 중에 생기는 적에도 쓴다.
+export function easeEnemy(state, unit) {
+  if (!state.easy || unit.team !== 'enemy') return unit;
+  unit.maxHp = Math.max(1, Math.round(unit.maxHp * state.easy.enemyHp));
+  unit.hp = Math.min(unit.hp, unit.maxHp);
+  unit.atk = Math.max(1, Math.round(unit.atk * state.easy.enemyAtk));
+  unit.mag = Math.round(unit.mag * state.easy.enemyAtk);
+  unit.def = Math.round(unit.def * state.easy.enemyDef);
+  return unit;
+}
+
 export function scaleUnit(unit, scale) {
   unit.maxHp = Math.round(unit.maxHp * scale);
   unit.atk = Math.round(unit.atk * scale);

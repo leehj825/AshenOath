@@ -1,5 +1,5 @@
 // core/motionSync.js — drive mesh hop/knock/die tweens from unit tile & hp changes (no three)
-export function syncUnits(motion, items) {
+export function syncUnits(motion, items, minWait = 0) {
   const damaged = [];
   const died = [];
 
@@ -14,7 +14,7 @@ export function syncUnits(motion, items) {
     if (prev.x !== unit.x || prev.y !== unit.y) motion.hop(mesh, pos);
   }
 
-  const wait = motion.longest() + 0.12;
+  const wait = Math.max(motion.longest(), minWait) + 0.12;
   for (const { mesh, unit } of items) {
     const prev = mesh.userData.prev;
     const hpDropped = unit.hp < prev.hp;
