@@ -60,6 +60,14 @@ export function applyEvent(campaign, ev) {
   }
 }
 
+// 권역 시작 이벤트(합류·배신)는 전투 배치 전에 적용해야 그 전투부터 반영된다.
+// 적용한 이벤트를 돌려주며, 저장은 장면을 보여준 뒤 호출자가 한다.
+export function applyStartEvents(campaign, zoneIndex) {
+  const evs = eventsAt(campaign, zoneIndex, 'start');
+  for (const ev of evs) applyEvent(campaign, ev);
+  return evs;
+}
+
 export function resolveSerenFate(campaign, fate) {
   campaign.flags ??= {};
   if (fate === 'slain') {

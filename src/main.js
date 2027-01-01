@@ -23,7 +23,7 @@ import { ZONE3 } from './story/zone3.js';
 import { ZONE4 } from './story/zone4.js';
 import { ZONE5 } from './story/zone5.js';
 import { FINAL_CHOICE, ENDING_RELIGHT, ENDING_EXTINGUISH } from './story/endings.js';
-import { eventsAt, applyEvent, resolveSerenFate } from './core/partyFlow.js';
+import { eventsAt, applyEvent, resolveSerenFate, applyStartEvents } from './core/partyFlow.js';
 import { getPool, ensurePool } from './core/jobPool.js';
 import { PARTY_STORY } from './entities/partyStory.js';
 import { JOBS } from './entities/jobs.js';
@@ -255,10 +255,11 @@ function startBattle() {
   setPartyButton();
   const seed = Math.floor(Math.random() * 1e6);
   const rng = makeRng(seed);
+  const node = campaign.endless ? null : getCurrentNode(campaign);
+  const joins = node && node.nodeIndex === 0 ? applyStartEvents(campaign, node.zoneIndex) : [];
   const state = setupBattle(campaign, rng, seed);
   let lines = [];
   if (!campaign.endless) {
-    const node = getCurrentNode(campaign);
     curNode = node;
     const zs = ZONE_STORY[node.zoneIndex];
     lines = [
@@ -278,11 +279,13 @@ function startBattle() {
   battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: state.zoneIndex, onFocus: (x, y) => camCtl.ensureVisible(x, y) });
   playBattleMusic(state.zoneIndex);
   const playIntroLines = () => { talk(lines, () => {}); };
-  if (!campaign.endless && curNode && curNode.nodeIndex === 0) {
-    playPartyEvents(campaign, curNode.zoneIndex, 'start', playIntroLines);
-  } else {
+  let i = 0;
+  const playJoins = () => {
+    if (i < joins.length) { talk(PARTY_STORY[joins[i++].id] ?? [], playJoins); return; }
+    if (joins.length) saveCampaign(localStorage, campaign);
     playIntroLines();
-  }
+  };
+  playJoins();
 }
 
 function pickLoot(zoneIndex, isBoss, rng) {
