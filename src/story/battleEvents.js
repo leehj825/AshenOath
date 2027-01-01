@@ -13,7 +13,7 @@ export const BATTLE_EVENTS = Object.freeze({
       { speaker: '세렌', text: '제가 갈게요. 앞만 보세요!' },
     ]),
     ev('z0-boss', 'bossHpBelow', [
-      { speaker: '오거', text: '아들... 아들이...' },
+      { speaker: '도만', text: '아들... 아들이...' },
     ], 0.5),
   ]),
   1: L([
@@ -32,7 +32,7 @@ export const BATTLE_EVENTS = Object.freeze({
       { speaker: '미라', text: '물이 차요. 스승님, 이런 데서 이레를...' },
     ]),
     ev('z2-boss', 'bossHpBelow', [
-      { speaker: '오거', text: '돌아가라... 아직... 늦지 않았다...' },
+      { speaker: '그렌', text: '돌아가라... 아직... 늦지 않았다...' },
     ], 0.5),
     ev('z2-ally', 'allyDown', [
       { speaker: '미라', text: '안 돼요, 눈 감지 마세요!' },

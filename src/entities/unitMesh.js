@@ -299,6 +299,15 @@ export function createUnitMesh(unit) {
     ring.scale.setScalar(1 + 0.12 * p);
   };
 
+  // 지휘관 표식: 머리 위 금색 뿔 (지휘관 처치 목표의 대상)
+  if (unit.commander) {
+    const mark = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 4), new THREE.MeshBasicMaterial({ color: 0xffd84a }));
+    mark.name = 'commanderMark';
+    mark.rotation.x = Math.PI;
+    mark.position.y = 2.1;
+    group.add(mark);
+  }
+
   group.userData.unitId = unit.id;
   const ap = unit.charId ? CHARACTERS[unit.charId]?.appearance : null;
   const baseScale = (group.userData.glb ? 1 : (CLASS_SIZES[unit.classId] ?? 1) * (ap?.scale ?? 1)) * CONFIG.unitScale;

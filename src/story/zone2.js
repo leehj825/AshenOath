@@ -49,14 +49,14 @@ const bossIntro = L([
   { speaker: '카엘', text: '저 앞치마... 국자 무늬...' },
   { speaker: '카일런', text: '아는 사람이에요?' },
   { speaker: '카엘', text: '마사 아줌마. 나 배고프면 밥 줬어. 도둑질해도 줬어.' },
-  { speaker: '오거', text: '밥... 식는다... 어디 갔니...' },
+  { speaker: '마사', text: '밥... 식는다... 어디 갔니...' },
   { speaker: '카엘', text: '여기 있어. 여기 있다고, 아줌마.' },
   { speaker: '카일런', text: '카엘, 뒤에 있어도 돼요.' },
   { speaker: '카엘', text: '아니. 남한테 맡기긴 싫어.' },
 ]);
 
 const bossDefeat = L([
-  { speaker: '오거', text: '밥은... 먹고 다녀라...' },
+  { speaker: '마사', text: '밥은... 먹고 다녀라...' },
   { speaker: '내레이션', text: '거인은 마을 쪽으로 손을 뻗은 채 재가 되었다.' },
   { speaker: '카엘', text: '...마지막 말이 그거냐.' },
   { speaker: '보린', text: '좋은 사람이었구나.' },

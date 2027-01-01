@@ -186,7 +186,7 @@ const NPC_ACTORS = {
   '피난민': { classId: 'refugee' }, '피난민 소년': { classId: 'refugee' },
   '사냥꾼': { classId: 'archer', modelId: 'hunter' }, '오르넬': { classId: 'mage' }, '오르넬의 유령': { classId: 'mage' },
   '카스파르': { classId: 'ash_knight', team: 'enemy' }, '하이른': { classId: 'ash_lord', team: 'enemy' },
-  '오거': { classId: 'ogre', team: 'enemy' },
+  '도만': { classId: 'ogre', team: 'enemy' }, '마사': { classId: 'ogre', team: 'enemy' }, '그렌': { classId: 'ogre', team: 'enemy' },
 };
 function spawnActor(speaker) {
   const ch = Object.values(CHARACTERS).find((c) => c.name === speaker);
@@ -277,9 +277,10 @@ function startBattle() {
   camCtl.frameUnits(state.units.filter((u) => u.team === 'player').map((u) => ({ x: u.x, y: u.y })));
   curState = state;
   lastPhase = state.phase;
-  battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: state.zoneIndex, onFocus: (x, y) => camCtl.ensureVisible(x, y) });
+  battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: state.zoneIndex, onFocus: (x, y) => camCtl.ensureVisible(x, y), deferEvents: true });
   playBattleMusic(state.zoneIndex);
-  const playIntroLines = () => { talk(lines, () => {}); };
+  // 전투 시작 대사는 합류·도입 장면이 끝난 뒤에 띄운다 (겹침 방지)
+  const playIntroLines = () => { talk(lines, () => battle?.playEvents()); };
   let i = 0;
   const playJoins = () => {
     if (i < joins.length) { talk(PARTY_STORY[joins[i++].id] ?? [], playJoins); return; }

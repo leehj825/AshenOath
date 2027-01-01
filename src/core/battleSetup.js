@@ -18,6 +18,9 @@ import { randInt, shuffle } from './rng.js';
 import { applyElite, ELITES } from '../entities/elites.js';
 import { createPartyUnit } from './party.js';
 
+// 권역 보스의 이야기 속 이름 (캠페인 전용, 없으면 병종 이름)
+const BOSS_NAMES = ['도만', '마사', '그렌'];
+
 const PLAYER_CLASSES = ['warrior', 'dwarf', 'archer', 'mage', 'cleric', 'rogue'];
 
 function buildPlayers(campaign) {
@@ -78,9 +81,23 @@ export function setupBattle(campaign, rng, seed) {
   const players = buildPlayers(campaign);
 
   const enemyDescs = scaleEnemyDescs(enc, zoneIndex, campaign.party);
-  const enemies = enemyDescs.map((e) =>
-    scaleUnit(createUnit(e.id, e.classId, e.x, e.y), enc.scale)
-  );
+  const node = campaign.endless ? null : getCurrentNode(campaign);
+  const objectiveType = node ? pickObjective(node.zoneIndex, node.nodeIndex, node.nodeType) : 'rout';
+  // 보스가 없는 지휘관전은 적 하나를 사령술사 지휘관으로 세운다
+  const needsCommander = objectiveType === 'commander' && node.nodeType !== 'boss';
+
+  const enemies = enemyDescs.map((e, i) => {
+    const classId = needsCommander && i === 0 ? 'necromancer' : e.classId;
+    const unit = scaleUnit(createUnit(e.id, classId, e.x, e.y), enc.scale);
+    if (needsCommander && i === 0) {
+      unit.commander = true;
+      unit.name = '지휘관 사령술사';
+    }
+    if (node?.nodeType === 'boss' && classId === getZone(zoneIndex).boss) {
+      unit.name = BOSS_NAMES[zoneIndex] ?? unit.name;
+    }
+    return unit;
+  });
 
   const state = createState(grid, [...players, ...enemies], {
     spawns: CONFIG.campaign.spawns.map(([x, y]) => ({ x, y })),
@@ -127,7 +144,7 @@ export function setupBattle(campaign, rng, seed) {
     const bossId = getZone(zoneIndex).boss;
     const nonBoss = shuffle(
       rng,
-      state.units.filter((u) => u.team === 'enemy' && u.classId !== bossId && u.id !== 'seren_e')
+      state.units.filter((u) => u.team === 'enemy' && u.classId !== bossId && !u.commander && u.id !== 'seren_e')
     );
     const count = zoneIndex >= 3 ? 2 : 1;
     const keys = Object.keys(ELITES);
@@ -143,8 +160,7 @@ export function setupBattle(campaign, rng, seed) {
   if (campaign.endless) {
     state.objective = createObjective('rout');
   } else {
-    const node = getCurrentNode(campaign);
-    state.objective = createObjective(pickObjective(node.zoneIndex, node.nodeIndex, node.nodeType));
+    state.objective = createObjective(objectiveType);
     if (state.objective.type === 'escort') {
       const [sx, sy] = CONFIG.campaign.playerStarts[0];
       let refTile = null;

@@ -4,7 +4,7 @@ import { renderPortrait } from './portraitRenderer.js';
 const SPEAKER_COLORS = {
   '카일런': '#c0392b', '브란': '#7f8c8d', '세렌': '#e0c04a',
   '보린': '#2e86c1', '카엘': '#27ae60', '미라': '#8e44ad',
-  '내레이션': '#9a9a9a', '카스파르': '#8a2a2a', '하이른': '#8a2a2a', '리나': '#b5651d',
+  '내레이션': '#9a9a9a', '도만': '#8a2a2a', '마사': '#8a2a2a', '그렌': '#8a2a2a', '카스파르': '#8a2a2a', '하이른': '#8a2a2a', '리나': '#b5651d',
 };
 const PORTRAITS = { '카일런': 'kailen', '브란': 'bran', '세렌': 'seren', '보린': 'borin', '카엘': 'kael', '미라': 'mira' }; // speaker -> charId
 const TYPE_SPEED = 35; // chars/sec

@@ -26,7 +26,7 @@ import { rateBattle } from './rating.js';
 import { grantExp } from './growth.js';
 import { awardBattleJp } from './abilities.js';
 
-export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1, onFocus = () => {} }) {
+export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1, onFocus = () => {}, deferEvents = false }) {
   const view = createBattleView({ scene, state, hudRoot });
   view.refresh(null);
 
@@ -51,13 +51,15 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     showForecast(e.clientX, e.clientY, preview);
   }
 
+  // 여러 이벤트가 한꺼번에 걸려도 대사창 하나에 이어서 보여준다 (나중 것이 앞 것을 덮지 않게)
   function playEvents() {
     if (!events) return;
-    const hit = checkEvents(state, events, fired);
-    for (const ev of hit) showDialogue(ev.lines, () => {});
+    const lines = checkEvents(state, events, fired).flatMap((ev) => ev.lines);
+    if (lines.length) showDialogue(lines, () => {});
   }
 
-  playEvents();
+  // 전투 전 장면이 있으면 호출자가 장면이 끝난 뒤 playEvents를 부른다
+  if (!deferEvents) playEvents();
 
   function showEvents() {
     for (const ev of state.events) {
@@ -316,7 +318,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     view.dispose();
   }
 
-  return { update, dispose, view };
+  return { update, dispose, view, playEvents };
 }
 
 export default createBattle;
