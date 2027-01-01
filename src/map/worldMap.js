@@ -468,8 +468,8 @@ export function createWorldMap(scene, api) {
       for (let i = 0; i < entries.length; i += 1) {
         const hero = createHeroFigure(entries[i].member?.charId);
         const built = hero ?? buildFigure(entries[i].look);
-        const scale = PARTY_HEIGHT / built.headTop;
-        built.root.scale.setScalar(scale);
+        if (hero) built.root.scale.multiplyScalar(PARTY_HEIGHT / 1.05);
+        else built.root.scale.setScalar(PARTY_HEIGHT / built.headTop);
         built.root.position.set(i * PARTY_SPACING - offset, 0, 0);
         party.add(built.root);
         if (!hero) built.root.traverse((obj) => { if (obj.geometry) disposables.push(obj); });

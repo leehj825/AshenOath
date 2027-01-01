@@ -5,20 +5,20 @@ import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { BONES } from './rig/rig.js';
 
 const HEROES = {
-  kailen: { url: new URL('../assets/Kylen_rigged.glb', import.meta.url).href, scale: 1.18, height: 0.886, headY: 0.70 },
-  bran: { url: new URL('../assets/Brin_rigged.glb', import.meta.url).href, scale: 1.55, height: 0.714, headY: 0.52 },
-  seren: { url: new URL('../assets/Seren_rigged.glb', import.meta.url).href, scale: 1.08, height: 0.967, headY: 0.76 },
-  borin: { url: new URL('../assets/Borin_rigged.glb', import.meta.url).href, scale: 1.18, height: 0.745, headY: 0.57 },
-  kael: { url: new URL('../assets/Kael_rigged.glb', import.meta.url).href, scale: 1.10, height: 0.808, headY: 0.57 },
-  mira: { url: new URL('../assets/Mira_rigged.glb', import.meta.url).href, scale: 1.04, height: 1.000, headY: 0.68 },
-  goblin: { url: new URL('../assets/Goblin_rigged.glb', import.meta.url).href, scale: 1.07, height: 0.918, headY: 0.70 },
-  goblin_archer: { url: new URL('../assets/GoblinArcher_rigged.glb', import.meta.url).href, scale: 1.37, height: 0.717, headY: 0.52 },
-  goblin_shaman: { url: new URL('../assets/GoblinShaman_rigged.glb', import.meta.url).href, scale: 0.98, height: 1.000, headY: 0.68 },
-  orc: { url: new URL('../assets/Orc_rigged.glb', import.meta.url).href, scale: 1.35, height: 0.777, headY: 0.64 },
-  skeleton: { url: new URL('../assets/Skeleton_rigged.glb', import.meta.url).href, scale: 0.90, height: 1.000, headY: 0.80 },
-  necromancer: { url: new URL('../assets/Necromancer_rigged.glb', import.meta.url).href, scale: 1.35, height: 0.869, headY: 0.70 },
-  shield_guard: { url: new URL('../assets/ShieldGuard_rigged.glb', import.meta.url).href, scale: 1.58, height: 0.651, headY: 0.52 },
-  ash_priest: { url: new URL('../assets/AshPriest_rigged.glb', import.meta.url).href, scale: 1.24, height: 0.785, headY: 0.58 },
+  kailen: { url: new URL('../assets/Kylen_rigged.glb', import.meta.url).href, scale: 1.185, height: 0.886, headY: 0.70 },
+  bran: { url: new URL('../assets/Brin_rigged.glb', import.meta.url).href, scale: 1.60, height: 0.714, headY: 0.52 },
+  seren: { url: new URL('../assets/Seren_rigged.glb', import.meta.url).href, scale: 0.97, height: 0.967, headY: 0.76 },
+  borin: { url: new URL('../assets/Borin_rigged.glb', import.meta.url).href, scale: 1.235, height: 0.745, headY: 0.57 },
+  kael: { url: new URL('../assets/Kael_rigged.glb', import.meta.url).href, scale: 1.19, height: 0.808, headY: 0.57 },
+  mira: { url: new URL('../assets/Mira_rigged.glb', import.meta.url).href, scale: 1.10, height: 1.000, headY: 0.68 },
+  goblin: { url: new URL('../assets/Goblin_rigged.glb', import.meta.url).href, scale: 0.94, height: 0.918, headY: 0.70 },
+  goblin_archer: { url: new URL('../assets/GoblinArcher_rigged.glb', import.meta.url).href, scale: 1.20, height: 0.717, headY: 0.52 },
+  goblin_shaman: { url: new URL('../assets/GoblinShaman_rigged.glb', import.meta.url).href, scale: 0.90, height: 1.000, headY: 0.68 },
+  orc: { url: new URL('../assets/Orc_rigged.glb', import.meta.url).href, scale: 1.57, height: 0.777, headY: 0.64 },
+  skeleton: { url: new URL('../assets/Skeleton_rigged.glb', import.meta.url).href, scale: 1.00, height: 1.000, headY: 0.80 },
+  necromancer: { url: new URL('../assets/Necromancer_rigged.glb', import.meta.url).href, scale: 1.29, height: 0.869, headY: 0.70 },
+  shield_guard: { url: new URL('../assets/ShieldGuard_rigged.glb', import.meta.url).href, scale: 1.75, height: 0.651, headY: 0.52 },
+  ash_priest: { url: new URL('../assets/AshPriest_rigged.glb', import.meta.url).href, scale: 1.40, height: 0.785, headY: 0.58 },
 };
 
 let heroPromise = null;

@@ -175,6 +175,7 @@ export function createUnitMesh(unit) {
     if (hero) {
       hero.look = lookForMember(unit) ?? LOOKS[unit.classId];
       group.add(hero.root);
+      group.userData.glb = true;
       group.userData.rig = hero;
       group.userData.ranged = hero.look.attack === 'shoot' || hero.look.attack === 'cast';
     } else {
@@ -299,7 +300,7 @@ export function createUnitMesh(unit) {
 
   group.userData.unitId = unit.id;
   const ap = unit.charId ? CHARACTERS[unit.charId]?.appearance : null;
-  const baseScale = (CLASS_SIZES[unit.classId] ?? 1) * (ap?.scale ?? 1) * CONFIG.unitScale;
+  const baseScale = (group.userData.glb ? 1 : (CLASS_SIZES[unit.classId] ?? 1) * (ap?.scale ?? 1)) * CONFIG.unitScale;
   group.userData.baseScale = baseScale;
   group.scale.setScalar(baseScale);
   return group;
