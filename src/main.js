@@ -36,6 +36,7 @@ import { createBattle } from './core/battleController.js';
 import { showDialogue, showChoice } from './ui/dialogue.js';
 import { showSceneTalk } from './ui/sceneTalk.js';
 import { createUnitMesh } from './entities/unitMesh.js';
+import { preloadHeroModels } from './entities/heroModels.js';
 import { showTitle, showResult } from './ui/screens.js';
 import { showSettings } from './ui/settings.js';
 import { showRelicChoice } from './ui/relicScreen.js';
@@ -413,6 +414,7 @@ canvas.addEventListener('click', (e) => {
   }
 });
 
+preloadHeroModels();
 playTitleMusic();
 showTitle({
   hasSave: !!loadCampaign(localStorage),

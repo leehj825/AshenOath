@@ -16,6 +16,7 @@ import { buildFigure } from './rig/figure.js';
 import { buildWolf } from './rig/wolfRig.js';
 import { CHARACTERS } from './characters.js';
 import { lookForMember } from './partyLook.js';
+import { createHeroFigure } from './heroModels.js';
 
 const CLASS_COLORS = {
   warrior: 0xb04040,
@@ -170,6 +171,13 @@ export function createUnitMesh(unit) {
     group.add(w.root);
     group.userData.creature = w;
   } else {
+    const hero = createHeroFigure(unit.charId);
+    if (hero) {
+      hero.look = lookForMember(unit) ?? LOOKS[unit.classId];
+      group.add(hero.root);
+      group.userData.rig = hero;
+      group.userData.ranged = false;
+    } else {
     const look = LOOKS[unit.classId];
     const lk = lookForMember(unit) ?? look;
     if (look) {
@@ -262,6 +270,7 @@ export function createUnitMesh(unit) {
       } else {
         (BUILDS[unit.classId] ?? defaultBuilder)(group, color);
       }
+    }
     }
   }
   addTeamRing(group, unit.team);
