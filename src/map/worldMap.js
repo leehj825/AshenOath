@@ -20,6 +20,7 @@ import { WORLD_SCALE as K, WORLD_CZ, ENDLESS_POS, nodePosition, bannerPosition, 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
 const PARTY_HEIGHT = 0.7;
 const PARTY_SPACING = 0.5;
+const PARTY_FRONT_Z = 1.5; // 노드 구조물에 가리지 않게 앞에 선다
 const WALK_SPEED = 5; // party 이동 속도(초당 세계 단위)
 const WALK_HOP = 0.18; // 보행 홑(bob) 높이
 const WALK_SWING = 0.12; // 보행 사이클 몸체/다리 스윙 각도(rad)
@@ -459,20 +460,33 @@ export function createWorldMap(scene, api) {
 
     const party = new THREE.Group();
     party.name = 'worldParty';
-    party.position.set(anchor.position.x, 0, anchor.position.z);
+    party.position.set(anchor.position.x, 0, anchor.position.z + PARTY_FRONT_Z);
 
-    const looks = (campaign.party ?? []).map((member) => lookForMember(member)).filter(Boolean);
-    const fallback = looks.length ? looks : PARTY_LOOKS.map((id) => LOOKS[id]).filter(Boolean);
-    const offset = ((fallback.length - 1) / 2) * PARTY_SPACING;
-    for (let i = 0; i < fallback.length; i += 1) {
-      const built = buildFigure(fallback[i]);
-      const scale = PARTY_HEIGHT / built.headTop;
-      built.root.scale.setScalar(scale);
-      built.root.position.set(i * PARTY_SPACING - offset, 0, 0);
-      party.add(built.root);
-      built.root.traverse((obj) => {
-        if (obj.geometry) disposables.push(obj);
-      });
+    const entries = (campaign.party ?? []).map((member) => ({ member, look: lookForMember(member) })).filter((e) => e.look);
+    if (entries.length) {
+      const offset = ((entries.length - 1) / 2) * PARTY_SPACING;
+      for (let i = 0; i < entries.length; i += 1) {
+        const hero = createHeroFigure(entries[i].member?.charId);
+        const built = hero ?? buildFigure(entries[i].look);
+        const scale = PARTY_HEIGHT / built.headTop;
+        built.root.scale.setScalar(scale);
+        built.root.position.set(i * PARTY_SPACING - offset, 0, 0);
+        party.add(built.root);
+        if (!hero) built.root.traverse((obj) => { if (obj.geometry) disposables.push(obj); });
+      }
+    } else {
+      const fallback = PARTY_LOOKS.map((id) => LOOKS[id]).filter(Boolean);
+      const offset = ((fallback.length - 1) / 2) * PARTY_SPACING;
+      for (let i = 0; i < fallback.length; i += 1) {
+        const built = buildFigure(fallback[i]);
+        const scale = PARTY_HEIGHT / built.headTop;
+        built.root.scale.setScalar(scale);
+        built.root.position.set(i * PARTY_SPACING - offset, 0, 0);
+        party.add(built.root);
+        built.root.traverse((obj) => {
+          if (obj.geometry) disposables.push(obj);
+        });
+      }
     }
     return party;
   }
@@ -704,7 +718,7 @@ export function createWorldMap(scene, api) {
     if (!target) return;
     walk = {
       from: worldParty.position.clone(),
-      to: target.position.clone(),
+      to: target.position.clone().add(new THREE.Vector3(0, 0, PARTY_FRONT_Z)),
       elapsed: 0,
       onDone,
     };
