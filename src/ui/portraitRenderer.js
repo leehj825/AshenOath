@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { buildFigure } from '../entities/rig/figure.js';
 import { lookForMember } from '../entities/partyLook.js';
+import { createHeroFigure } from '../entities/heroModels.js';
 
 const cache = new Map();
 const fullCache = new Map();
@@ -42,9 +43,10 @@ export function renderPortrait(charId) {
     const look = lookForMember({ charId });
     if (!look) return cacheSet(cache, charId, null);
     const P = CONFIG.portrait;
-    const f = buildFigure(look);
-    const D = f.dims;
-    const headY = f.hipsRest + D.waist + D.chest + D.neck + D.headR;
+    const hero = createHeroFigure(charId);
+    const f = hero ?? buildFigure(look);
+    if (hero) f.root.scale.setScalar(1);
+    const headY = hero ? hero.headY : f.hipsRest + f.dims.waist + f.dims.chest + f.dims.neck + f.dims.headR;
     camera.position.set(0, headY + P.camHeight, P.camDist);
     camera.lookAt(0, headY, 0);
     scene.add(f.root);
@@ -53,7 +55,7 @@ export function renderPortrait(charId) {
       url = renderer.domElement.toDataURL('image/png');
     } finally {
       scene.remove(f.root);
-      disposeFigure(f);
+      if (!hero) disposeFigure(f);
     }
   } catch (e) {
     url = null;
@@ -71,7 +73,9 @@ export function renderFullBody(charId) {
     if (!charId || !ensureRenderer()) return cacheSet(fullCache, charId, null);
     const look = lookForMember({ charId });
     if (!look) return cacheSet(fullCache, charId, null);
-    const f = buildFigure(look);
+    const hero = createHeroFigure(charId);
+    const f = hero ?? buildFigure(look);
+    if (hero) f.root.scale.setScalar(1);
     // 보일 높이 = headTop * 1.15, 그에 맞는 거리로 전신 프레이밍.
     const half = (f.headTop * 1.15) / 2;
     const dist = half / Math.tan(((P.fov * Math.PI) / 180) / 2);
@@ -86,7 +90,7 @@ export function renderFullBody(charId) {
       url = renderer.domElement.toDataURL('image/png');
     } finally {
       scene.remove(f.root);
-      disposeFigure(f);
+      if (!hero) disposeFigure(f);
       renderer.setSize(P.size, P.size, false);
       camera.aspect = 1;
       camera.updateProjectionMatrix();

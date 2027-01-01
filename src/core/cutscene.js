@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { buildFigure } from '../entities/rig/figure.js';
 import { lookForMember } from '../entities/partyLook.js';
+import { createHeroFigure } from '../entities/heroModels.js';
 import { CHARACTERS } from '../entities/characters.js';
 import { easeOut } from './cameraControls.js';
 import { buildRuinedCity } from './backdrop.js';
@@ -84,7 +85,10 @@ export function playCutscene(ctx, script, onDone) {
   async function doSet({ id, charId, x = 0, z = 0, face = 0 }) {
     const lk = lookForMember({ charId }) ?? LOOKS[CHARACTERS[charId]?.startJob ? 'warrior' : 'warrior'];
     if (!lk || !THREE_OK) return;
-    const f = buildFigure(lk); f.root.scale.setScalar(0.7);
+    const hero = createHeroFigure(charId);
+    let f;
+    if (hero) f = hero;
+    else { f = buildFigure(lk); f.root.scale.setScalar(0.7); }
     const group = new THREE.Group(); group.add(f.root);
     group.position.set(x, 0, z);
     group.rotation.y = typeof face === 'number' ? face : Math.atan2(face[0] - x, face[1] - z);
