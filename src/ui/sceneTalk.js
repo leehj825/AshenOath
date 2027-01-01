@@ -8,7 +8,7 @@ import { tileTopY } from '../map/mapRenderer.js';
 const COLORS = {
   '카일런': '#c0392b', '브란': '#7f8c8d', '세렌': '#e0c04a',
   '보린': '#2e86c1', '카엘': '#27ae60', '미라': '#8e44ad',
-  '내레이션': '#9a9a9a', '카스파르': '#8a2a2a', '하이른': '#8a2a2a',
+  '내레이션': '#9a9a9a', '카스파르': '#8a2a2a', '하이른': '#8a2a2a', '리나': '#b5651d',
 };
 const NAME_TO_ID = {};
 for (const c of Object.values(CHARACTERS)) NAME_TO_ID[c.name] = c.id;

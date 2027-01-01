@@ -1,5 +1,8 @@
 // 스토리 대사 데이터 (내레이션·6인, 순수)
 
+import { EPILOGUE } from '../story/endings.js';
+import { visibleLines } from '../story/conditions.js';
+
 export const STORY = Object.freeze({
   intro: [
     { speaker: '내레이션', text: '안개가 덮인 날, 마을은 잿빛으로 물들었습니다.' },
@@ -46,8 +49,9 @@ export const STORY = Object.freeze({
     { speaker: '내레이션', text: '유적 아래, 무한 회랑이 열린다.' },
   ],
   defeat: [
-    { speaker: '내레이션', text: '이번엔 불씨를 지킬 수 없었다.' },
-    { speaker: '내레이션', text: '그래도 불씨는 아직 꺼지지 않았다.' },
+    { speaker: '내레이션', text: '불씨를 든 손이 바닥에 떨어졌다.' },
+    { speaker: '카일런', text: '아직... 아직 못 갔는데...' },
+    { speaker: '내레이션', text: '그러나 불씨는 꺼지지 않았다. 다시 일어설 시간은 남아 있었다.' },
   ],
 });
 
@@ -59,42 +63,9 @@ export function getBossIntro(zoneIndex) {
   return STORY.bossIntro[zoneIndex] ?? [];
 }
 
-export function getEnding(flags, choice) {
-  const lines = baseEnding(flags);
-  if (choice !== 'extinguish') return lines;
-  // 불꽃을 끈 결말: 마지막 내레이션의 "불씨가 타오른다" 문구를 맞춘다
-  return lines.map((l, i) => (i === lines.length - 1 && l.speaker === '내레이션'
-    ? { ...l, text: '회랑이 열리고, 안개 없는 새벽이 밝아 왔다.' } : l));
-}
-
-function baseEnding(flags) {
-  const fate = flags?.seren_fate;
-  if (fate === 'slain') {
-    return [
-      { speaker: '내레이션', text: '잿빛 왕좌가 조용히 무너졌다.' },
-      { speaker: '카일런', text: '세렌은 떠났지만, 우린 끝까지 걸었어요.' },
-      { speaker: '보린', text: '불씨는 네가 지키고, 우린 옆에 있겠다.' },
-      { speaker: '미라', text: '혼자 걷는 게 아니야. 내가 믿어줄게.' },
-      { speaker: '내레이션', text: '회랑이 열리고, 불씨는 꺼지지 않았다.' },
-    ];
-  }
-  if (fate === 'spared') {
-    return [
-      { speaker: '내레이션', text: '잿빛 왕좌가 조용히 무너졌다.' },
-      { speaker: '세렌', text: '함께 걷자. 이제부터는 둘이에요.' },
-      { speaker: '카일런', text: '네가 곁에 있으면 무서울 게 없어요.' },
-      { speaker: '보린', text: '서약은 둘이 지키면 두 배 튼튼하구먼!' },
-      { speaker: '미라', text: '새 아침은 함께 맞을 수 있어요.' },
-      { speaker: '내레이션', text: '유적 아래, 무한 회랑이 열린다.' },
-    ];
-  }
-  return [
-    { speaker: '내레이션', text: '잿빛 왕좌가 조용히 무너졌다.' },
-    { speaker: '카일런', text: '서로를 만나며 많이 배웠어요.' },
-    { speaker: '보린', text: '불씨도, 친구도 지켜냈구먼!' },
-    { speaker: '미라', text: '다음 길도 함께 가요.' },
-    { speaker: '내레이션', text: '회랑이 열리고, 불씨는 계속 타오른다.' },
-  ];
+// 선택한 결말의 후일담. 세렌의 운명·카엘의 귀환에 따라 줄이 달라진다.
+export function getEnding(campaign, choice = 'relight') {
+  return visibleLines(EPILOGUE[choice] ?? EPILOGUE.relight, campaign);
 }
 
 export default STORY;

@@ -23,6 +23,7 @@ import { ZONE3 } from './story/zone3.js';
 import { ZONE4 } from './story/zone4.js';
 import { ZONE5 } from './story/zone5.js';
 import { FINAL_CHOICE, ENDING_RELIGHT, ENDING_EXTINGUISH } from './story/endings.js';
+import { visibleLines } from './story/conditions.js';
 import { eventsAt, applyEvent, resolveSerenFate, applyStartEvents } from './core/partyFlow.js';
 import { getPool, ensurePool } from './core/jobPool.js';
 import { PARTY_STORY } from './entities/partyStory.js';
@@ -263,7 +264,7 @@ function startBattle() {
     curNode = node;
     const zs = ZONE_STORY[node.zoneIndex];
     lines = [
-      ...(node.nodeIndex === 0 ? (zs?.intro ?? getZoneIntro(node.zoneIndex)) : []),
+      ...(node.nodeIndex === 0 ? visibleLines(zs?.intro ?? getZoneIntro(node.zoneIndex), campaign) : []),
       ...(node.nodeType === 'boss' ? (zs?.bossIntro ?? getBossIntro(node.zoneIndex)) : []),
       ...(node.nodeType !== 'boss' && zs ? (zs.preBattle[node.nodeIndex] ?? []) : []),
     ];
@@ -340,7 +341,7 @@ function onEnd(winner) {
           const choice = FINAL_CHOICE.options[i].id;
           campaign.ending = choice;
           saveCampaign(localStorage, campaign);
-          const ending = [...(choice === 'relight' ? ENDING_RELIGHT : ENDING_EXTINGUISH), ...getEnding(campaign.flags, choice)];
+          const ending = [...(choice === 'relight' ? ENDING_RELIGHT : ENDING_EXTINGUISH), ...getEnding(campaign, choice)];
           showDialogue(ending, () => showResult({
             title: '1차 엔딩',
             lines: [choice === 'relight' ? '불씨를 이었다. 잿빛 서약이 지켜졌다.' : '불꽃을 껐다. 기억이 돌아왔다.'],

@@ -36,9 +36,8 @@ describe('STORY', () => {
     for (const group of STORY.bossIntro) checkLines(group);
   });
 
-  it('defeat has 2 narration lines', () => {
-    expect(STORY.defeat).toHaveLength(2);
-    for (const line of STORY.defeat) expect(line.speaker).toBe('내레이션');
+  it('defeat has narration around 카일런', () => {
+    expect(STORY.defeat.map((l) => l.speaker)).toEqual(['내레이션', '카일런', '내레이션']);
   });
 
   it('getZoneIntro(9) is an empty array', () => {
