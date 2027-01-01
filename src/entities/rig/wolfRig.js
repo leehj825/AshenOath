@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { add, box, cone, cylinder, shade, PAL } from '../unitParts.js';
 
-const CLIPS = ['idle', 'run', 'bite', 'hit', 'die'];
+export const CLIPS = ['idle', 'run', 'bite', 'hit', 'die'];
 
 export function buildWolf(colour = 0x6a5a4a) {
   const belly = shade(colour, 1.5);
@@ -69,8 +69,11 @@ export function buildWolf(colour = 0x6a5a4a) {
   part(parts.body, 'legBR', -0.14, -0.22, -0.32);
   add(parts.legBR, cylinder(0.091, 0.078, 0.3, 6), colour, 0, -0.13, 0);
 
-  // pose: 휴식값으로 되돌린 뒤 idle/run 을 t(초)의 순수 함수로 움직임
-  function pose(name, t) {
+  return { root, parts, clips: CLIPS, pose: makeWolfPose(root, parts) };
+}
+
+export function makeWolfPose(root, parts) {
+  return function pose(name, t) {
     for (const k in parts) {
       const r = parts[k].userData.rest;
       parts[k].position.set(r.px, r.py, r.pz);
@@ -112,7 +115,5 @@ export function buildWolf(colour = 0x6a5a4a) {
       parts.body.position.y -= p * 0.3;
       parts.chest.position.y -= p * 0.1;
     }
-  }
-
-  return { root, parts, clips: CLIPS, pose };
+  };
 }

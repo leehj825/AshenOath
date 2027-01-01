@@ -182,8 +182,8 @@ function findMesh(idOrName) {
 }
 // 전투에 없는 화자(파티 이탈·사망자, NPC)를 대화용으로 잠깐 세운다 (전투 상태와 무관한 연출용 모델)
 const NPC_ACTORS = {
-  '피난민': { classId: 'refugee' }, '피난민 소년': { classId: 'refugee', scale: 0.75 },
-  '사냥꾼': { classId: 'archer' }, '오르넬': { classId: 'mage' }, '오르넬의 유령': { classId: 'mage' },
+  '피난민': { classId: 'refugee' }, '피난민 소년': { classId: 'refugee' },
+  '사냥꾼': { classId: 'archer', modelId: 'hunter' }, '오르넬': { classId: 'mage' }, '오르넬의 유령': { classId: 'mage' },
   '카스파르': { classId: 'ash_knight', team: 'enemy' }, '하이른': { classId: 'ash_lord', team: 'enemy' },
   '오거': { classId: 'ogre', team: 'enemy' },
 };
@@ -192,7 +192,7 @@ function spawnActor(speaker) {
   const npc = NPC_ACTORS[speaker];
   let unit;
   if (ch) unit = { id: 'actor:' + ch.id, charId: ch.id, classId: JOBS[ch.startJob]?.classId, jobId: ch.startJob, team: 'player', alive: true, acted: false };
-  else if (npc) unit = { id: 'actor:' + speaker, classId: npc.classId, team: npc.team ?? 'player', alive: true, acted: false };
+  else if (npc) unit = { id: 'actor:' + speaker, classId: npc.classId, modelId: npc.modelId, team: npc.team ?? 'player', alive: true, acted: false };
   else return null;
   const group = createUnitMesh(unit);
   const ring = group.getObjectByName('readyRing');

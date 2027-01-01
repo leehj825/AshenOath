@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { BONES } from './rig/rig.js';
+import { CLIPS, makeWolfPose } from './rig/wolfRig.js';
 
 const HEROES = {
   kailen: { url: new URL('../assets/Kylen_rigged.glb', import.meta.url).href, scale: 1.185, height: 0.886, headY: 0.70 },
@@ -19,21 +20,43 @@ const HEROES = {
   necromancer: { url: new URL('../assets/Necromancer_rigged.glb', import.meta.url).href, scale: 1.29, height: 0.869, headY: 0.70 },
   shield_guard: { url: new URL('../assets/ShieldGuard_rigged.glb', import.meta.url).href, scale: 1.75, height: 0.651, headY: 0.52 },
   ash_priest: { url: new URL('../assets/AshPriest_rigged.glb', import.meta.url).href, scale: 1.40, height: 0.785, headY: 0.58 },
+  ogre: { url: new URL('../assets/Ogre_rigged.glb', import.meta.url).href, scale: 2.70, height: 0.673, headY: 0.58, tint: 0xd6bcd0 },
+  ash_knight: { url: new URL('../assets/Kaspar_rigged.glb', import.meta.url).href, scale: 1.90, height: 0.756, headY: 0.65, glow: 0.45 },
+  ash_lord: { url: new URL('../assets/AshLord_rigged.glb', import.meta.url).href, scale: 1.90, height: 1.000, headY: 0.68 },
+  fallen_seren: { url: new URL('../assets/FallenSeren_rigged.glb', import.meta.url).href, scale: 0.97, height: 0.975, headY: 0.76 },
+  refugee: { url: new URL('../assets/Refugee_rigged.glb', import.meta.url).href, scale: 1.05, height: 0.760, headY: 0.62 },
+  hunter: { url: new URL('../assets/Hunter_rigged.glb', import.meta.url).href, scale: 1.56, height: 0.674, headY: 0.58 },
 };
+
+const WOLF_URL = new URL('../assets/Wolf_rigged.glb', import.meta.url).href;
 
 let heroPromise = null;
 const heroGltfs = {};
+let wolfGltf = null;
+
+function toStandard(m, def) {
+  const map = m?.map ?? null;
+  return new THREE.MeshStandardMaterial({ map, color: def.tint ?? 0xffffff, emissive: def.tint ?? 0xffffff, emissiveMap: map, emissiveIntensity: def.glow ?? 0.28 });
+}
 
 export function preloadHeroModels() {
   if (heroPromise) return heroPromise;
-  heroPromise = Promise.all(Object.entries(HEROES).map(([id, def]) => new Promise((resolve) => {
+  const wolfLoad = new Promise((resolve) => {
+    new GLTFLoader().load(
+      WOLF_URL,
+      (gltf) => { wolfGltf = gltf; resolve(); },
+      undefined,
+      (err) => { console.warn('hero model load failed', 'wolf', err); resolve(); },
+    );
+  });
+  heroPromise = Promise.all([...Object.entries(HEROES).map(([id, def]) => new Promise((resolve) => {
     new GLTFLoader().load(
       def.url,
       (gltf) => { heroGltfs[id] = gltf; resolve(); },
       undefined,
       (err) => { console.warn('hero model load failed', id, err); resolve(); },
     );
-  })));
+  })), wolfLoad]);
   return heroPromise;
 }
 
@@ -50,11 +73,25 @@ export function createHeroFigure(charId) {
   root.traverse((o) => {
     if (!o.isMesh) return;
     o.frustumCulled = false;
-    const toStandard = (m) => {
-      const map = m?.map ?? null;
-      return new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.28 });
-    };
-    o.material = Array.isArray(o.material) ? o.material.map(toStandard) : toStandard(o.material);
+    o.material = Array.isArray(o.material) ? o.material.map((m) => toStandard(m, def)) : toStandard(o.material, def);
   });
   return { root, j, hips, hipsRest, dims: {}, headTop: def.height, headY: def.headY };
+}
+
+export function createWolfModel() {
+  if (!wolfGltf) return null;
+  const root = clone(wolfGltf.scene);
+  const parts = {};
+  for (const name of ['body', 'chest', 'head', 'jaw', 'tail', 'legFL', 'legFR', 'legBL', 'legBR']) {
+    const bone = root.getObjectByName(name);
+    if (!bone) continue;
+    parts[name] = bone;
+    bone.userData.rest = { px: bone.position.x, py: bone.position.y, pz: bone.position.z, rx: 0, ry: 0, rz: 0 };
+  }
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.frustumCulled = false;
+    o.material = Array.isArray(o.material) ? o.material.map((m) => toStandard(m, {})) : toStandard(o.material, {});
+  });
+  return { root, parts, clips: CLIPS, pose: makeWolfPose(root, parts) };
 }

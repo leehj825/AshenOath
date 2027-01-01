@@ -16,7 +16,7 @@ import { buildFigure } from './rig/figure.js';
 import { buildWolf } from './rig/wolfRig.js';
 import { CHARACTERS } from './characters.js';
 import { lookForMember } from './partyLook.js';
-import { createHeroFigure } from './heroModels.js';
+import { createHeroFigure, createWolfModel } from './heroModels.js';
 
 const CLASS_COLORS = {
   warrior: 0xb04040,
@@ -166,14 +166,15 @@ export function createUnitMesh(unit) {
   const char = CHARACTERS[unit.charId];
 
   if (unit.classId === 'ash_wolf') {
-    const w = buildWolf();
-    w.root.scale.setScalar(0.9);
+    const glbWolf = createWolfModel();
+    const w = glbWolf ?? buildWolf();
+    w.root.scale.setScalar(glbWolf ? 1 : 0.9);
     group.add(w.root);
     group.userData.creature = w;
   } else {
-    const hero = createHeroFigure(unit.charId) ?? createHeroFigure(unit.classId);
+    const hero = createHeroFigure(unit.charId) ?? createHeroFigure(unit.modelId ?? unit.classId);
     if (hero) {
-      hero.look = lookForMember(unit) ?? LOOKS[unit.classId];
+      hero.look = lookForMember(unit) ?? LOOKS[unit.classId] ?? LOOKS.cleric;
       group.add(hero.root);
       group.userData.glb = true;
       group.userData.rig = hero;
