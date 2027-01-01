@@ -68,9 +68,13 @@ function keepUpright(root, torso, weapon) {
   const up = new THREE.Vector3(), fwd = new THREE.Vector3(), side = new THREE.Vector3();
   const pos = new THREE.Vector3(), scale = new THREE.Vector3(), parentQ = new THREE.Quaternion();
   const basis = new THREE.Matrix4(), world = new THREE.Quaternion();
+  const rootUp = new THREE.Vector3();
   const update = weapon.updateMatrixWorld;
   weapon.updateMatrixWorld = function (force) {
     up.setFromMatrixColumn(torso.matrixWorld, 1).normalize();
+    rootUp.setFromMatrixColumn(root.matrixWorld, 1).normalize();
+    const lean = THREE.MathUtils.clamp((0.75 - up.dot(rootUp)) / 0.5, 0.2, 1); // 조금 숙이면 거의 수직, 쓰러지면 같이 눕는다
+    up.multiplyScalar(lean).addScaledVector(rootUp, 1 - lean).normalize();
     fwd.setFromMatrixColumn(root.matrixWorld, 2).normalize();
     fwd.addScaledVector(up, -fwd.dot(up));
     if (fwd.lengthSq() < 1e-4) fwd.setFromMatrixColumn(root.matrixWorld, 1).negate().addScaledVector(up, -up.dot(fwd));
