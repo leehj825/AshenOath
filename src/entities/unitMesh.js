@@ -171,7 +171,7 @@ export function createUnitMesh(unit) {
     group.add(w.root);
     group.userData.creature = w;
   } else {
-    const hero = createHeroFigure(unit.charId);
+    const hero = createHeroFigure(unit.charId) ?? createHeroFigure(unit.classId);
     if (hero) {
       hero.look = lookForMember(unit) ?? LOOKS[unit.classId];
       group.add(hero.root);

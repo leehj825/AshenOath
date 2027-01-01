@@ -1,4 +1,4 @@
-// 동료 리깅 GLB 모델 로드/클론 (three 렌더)
+// 동료/적 리깅 GLB 모델 로드/클론 (three 렌더)
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
@@ -11,6 +11,14 @@ const HEROES = {
   borin: { url: new URL('../assets/Borin_rigged.glb', import.meta.url).href, scale: 1.18, height: 0.745, headY: 0.57 },
   kael: { url: new URL('../assets/Kael_rigged.glb', import.meta.url).href, scale: 1.10, height: 0.808, headY: 0.57 },
   mira: { url: new URL('../assets/Mira_rigged.glb', import.meta.url).href, scale: 1.04, height: 1.000, headY: 0.68 },
+  goblin: { url: new URL('../assets/Goblin_rigged.glb', import.meta.url).href, scale: 1.07, height: 0.918, headY: 0.70 },
+  goblin_archer: { url: new URL('../assets/GoblinArcher_rigged.glb', import.meta.url).href, scale: 1.37, height: 0.717, headY: 0.52 },
+  goblin_shaman: { url: new URL('../assets/GoblinShaman_rigged.glb', import.meta.url).href, scale: 0.98, height: 1.000, headY: 0.68 },
+  orc: { url: new URL('../assets/Orc_rigged.glb', import.meta.url).href, scale: 1.35, height: 0.777, headY: 0.64 },
+  skeleton: { url: new URL('../assets/Skeleton_rigged.glb', import.meta.url).href, scale: 0.90, height: 1.000, headY: 0.80 },
+  necromancer: { url: new URL('../assets/Necromancer_rigged.glb', import.meta.url).href, scale: 1.35, height: 0.869, headY: 0.70 },
+  shield_guard: { url: new URL('../assets/ShieldGuard_rigged.glb', import.meta.url).href, scale: 1.58, height: 0.651, headY: 0.52 },
+  ash_priest: { url: new URL('../assets/AshPriest_rigged.glb', import.meta.url).href, scale: 1.24, height: 0.785, headY: 0.58 },
 };
 
 let heroPromise = null;
