@@ -7,6 +7,8 @@ import { ZONES } from '../entities/zones.js';
 import { isNodeAvailable, nodeId } from '../core/campaign.js';
 import { buildFigure } from '../entities/rig/figure.js';
 import { createHeroFigure } from '../entities/heroModels.js';
+import { compile, sample } from '../core/mocap.js';
+import CLIPS from '../data/clips.js';
 import { LOOKS } from '../entities/rig/looks.js';
 import { lookForMember } from '../entities/partyLook.js';
 import { buildWorldIsland, islandHeight } from './worldIsland.js';
@@ -28,9 +30,15 @@ const MODEL_STOP_SHORT = 1.6; // 노드 구조물 앞에서 멈추는 거리
 const MODEL_WALK_MAX = 4; // 긴 길도 이 시간(초) 안에 걷는다
 const PARTY_FRONT_Z = 1.5; // 노드 구조물에 가리지 않게 앞에 선다
 const WALK_SPEED = 5; // party 이동 속도(초당 세계 단위)
-const WALK_HOP = 0.18; // 보행 홑(bob) 높이
-const WALK_SWING = 0.12; // 보행 사이클 몸체/다리 스윙 각도(rad)
-const WALK_FREQ = 14; // 스윙·홑 주파수
+const partyClips = compile(CLIPS);
+
+// 파티 동작: 이동 중에는 전투와 같은 달리기, 멈추면 각자의 대기 자세. 발이 맞지 않게 시간을 어긋나게 한다.
+export function animateParty(party, time, running) {
+  party.children.forEach((child, i) => {
+    const { rig, idle } = child.userData;
+    if (rig) sample(partyClips, rig, running ? 'run' : idle, time + i * 0.17);
+  });
+}
 
 // 하늘·구름(207d): 따뜻한 저녁 하늘. CONFIG에 없는 수치라 모듈 상수로 둔다
 const SKY_RADIUS = 100; // 카메라 far(160) 안에 들어가는 돔 반경
@@ -457,12 +465,11 @@ export function createWorldMap(scene, api) {
   }
 
   // 모델 길 위에 파티를 한 줄로 세운다. head는 선두의 길 위 거리.
-  function placeOnRoad(party, head, step = 0, backwards = false) {
+  function placeOnRoad(party, head, backwards = false) {
     party.userData.head = head;
     party.children.forEach((child, i) => {
       const p = pointOnRoad(head + (backwards ? i : -i) * MODEL_PARTY_GAP);
-      const hop = step ? Math.abs(Math.sin(step * WALK_FREQ + i)) * WALK_HOP : 0;
-      child.position.set(p.x, ground(p.x, p.z) + hop, p.z);
+      child.position.set(p.x, ground(p.x, p.z), p.z);
       child.rotation.y = Math.atan2(backwards ? -p.dx : p.dx, backwards ? -p.dz : p.dz);
     });
   }
@@ -493,6 +500,7 @@ export function createWorldMap(scene, api) {
         if (hero) built.root.scale.multiplyScalar(PARTY_HEIGHT / 1.05);
         else built.root.scale.setScalar(PARTY_HEIGHT / built.headTop);
         built.root.position.set(i * PARTY_SPACING - offset, 0, 0);
+        built.root.userData = { ...built.root.userData, rig: built, idle: entries[i].look.idle };
         party.add(built.root);
         if (!hero) built.root.traverse((obj) => { if (obj.geometry) disposables.push(obj); });
       }
@@ -504,6 +512,7 @@ export function createWorldMap(scene, api) {
         const scale = PARTY_HEIGHT / built.headTop;
         built.root.scale.setScalar(scale);
         built.root.position.set(i * PARTY_SPACING - offset, 0, 0);
+        built.root.userData = { ...built.root.userData, rig: built, idle: fallback[i].idle };
         party.add(built.root);
         built.root.traverse((obj) => {
           if (obj.geometry) disposables.push(obj);
@@ -818,7 +827,7 @@ export function createWorldMap(scene, api) {
       const { from, to, dur } = walk.road;
       walk.elapsed += dt;
       const frac = dur > 0 ? Math.min(1, walk.elapsed / dur) : 1;
-      placeOnRoad(worldParty, from + (to - from) * frac, frac < 1 ? walk.elapsed : 0, to < from);
+      placeOnRoad(worldParty, from + (to - from) * frac, to < from);
       if (frac >= 1) {
         const cb = walk.onDone;
         walk = null;
@@ -836,12 +845,10 @@ export function createWorldMap(scene, api) {
         if (cb) cb();
       } else {
         worldParty.position.lerpVectors(walk.from, walk.to, frac);
-        worldParty.position.y = ground(worldParty.position.x, worldParty.position.z) + Math.abs(Math.sin(walk.elapsed * WALK_FREQ)) * WALK_HOP;
-        for (const child of worldParty.children) {
-          child.rotation.x = Math.sin(walk.elapsed * WALK_FREQ) * WALK_SWING;
-        }
+        worldParty.position.y = ground(worldParty.position.x, worldParty.position.z);
       }
     }
+    if (worldParty && shown) animateParty(worldParty, time, !!walk);
     for (const node of bobbers) {
       node.position.y = node.userData.baseY + Math.sin(time * 2.0) * 0.15;
     }
