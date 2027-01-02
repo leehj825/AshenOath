@@ -8,7 +8,9 @@ const DEFAULTS = {
   screenShake: true,
   damageNumbers: true,
   fastEnemyPhase: false,
-  easyMode: true,
+  easyMode: false,
+  // 저장 형식. 2부터 쉬운 모드는 기본으로 꺼져 있다
+  version: 2,
 };
 
 let overlay = null;
@@ -17,7 +19,11 @@ let setVolume = null;
 export function getSettings() {
   try {
     const raw = localStorage.getItem(SETTINGS_KEY);
-    return raw ? { ...DEFAULTS, ...JSON.parse(raw) } : { ...DEFAULTS };
+    if (!raw) return { ...DEFAULTS };
+    const saved = JSON.parse(raw);
+    // 자유 전투가 생기기 전의 저장값은 쉬운 모드를 한 번 끈다 (설정에서 다시 켤 수 있다)
+    if (saved.version !== DEFAULTS.version) Object.assign(saved, { easyMode: false, version: DEFAULTS.version });
+    return { ...DEFAULTS, ...saved };
   } catch {
     return { ...DEFAULTS };
   }

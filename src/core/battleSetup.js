@@ -5,7 +5,7 @@ import { createState, createUnit, scaleUnit, unitAt, easeEnemy } from './state.j
 import { getTile, manhattan } from '../map/grid.js';
 import { startPhase } from './turnManager.js';
 import { generateMap } from '../map/mapgen.js';
-import { buildEncounter, buildEndlessEncounter } from './encounter.js';
+import { buildEncounter, buildEndlessEncounter, buildSkirmish } from './encounter.js';
 import { getCurrentNode } from './campaign.js';
 import { getZone } from '../entities/zones.js';
 import { pickCurse } from './curses.js';
@@ -59,11 +59,14 @@ function pickObjective(zoneIndex, nodeIndex, nodeType) {
   return 'rout';
 }
 
-export function setupBattle(campaign, rng, seed, { easy = false } = {}) {
+export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null } = {}) {
   let zoneIndex;
   let enc;
   let curse = null;
-  if (campaign.endless) {
+  if (skirmish) {
+    zoneIndex = skirmish.zoneIndex;
+    enc = buildSkirmish(skirmish, rng);
+  } else if (campaign.endless) {
     zoneIndex = campaign.depth % 5;
     enc = buildEndlessEncounter(campaign.depth, rng);
     curse = pickCurse(rng, campaign.depth);
@@ -81,14 +84,27 @@ export function setupBattle(campaign, rng, seed, { easy = false } = {}) {
   const players = buildPlayers(campaign);
 
   const enemyDescs = scaleEnemyDescs(enc, zoneIndex, campaign.party);
-  const node = campaign.endless ? null : getCurrentNode(campaign);
+  const node = campaign.endless || skirmish ? null : getCurrentNode(campaign);
+  // 보통 난이도의 스토리·자유 전투는 적 레벨만큼 더 강하다
+  let level = null;
+  let boost = 1;
+  if (skirmish) {
+    level = skirmish.level;
+    boost = enc.storyScale;
+  } else if (node) {
+    const i = node.zoneIndex * 3 + node.nodeIndex;
+    level = CONFIG.campaign.storyLevels[i];
+    boost = CONFIG.campaign.storyScale[i];
+  }
+  if (easy) boost = 1;
   const objectiveType = node ? pickObjective(node.zoneIndex, node.nodeIndex, node.nodeType) : 'rout';
   // 보스가 없는 지휘관전은 적 하나를 사령술사 지휘관으로 세운다
   const needsCommander = objectiveType === 'commander' && node.nodeType !== 'boss';
 
   const enemies = enemyDescs.map((e, i) => {
     const classId = needsCommander && i === 0 ? 'necromancer' : e.classId;
-    const unit = scaleUnit(createUnit(e.id, classId, e.x, e.y), enc.scale);
+    const unit = scaleUnit(createUnit(e.id, classId, e.x, e.y), enc.scale * boost);
+    if (level) unit.level = level;
     if (needsCommander && i === 0) {
       unit.commander = true;
       unit.name = '지휘관 사령술사';
@@ -104,8 +120,9 @@ export function setupBattle(campaign, rng, seed, { easy = false } = {}) {
     rng,
   });
   state.zoneIndex = zoneIndex;
+  if (skirmish) state.skirmish = skirmish;
   if (
-    !campaign.endless &&
+    node &&
     zoneIndex === 3 &&
     campaign.nodeIndex === 2 &&
     campaign.flags?.seren_betrayed &&
@@ -124,7 +141,7 @@ export function setupBattle(campaign, rng, seed, { easy = false } = {}) {
       const y = leader.y + dy;
       const tile = getTile(grid, x, y);
       if (tile && !tile.blocked && !unitAt(state, x, y)) {
-        const fallen = scaleUnit(createUnit('seren_e', 'fallen_seren', x, y, '세렌'), enc.scale);
+        const fallen = scaleUnit(createUnit('seren_e', 'fallen_seren', x, y, '세렌'), enc.scale * boost);
         state.units.push(fallen);
         break;
       }
@@ -138,9 +155,10 @@ export function setupBattle(campaign, rng, seed, { easy = false } = {}) {
       applyScars(u);
       u.baseAtk = u.atk;
       u.baseDef = u.def;
+      if (skirmish) u.foeLevel = skirmish.level;
     }
   }
-  if (campaign.endless || zoneIndex >= 1) {
+  if (!skirmish && (campaign.endless || zoneIndex >= 1)) {
     const bossId = getZone(zoneIndex).boss;
     const nonBoss = shuffle(
       rng,
@@ -157,7 +175,7 @@ export function setupBattle(campaign, rng, seed, { easy = false } = {}) {
     state.modifiers = { ...state.modifiers, ...curse.flag };
     state.curse = curse;
   }
-  if (campaign.endless) {
+  if (!node) {
     state.objective = createObjective('rout');
   } else {
     state.objective = createObjective(objectiveType);

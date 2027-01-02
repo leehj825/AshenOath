@@ -102,6 +102,12 @@ export const CONFIG = Object.freeze({
     threshold: 0.3,
   }),
   campaign: Object.freeze({
+    // 권역별 자유 전투 적 레벨 범위, 스토리 전투 권장 레벨(장*3+노드)
+    zoneLevels: Object.freeze([[1, 3], [4, 6], [7, 9], [10, 12], [13, 15]].map(Object.freeze)),
+    storyLevels: Object.freeze([1, 2, 3, 4, 5, 6, 7, 8, 9, 9, 10, 11, 12, 13, 14]),
+    // 보통 난이도에서 스토리 적의 체력·공격력에 더 곱하는 값 (쉬운 모드는 쓰지 않는다)
+    storyScale: Object.freeze([1.3, 1.4, 1.6, 1.8, 1.9, 2, 2.15, 2.5, 2.6, 2.1, 2.05, 2.2, 2.9, 3.1, 2.65]),
+    encounterChance: 0.3,
     mapW: 16,
     mapH: 16,
     zoneCount: 5,
@@ -134,10 +140,16 @@ export const CONFIG = Object.freeze({
     ]),
   }),
   growth: Object.freeze({
-    base: 100,
+    // 다음 레벨까지 필요한 경험치 = base + step × (레벨 - 1)
+    base: 50,
+    step: 8,
     perTurn: 5,
     perKill: 20,
-    maxLevel: 10,
+    victory: 30, // 이기면 살아남은 동료 모두에게
+    maxLevel: 20,
+    // 자유 전투에서 적보다 이 이상 높으면 경험치를 덜 받는다
+    overLevel: 2,
+    overLevelRate: 0.25,
     gains: Object.freeze({ maxHp: 6, atk: 2, def: 1, mp: 2, mov: 1 }),
   }),
   boss: Object.freeze({

@@ -21,6 +21,7 @@ import { BATTLE_EVENTS } from '../story/battleEvents.js';
 import { showBanner } from '../ui/banner.js';
 import { getSettings } from '../ui/settings.js';
 import { playSfx } from './audio.js';
+import { CONFIG } from '../config.js';
 import { awardScars } from '../entities/scars.js';
 import { rateBattle } from './rating.js';
 import { grantExp } from './growth.js';
@@ -202,12 +203,15 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       const playerTeam = state.units.filter((u) => u.team === 'player');
       const jpBefore = playerTeam.reduce((sum, u) => sum + Object.values(u.jp ?? {}).reduce((a, b) => a + b, 0), 0);
       if (state.winner === 'player') {
-        awardScars(state);
+        if (!state.skirmish) awardScars(state);
         const r = rateBattle(state);
-        for (const u of aliveUnits(state, 'player')) grantExp(u, r.bonusExp);
+        for (const u of aliveUnits(state, 'player')) grantExp(u, CONFIG.growth.victory + r.bonusExp);
         if (r.bonusExp > 0) {
           const parts = [r.noLoss && '무손실', r.fast && '속전'].filter(Boolean).join('·');
-          showBanner(`${parts} 보너스 +${r.bonusExp} EXP`);
+          const text = `${parts} 보너스 +${r.bonusExp} EXP`;
+          // 자유 전투는 바로 결과 화면이라 배너가 글자를 가린다
+          if (state.skirmish) (state.news ??= []).push(text);
+          else showBanner(text);
         }
         awardBattleJp(aliveUnits(state, 'player'), { victory: true });
       } else {
@@ -360,7 +364,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
         selected = null; view.hi.clear(); view.refresh(null);
         if (r.reinforcement) view.fx.floatText(r.reinforcement.x, r.reinforcement.y, '증원!', '#ff9040');
         const partyIds = aliveUnits(state, 'player').map((u) => u.charId);
-        showDialogue(pickCampTalk(zoneIndex, state.rng, partyIds).lines, () => {});
+        showDialogue(pickCampTalk(state.zoneIndex, state.rng, partyIds).lines, () => {});
       } else {
         console.warn(r.reason);
       }

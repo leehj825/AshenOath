@@ -1,7 +1,8 @@
 // M5 진입점: title → world → battle 흐름
 import { Raycaster } from 'three';
 import { createScene } from './core/scene.js';
-import { createCampaign, getCurrentNode, completeNode, isNodeAvailable, startEndless, completeEndless } from './core/campaign.js';
+import { createCampaign, getCurrentNode, completeNode, isNodeAvailable, startEndless, completeEndless, nodeIndexOf, nodeAt, partyPosition, isNodeVisitable, skirmishAt, averageLevel } from './core/campaign.js';
+import { getZone } from './entities/zones.js';
 import { collectRoster, applyRoster } from './core/roster.js';
 import { createUnit } from './core/state.js';
 import { initialParty, createPartyUnit } from './core/party.js';
@@ -162,8 +163,103 @@ function playPrologueLegacy() {
   });
 }
 
+// 서 있는 곳에서 바로 사냥하는 버튼
+const patrolBtn = document.createElement('button');
+patrolBtn.style.cssText =
+  'position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:40;display:none;' +
+  'padding:10px 18px;font-size:15px;cursor:pointer;border-radius:8px;white-space:nowrap;' +
+  'border:1px solid #c9a24a;background:#2a2218;color:#ffe2a0;font-family:sans-serif;';
+patrolBtn.addEventListener('click', () => {
+  if (mode !== 'world' || walking) return;
+  startSkirmish(skirmishAt(campaign, partyPosition(campaign), averageLevel(campaign)));
+});
+document.body.appendChild(patrolBtn);
+
 function setPartyButton() {
-  partyBtn.style.display = mode === 'world' ? 'block' : 'none';
+  const onMap = mode === 'world';
+  partyBtn.style.display = onMap && !walking ? 'block' : 'none';
+  // 순찰은 이미 깬 곳에서만 (아직 치르지 않은 스토리 전투 자리에서는 숨긴다)
+  const here = onMap ? nodeAt(partyPosition(campaign)) : null;
+  const canPatrol = onMap && !walking && campaign.cleared.includes(`${here.zoneIndex}-${here.nodeIndex}`);
+  patrolBtn.style.display = canPatrol ? 'block' : 'none';
+  if (!canPatrol) return;
+  const { zoneIndex, level } = skirmishAt(campaign, partyPosition(campaign), averageLevel(campaign));
+  patrolBtn.textContent = `⚔ 순찰 · ${getZone(zoneIndex).name} (적 Lv.${level})`;
+}
+
+// 한 구간씩 걸어간다. 지나는 길에 적을 만나면 싸우거나 피한다.
+function travel(target) {
+  const from = partyPosition(campaign);
+  const next = from === target ? target : from + Math.sign(target - from);
+  const { zoneIndex, nodeIndex } = nodeAt(next);
+  walking = true;
+  setPartyButton();
+  worldMap.walkTo(zoneIndex, nodeIndex, () => {
+    walking = false;
+    campaign.at = next;
+    saveCampaign(localStorage, campaign);
+    const story = next === target && isNodeAvailable(campaign, zoneIndex, nodeIndex);
+    const proceed = () => {
+      if (next !== target) travel(target);
+      else if (story) startBattle();
+      else setPartyButton();
+    };
+    // 스토리 전투 자리에서는 따로 만나지 않는다
+    if (story || from === target || Math.random() >= CONFIG.campaign.encounterChance) { proceed(); return; }
+    const skirmish = skirmishAt(campaign, next, averageLevel(campaign));
+    walking = true;
+    setPartyButton();
+    showChoice(`${getZone(skirmish.zoneIndex).name}에서 적(Lv.${skirmish.level})과 마주쳤다.`, ['싸운다', '피한다'], (i) => {
+      walking = false;
+      if (i === 0) startSkirmish(skirmish);
+      else proceed();
+    });
+  });
+}
+
+function startSkirmish(skirmish) {
+  mode = 'battle';
+  worldMap.hide();
+  setPartyButton();
+  const seed = Math.floor(Math.random() * 1e6);
+  const state = setupBattle(campaign, makeRng(seed), seed, { easy: getSettings().easyMode, skirmish });
+  curNode = null;
+  showBattlefield(state, -1);
+}
+
+function showBattlefield(state, eventZone) {
+  scene.setView(CONFIG.camera.offset);
+  camCtl.fitToMap(state.grid.w, state.grid.h);
+  camCtl.frameUnits(state.units.filter((u) => u.team === 'player').map((u) => ({ x: u.x, y: u.y })));
+  curState = state;
+  lastPhase = state.phase;
+  battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: eventZone, onFocus: (x, y) => camCtl.ensureVisible(x, y), deferEvents: true });
+  playBattleMusic(state.zoneIndex);
+}
+
+function endSkirmish(winner) {
+  const before = new Map((campaign.roster ?? []).map((e) => [e.id, e.level ?? 1]));
+  if (winner !== 'player') {
+    showResult({ title: '후퇴', lines: ['파티가 밀려나 길로 돌아왔다.'], buttons: [{ label: '월드맵', onClick: enterWorld }] });
+    return;
+  }
+  campaign.roster = collectRoster(curState.units);
+  campaign.battles += 1;
+  const lines = [];
+  for (const u of curState.units) {
+    if (u.team !== 'player' || u.npc) continue;
+    const old = before.get(u.id) ?? 1;
+    if (u.level > old) lines.push(`${u.name} Lv.${old} → ${u.level}`);
+  }
+  // 가끔 그 권역의 물건을 줍는다
+  if (curState.rng() < 0.25) {
+    const item = pickLoot(curState.zoneIndex, false, curState.rng);
+    campaign.inventory = campaign.inventory || [];
+    campaign.inventory.push(item.id);
+    lines.push(`${item.name}을(를) 주웠다.`);
+  }
+  saveCampaign(localStorage, campaign);
+  showResult({ title: '승리', lines: [...lines, ...(curState.news ?? [])], buttons: [{ label: '월드맵', onClick: enterWorld }] });
 }
 
 function enterWorld() {
@@ -272,13 +368,7 @@ function startBattle() {
     lines = [{ speaker: '내레이션', text: state.curse.name }, { text: state.curse.desc }];
   }
   // 대사 뒤에 빈 화면이 보이지 않도록 전장을 먼저 만든다 (대사 중 클릭은 컨트롤러가 무시)
-  scene.setView(CONFIG.camera.offset);
-  camCtl.fitToMap(state.grid.w, state.grid.h);
-  camCtl.frameUnits(state.units.filter((u) => u.team === 'player').map((u) => ({ x: u.x, y: u.y })));
-  curState = state;
-  lastPhase = state.phase;
-  battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: state.zoneIndex, onFocus: (x, y) => camCtl.ensureVisible(x, y), deferEvents: true });
-  playBattleMusic(state.zoneIndex);
+  showBattlefield(state, state.zoneIndex);
   // 전투 시작 대사는 합류·도입 장면이 끝난 뒤에 띄운다 (겹침 방지)
   const playIntroLines = () => { talk(lines, () => battle?.playEvents()); };
   let i = 0;
@@ -299,11 +389,12 @@ function pickLoot(zoneIndex, isBoss, rng) {
 function onEnd(winner) {
   battle.dispose();
   battle = null;
+  if (curState.skirmish) { endSkirmish(winner); return; }
   if (campaign.endless) {
     if (winner === 'player') {
       const zoneIndex = campaign.depth % 5;
       const isBoss = (campaign.depth + 1) % CONFIG.campaign.endless.bossEvery === 0;
-      const lootId = pickLoot(zoneIndex, isBoss, curState.rng);
+      const lootId = pickLoot(zoneIndex, isBoss, curState.rng).id;
       campaign.inventory = campaign.inventory || [];
       campaign.inventory.push(lootId);
       campaign.roster = collectRoster(curState.units);
@@ -335,6 +426,8 @@ function onEnd(winner) {
       campaign.inventory = campaign.inventory || [];
       campaign.inventory.push(lootId);
       campaign.roster = collectRoster(curState.units);
+      const won = getCurrentNode(campaign);
+      campaign.at = nodeIndexOf(won.zoneIndex, won.nodeIndex);
       const r = completeNode(campaign);
       saveCampaign(localStorage, campaign);
       if (r.campaignCleared) {
@@ -406,16 +499,8 @@ canvas.addEventListener('click', (e) => {
     if (!campaign.endless) startEndless(campaign);
     saveCampaign(localStorage, campaign);
     startBattle();
-  } else if (n && !n.endless && isNodeAvailable(campaign, n.zoneIndex, n.nodeIndex)) {
-    if (typeof worldMap.walkTo !== 'function') {
-      startBattle();
-    } else {
-      walking = true;
-      worldMap.walkTo(n.zoneIndex, n.nodeIndex, () => {
-        walking = false;
-        startBattle();
-      });
-    }
+  } else if (n && !n.endless && isNodeVisitable(campaign, n.zoneIndex, n.nodeIndex)) {
+    travel(nodeIndexOf(n.zoneIndex, n.nodeIndex));
   }
 });
 

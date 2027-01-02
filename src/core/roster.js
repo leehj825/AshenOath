@@ -1,9 +1,9 @@
 // 파티 로스터 영속: 전투 후 수집 -> 다음 전투 시작 시 복원 (순수)
-import { grantExp } from './growth.js';
+import { grantExp, expToNext } from './growth.js';
 import { applyEquipmentStats } from './equipment.js';
+import { CONFIG } from '../config.js';
 import { promote } from '../entities/promotions.js';
 import { setJobDirect } from './jobs.js';
-import { CONFIG } from '../config.js';
 
 // 팀 'player' 유닛의 성장 상태를 캡처 (사망 유닛 포함)
 export function collectRoster(units) {
@@ -32,9 +32,25 @@ export function collectRoster(units) {
     }));
 }
 
+// 새로 합류한 동료는 기존 일행의 평균 레벨에서 시작한다
+function catchUp(units, roster) {
+  if (roster.length === 0) return;
+  const average = Math.floor(roster.reduce((sum, e) => sum + (e.level ?? 1), 0) / roster.length);
+  for (const unit of units) {
+    if (unit.team !== 'player' || unit.npc || roster.some((e) => e.id === unit.id)) continue;
+    while (unit.level < Math.min(average, CONFIG.growth.maxLevel)) {
+      unit.exp = 0;
+      grantExp(unit, expToNext(unit.level));
+    }
+    unit.hp = unit.maxHp;
+    unit.mp = unit.maxMp;
+  }
+}
+
 // 저장된 로스터를 새로 생성된 유닛에 복원
 export function applyRoster(units, roster) {
   if (!roster) return;
+  catchUp(units, roster);
   for (const entry of roster) {
     const unit = units.find((u) => u.id === entry.id);
     if (!unit) continue;
@@ -48,7 +64,10 @@ export function applyRoster(units, roster) {
     if (entry.lost) unit.lost = [...entry.lost];
     if (entry.fusions != null) unit.fusions = entry.fusions;
     const target = entry.level ?? unit.level;
-    while (unit.level < target) grantExp(unit, CONFIG.growth.base);
+    while (unit.level < target && unit.level < CONFIG.growth.maxLevel) {
+      unit.exp = 0;
+      grantExp(unit, expToNext(unit.level));
+    }
     if (entry.branch) promote(unit, entry.branch);
     if (entry.equipment) {
       unit.equipment = entry.equipment;

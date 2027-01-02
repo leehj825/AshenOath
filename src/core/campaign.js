@@ -63,6 +63,38 @@ export function completeEndless(c) {
   }
 }
 
+export const nodeIndexOf = (zi, ni) => zi * NODES_PER_ZONE + ni;
+
+export function nodeAt(index) {
+  return { zoneIndex: Math.floor(index / NODES_PER_ZONE), nodeIndex: index % NODES_PER_ZONE };
+}
+
+// 월드맵에서 파티가 서 있는 노드 번호. 예전 저장에는 없으므로 마지막으로 깬 곳을 쓴다.
+export function partyPosition(c) {
+  if (Number.isInteger(c.at)) return c.at;
+  const last = c.cleared[c.cleared.length - 1];
+  if (!last) return 0;
+  const [zi, ni] = last.split('-').map(Number);
+  return nodeIndexOf(zi, ni);
+}
+
+// 걸어갈 수 있는 곳: 깬 곳과 지금의 목표
+export function isNodeVisitable(c, zi, ni) {
+  return c.cleared.includes(nodeId(zi, ni)) || isNodeAvailable(c, zi, ni);
+}
+
+// 그 권역에서 자유 전투를 할 때의 적 레벨: 파티 평균을 권역 범위 안으로
+export function skirmishAt(c, index, partyLevel) {
+  const { zoneIndex } = nodeAt(index);
+  const [lo, hi] = CONFIG.campaign.zoneLevels[zoneIndex];
+  return { zoneIndex, level: Math.max(lo, Math.min(hi, partyLevel)) };
+}
+
+export function averageLevel(c) {
+  const levels = (c.roster ?? []).filter((e) => !c.party || c.party.some((m) => m.charId === e.charId)).map((e) => e.level ?? 1);
+  return levels.length ? Math.round(levels.reduce((a, b) => a + b, 0) / levels.length) : 1;
+}
+
 export function isNodeAvailable(c, zi, ni) {
   return !c.finished && !c.endless && zi === c.zoneIndex && ni === c.nodeIndex;
 }

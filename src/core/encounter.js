@@ -4,8 +4,6 @@ import { CONFIG } from '../config.js';
 import { getZone } from '../entities/zones.js';
 import { pick, randInt, shuffle } from './rng.js';
 
-void randInt;
-
 function areaTiles() {
   const a = CONFIG.campaign.enemyArea;
   const tiles = [];
@@ -49,6 +47,18 @@ export function buildEncounter({ zoneIndex, nodeIndex, nodeType, scale }, rng) {
   }
 
   return { enemies: makeEnemies(zoneIndex, rng, { boss: isBoss, poolCount }), scale: effectiveScale };
+}
+
+// 자유 전투: 그 권역의 병종만, 보스 없이. 강함은 적 레벨의 스토리 전투에 맞춘다.
+export function buildSkirmish({ zoneIndex, level }, rng) {
+  const levels = CONFIG.campaign.storyLevels;
+  // 같은 레벨 근처의 스토리 일반전 배율을 빌려 조금 약하게 한다
+  let node = 0;
+  levels.forEach((l, i) => { if (i % 3 !== 2 && l <= level) node = i; });
+  const zone = Math.floor(node / 3);
+  const scale = (1 + CONFIG.campaign.zoneScale * zone + (CONFIG.campaign.normalZoneBonus[zone] ?? 0));
+  const count = 3 + randInt(rng, 0, 1) + Math.floor(zoneIndex / 2);
+  return { enemies: makeEnemies(zoneIndex, rng, { boss: false, poolCount: count }), scale, storyScale: CONFIG.campaign.storyScale[node] * 0.9 };
 }
 
 export function buildEndlessEncounter(depth, rng) {

@@ -54,7 +54,7 @@ describe('setupBattle endless', () => {
 });
 
 describe('setupBattle boss & scaling', () => {
-  it('boss node (after 2 nodes): ogre with maxHp 80, scale 1', () => {
+  it('boss node (after 2 nodes): ogre with base maxHp 80 times the story scale', () => {
     const c = createCampaign();
     completeNode(c);
     completeNode(c);
@@ -62,7 +62,7 @@ describe('setupBattle boss & scaling', () => {
     const s = setupBattle(c, makeRng(1), 1);
     const ogre = s.units.find((u) => u.classId === 'ogre');
     expect(ogre).toBeTruthy();
-    expect(ogre.maxHp).toBe(80);
+    expect(ogre.maxHp).toBe(Math.round(80 * CONFIG.campaign.storyScale[2]));
   });
 
   it('zone 4 enemies have maxHp greater than base class maxHp', () => {

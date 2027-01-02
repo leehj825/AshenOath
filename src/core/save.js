@@ -46,6 +46,8 @@ export function loadCampaign(storage) {
   }
   if (!isValid(parsed)) return null;
   if (!Array.isArray(parsed.inventory)) parsed.inventory = [];
+  // 예전 무한 회랑은 아이템을 id 대신 통째로 넣었다
+  parsed.inventory = parsed.inventory.map((it) => (typeof it === 'string' ? it : it?.id)).filter(Boolean);
   if (Array.isArray(parsed.roster)) dedupeEquipment(parsed.roster, parsed.inventory);
   if (!Array.isArray(parsed.relics)) parsed.relics = [];
   if (!parsed.bonds || typeof parsed.bonds !== 'object') parsed.bonds = {};

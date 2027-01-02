@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CONFIG } from '../config.js';
 import { ZONES } from '../entities/zones.js';
-import { isNodeAvailable, nodeId } from '../core/campaign.js';
+import { isNodeAvailable, nodeId, nodeAt, partyPosition } from '../core/campaign.js';
 import { buildFigure } from '../entities/rig/figure.js';
 import { createHeroFigure } from '../entities/heroModels.js';
 import { compile, sample } from '../core/mocap.js';
@@ -483,6 +483,9 @@ export function createWorldMap(scene, api) {
     }
     if (!anchor) anchor = nodes[0];
     if (!anchor) return null;
+
+    const standing = nodeAt(partyPosition(campaign));
+    anchor = nodes.find(n => n.userData.zoneIndex === standing.zoneIndex && n.userData.nodeIndex === standing.nodeIndex) ?? anchor;
 
     const party = new THREE.Group();
     party.name = 'worldParty';
