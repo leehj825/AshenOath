@@ -1,7 +1,7 @@
 // 숲·지하묘지·요새·왕좌의 구조물과 바다. 좌표는 1200px 평면도 기준.
 import * as THREE from 'three';
 import { at, ROAD_POINTS, MODEL_NODES, MODEL_ENDLESS } from '../worldModelLayout.js';
-import { sample, REGIONS, DESERT_COAST, PX, hash } from './terrain.js';
+import { sample, REGIONS, DESERT_COAST, PX, BASE, hash } from './terrain.js';
 import { rng, canvas, toTexture, rockTexture, brickTexture, woodTexture } from './textures.js';
 
 // 길·노드에서 월드 거리로 얼마나 떨어졌는지
@@ -28,7 +28,9 @@ export function buildProps() {
     gray: std({ map: stoneTex, color: 0x99938a }), basalt: std({ map: stoneTex, color: 0x50342f }),
     fortWall: std({ map: brick, color: 0xb39286 }), fortCap: std({ map: brick, color: 0x8c6b62 }),
     wood: std({ map: wood }), trunk: std({ map: wood, color: 0x9a7b66 }),
-    leaf: std({ color: 0x4f7030 }), leaf2: std({ color: 0x668a36 }), pine: std({ color: 0x2f5a3a }),
+    leaf: std({ color: 0x4f7030 }), leaf2: std({ color: 0x73963a }), leaf3: std({ color: 0x8a8f34 }), leaf4: std({ color: 0x355628 }),
+    pine: std({ color: 0x2f5a3a }), moss: std({ color: 0x556b2f }), cap: std({ color: 0xb4432f }), pale: std({ color: 0xe8dfc4 }),
+    bloom: std({ color: 0xffffff }),
     dark: std({ color: 0x1c1418 }), roof: std({ color: 0x4a5c58 }), thatch: std({ color: 0x7a5a34 }),
     obsidian: std({ map: stoneTex, color: 0x6a4e88 }),
     crystal: std({ color: 0xb070ff, emissive: 0x8a30e0, emissiveIntensity: 1.1 }),
@@ -50,6 +52,7 @@ export function buildProps() {
     spike: new THREE.ConeGeometry(0.5, 1, 5),
     cyl: new THREE.CylinderGeometry(0.4, 0.5, 1, 6),
     crystal: new THREE.OctahedronGeometry(0.5),
+    lump: new THREE.DodecahedronGeometry(0.5),
   };
   // 바닥 기준 상자: 평면도 (px, py), 높이 y에서 w×h×d
   const box = (px, py, y, w, h, d, mat, ry = 0) => {
@@ -76,7 +79,7 @@ export function buildProps() {
     mesh.castShadow = mesh.receiveShadow = true;
     group.add(mesh);
   };
-  const trunks = [], leaves = [], leaves2 = [], pines = [];
+  const trunks = [], leaves = [], leaves2 = [], leaves3 = [], leaves4 = [], pines = [];
   const occupied = [];
   const free = (px, py, gap) => {
     const [x, z] = at([px, py]);
@@ -85,15 +88,154 @@ export function buildProps() {
     return [x, z];
   };
   const LABEL_SPOTS = [[290, 340]];
-  for (let i = 0; i < 5000 && occupied.length < 230; i++) {
+  const claim = (px, py, gap) => { const [x, z] = at([px, py]); occupied.push([x, z, gap]); };
+  const stoneLump = (px, py, y, s, mat = M.gray) => {
+    const [x, z] = at([px, py]);
+    const m = add(GEO.lump, mat, x, y + s * 0.4, z, r() * 6);
+    m.scale.set(s, s * (0.7 + r() * 0.5), s);
+    m.rotation.x = (r() - 0.5) * 0.5;
+  };
+  const stick = (a, b, rad, mat) => {
+    const d = b.clone().sub(a);
+    const m = add(GEO.cyl, mat, 0, 0, 0);
+    m.position.copy(a).addScaledVector(d, 0.5);
+    m.scale.set(rad * 2, d.length(), rad * 2);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+  };
+  const vec = (px, py, y) => { const [x, z] = at([px, py]); return new THREE.Vector3(x, y, z); };
+
+  // 거목: 굵은 줄기, 드러난 뿌리, 비틀린 가지 끝의 잎 뭉치
+  for (const [px, py, s] of [[318, 268, 1.15], [455, 322, 1.3], [430, 150, 1.05], [262, 408, 1.1], [516, 262, 1], [476, 396, 0.95]]) {
+    const y = ground(px, py), base = vec(px, py, y);
+    claim(px, py, 2.6);
+    const fork = base.clone().add(new THREE.Vector3((r() - 0.5) * 0.3, 1.25 * s, (r() - 0.5) * 0.3));
+    stick(base, fork, 0.27 * s, M.trunk);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2 + r();
+      stick(base.clone().setY(y + 0.4 * s), base.clone().add(new THREE.Vector3(Math.cos(a) * 0.6 * s, -0.03, Math.sin(a) * 0.6 * s)), 0.09 * s, M.trunk);
+      const elbow = fork.clone().add(new THREE.Vector3(Math.cos(a) * 0.55 * s, (0.25 + r() * 0.5) * s, Math.sin(a) * 0.55 * s));
+      const tip = elbow.clone().add(new THREE.Vector3(Math.cos(a + 0.6) * 0.4 * s, (0.2 + r() * 0.4) * s, Math.sin(a + 0.6) * 0.4 * s));
+      stick(fork, elbow, 0.11 * s, M.trunk);
+      stick(elbow, tip, 0.06 * s, M.trunk);
+      if (i % 5 === 4) continue; // 한 가지는 앙상하게
+      const leaf = i % 2 ? M.leaf4 : M.moss;
+      for (const [dx, dy, dz, k] of [[0, 0.12, 0, 0.75], [0.25, -0.04, 0.15, 0.45], [-0.2, 0.02, -0.22, 0.4]]) {
+        const m = add(GEO.box, leaf, tip.x + dx * s, tip.y + dy * s, tip.z + dz * s, r());
+        m.scale.set(k * s, k * 0.62 * s, k * s);
+      }
+    }
+  }
+
+  // 돌 사당: 기단, 기둥, 층진 지붕, 불 켜진 문
+  const shrine = (px, py, s) => {
+    const y = ground(px, py);
+    claim(px, py, 2.1 * s);
+    box(px, py, y, 1.5 * s, 0.14, 1.3 * s, M.gray);
+    box(px, py, y + 0.14, 1.15 * s, 0.12, s, M.stone);
+    box(px, py - 2, y + 0.26, 0.8 * s, 0.75 * s, 0.65 * s, M.gray);
+    for (const dx of [-0.46, 0.46]) shape(GEO.cyl, px + (dx * s) / PX, py + (0.3 * s) / PX, y + 0.26, 0.17 * s, 0.75 * s, 0.17 * s, M.stone);
+    box(px, py, y + 0.26 + 0.75 * s, 1.25 * s, 0.14, 1.05 * s, M.stone);
+    shape(GEO.cone, px, py, y + 0.4 + 0.75 * s, 1.5 * s, 0.5 * s, 1.3 * s, M.roof, Math.PI / 4);
+    box(px, py - 2 + (0.33 * s) / PX, y + 0.26, 0.26 * s, 0.45 * s, 0.05, M.window);
+    for (const dx of [-0.75, 0.75]) {
+      shape(GEO.cyl, px + (dx * s) / PX, py + (0.65 * s) / PX, y, 0.16, 0.42, 0.16, M.stone);
+      box(px + (dx * s) / PX, py + (0.65 * s) / PX, y + 0.42, 0.14, 0.16, 0.14, M.window);
+    }
+    for (let i = 0; i < 14; i++) stoneLump(px + (r() - 0.5) * 54 * s, py + (r() - 0.5) * 46 * s, y - 0.05, 0.08 + r() * 0.12, M.mossStone);
+  };
+  shrine(447, 402, 1); shrine(232, 420, 1.15); shrine(506, 150, 1); shrine(262, 476, 0.85);
+
+  // 무너진 석벽과 기둥
+  for (const [px, py] of [[284, 300], [494, 578], [196, 545], [404, 210]]) {
+    const y = ground(px, py);
+    claim(px, py, 2);
+    for (let i = -2; i <= 2; i++) box(px + i * 9, py + (r() - 0.5) * 4, y, 0.34, 0.2 + r() * 0.6, 0.3, r() < 0.5 ? M.mossStone : M.gray, (r() - 0.5) * 0.2);
+    for (const [dx, dy] of [[-22, 16], [20, 18]]) {
+      const h = 0.4 + r() * 0.7;
+      shape(GEO.cyl, px + dx, py + dy, y, 0.26, h, 0.26, M.stone);
+      box(px + dx, py + dy, y + h, 0.34, 0.1, 0.34, M.stone);
+    }
+    for (let i = 0; i < 7; i++) stoneLump(px + (r() - 0.5) * 60, py + (r() - 0.5) * 40, y - 0.05, 0.1 + r() * 0.14, M.mossStone);
+  }
+
+  // 옛 묘지
+  claim(340, 476, 2.2);
+  for (let i = 0; i < 12; i++) {
+    const px = 320 + (i % 4) * 14 + r() * 4, py = 458 + Math.floor(i / 4) * 16 + r() * 4, y = ground(px, py);
+    box(px, py, y, 0.22, 0.3 + r() * 0.22, 0.09, M.gray, (r() - 0.5) * 0.35);
+  }
+
+  // 회색 바위 무더기
+  for (const [px, py, s] of [[216, 352, 0.75], [388, 112, 0.9], [556, 132, 0.6], [208, 462, 0.5], [336, 214, 0.7], [522, 505, 0.55], [330, 522, 0.45]]) {
+    const y = ground(px, py);
+    claim(px, py, 1.8 * s + 0.6);
+    stoneLump(px, py, y - 0.1, s);
+    for (let i = 0; i < 6; i++) stoneLump(px + (r() - 0.5) * 44 * s, py + (r() - 0.5) * 44 * s, y - 0.05, s * (0.25 + r() * 0.4));
+  }
+
+  // 개울가 돌
+  for (const [ax, ay, bx, by] of [[346, 268, 372, 330], [372, 330, 394, 398], [394, 398, 392, 450], [418, 396, 416, 458], [392, 320, 418, 396], [346, 516, 374, 526]]) {
+    for (let i = 0; i < 9; i++) {
+      const px = ax + ((bx - ax) * i) / 9 + (r() - 0.5) * 10, py = ay + ((by - ay) * i) / 9 + (r() - 0.5) * 8;
+      stoneLump(px, py, ground(px, py) - 0.06, 0.07 + r() * 0.13, r() < 0.4 ? M.mossStone : M.gray);
+    }
+  }
+
+  // 길가의 등불 기둥과 울타리
+  {
+    let travelled = 0, count = 0;
+    for (let i = 1; i < ROAD_POINTS.length; i++) {
+      const a = ROAD_POINTS[i - 1], b = ROAD_POINTS[i];
+      const len = Math.hypot(b.x - a.x, b.z - a.z);
+      for (let d = 0; d < len; d += 0.5, travelled += 0.5) {
+        const nx = -(b.z - a.z) / len, nz = (b.x - a.x) / len, side = count % 2 ? 1 : -1;
+        const x = a.x + ((b.x - a.x) * d) / len + nx * 0.7 * side, z = a.z + ((b.z - a.z) * d) / len + nz * 0.7 * side;
+        const px = x / PX + 600, py = z / PX + 600, c = sample(px, py);
+        if (!c || c.water || c.mat !== 'forest' || nodeDistance(x, z) < 1.8 || roadDistance(x, z) < 0.55) continue;
+        if (travelled % 4 < 0.5) {
+          count += 1;
+          stick(vec(px, py, c.h), vec(px, py, c.h + 0.7), 0.04, M.wood);
+          box(px, py, c.h + 0.7, 0.15, 0.17, 0.15, M.window);
+          box(px, py, c.h + 0.87, 0.22, 0.06, 0.22, M.dark);
+          occupied.push([x, z, 0.6]);
+        } else if (travelled % 16 < 3) {
+          stick(vec(px, py, c.h), vec(px, py, c.h + 0.32), 0.035, M.wood);
+          box(px, py, c.h + 0.2, 0.42, 0.05, 0.05, M.wood, Math.atan2(-(b.z - a.z), b.x - a.x));
+          occupied.push([x, z, 0.5]);
+        }
+      }
+    }
+  }
+
+  // 사막에서 숲으로 오르는 계단의 문기둥
+  for (const dx of [-26, 26]) {
+    box(467 + dx, 650, BASE.forest, 0.32, 0.75, 0.32, M.gray);
+    shape(GEO.cone, 467 + dx, 650, BASE.forest + 0.75, 0.46, 0.25, 0.46, M.stone, Math.PI / 4);
+  }
+
+  // 쓰러진 통나무와 그루터기
+  for (let i = 0; i < 300 && i >= 0; i++) {
+    const px = 180 + r() * 360, py = 150 + r() * 460, c = sample(px, py);
+    if (!c || c.water || c.mat !== 'forest') continue;
+    const p = free(px, py, 0.8);
+    if (!p || r() < 0.86) continue;
+    occupied.push([p[0], p[1], 0.8]);
+    if (r() < 0.5) {
+      const a = r() * Math.PI, dx = Math.cos(a) * 9, dy = Math.sin(a) * 9;
+      stick(vec(px - dx, py - dy, c.h + 0.11), vec(px + dx, py + dy, c.h + 0.11), 0.11, M.trunk);
+    } else shape(GEO.cyl, px, py, c.h, 0.34, 0.22, 0.34, M.trunk);
+  }
+  for (let i = 0, planted = 0; i < 7000 && planted < 210; i++) {
     const px = 170 + r() * 830, py = 60 + r() * 600;
     const c = sample(px, py);
     if (!c || c.peak || c.water || (c.mat !== 'forest' && c.mat !== 'north')) continue;
     if (c.mat === 'north' && r() < 0.6) continue;
     if ([[-12, 0], [12, 0], [0, -12], [0, 12]].some(([dx, dy]) => (sample(px + dx, py + dy)?.h ?? -1) < c.h - 0.4)) continue;
     if (LABEL_SPOTS.some(([lx, ly]) => Math.hypot(px - lx, py - ly) < 22)) continue;
+    if (Math.sin(px * 0.045) * Math.sin(py * 0.052) > 0.55) continue; // 빈터
     const p = free(px, py, 0.9);
     if (!p) continue;
+    planted += 1;
     const [x, z] = p;
     occupied.push([x, z, 0.9]);
     const y = c.h, s = 0.75 + r() * 0.45;
@@ -102,7 +244,7 @@ export function buildProps() {
     if (conifer) {
       for (let k = 0; k < 3; k++) pines.push([x, y + (0.55 + k * 0.34) * s, z, (0.95 - k * 0.24) * s, 0.55 * s, (0.95 - k * 0.24) * s, Math.PI / 4]);
     } else {
-      const list = r() < 0.5 ? leaves : leaves2;
+      const list = [leaves, leaves2, leaves, leaves3, leaves4][(r() * 5) | 0];
       const ry = r() * 1.5;
       list.push([x, y + 0.75 * s, z, 0.85 * s, 0.55 * s, 0.85 * s, ry]);
       list.push([x + (r() - 0.5) * 0.25, y + 1.12 * s, z + (r() - 0.5) * 0.25, 0.55 * s, 0.35 * s, 0.55 * s, ry]);
@@ -112,44 +254,49 @@ export function buildProps() {
   inst(GEO.cyl, M.trunk, trunks);
   inst(canopy[0], M.leaf, leaves);
   inst(canopy[0], M.leaf2, leaves2);
+  inst(canopy[0], M.leaf3, leaves3);
+  inst(canopy[0], M.leaf4, leaves4);
   inst(GEO.cone, M.pine, pines);
 
-  // 고목: 뒤틀린 큰 나무
-  const limb = (from, dir, len, rad, depth) => {
-    const to = from.clone().addScaledVector(dir, len);
-    const m = add(GEO.cyl, M.trunk, 0, 0, 0);
-    m.position.copy(from).lerp(to, 0.5);
-    m.scale.set(rad * 2, len, rad * 2);
-    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-    if (depth <= 0) return to;
-    for (let i = 0; i < 3; i++) {
-      const d = dir.clone().add(new THREE.Vector3(r() - 0.5, r() * 0.5 - 0.1, r() - 0.5).multiplyScalar(1.7)).normalize();
-      limb(to, d, len * 0.7, rad * 0.6, depth - 1);
-    }
-    return to;
-  };
-  for (const [px, py] of [[352, 338], [455, 318], [420, 262], [300, 402]]) {
+  // 덤불·풀·꽃·버섯: 빈 땅을 채운다
+  const bushes = [], tufts = [], blooms = [], stems = [], caps = [];
+  for (let i = 0; i < 9000; i++) {
+    const px = 170 + r() * 900, py = 60 + r() * 640, c = sample(px, py);
+    if (!c || c.water || c.peak || (c.mat !== 'forest' && c.mat !== 'north')) continue;
     const [x, z] = at([px, py]);
-    limb(new THREE.Vector3(x, ground(px, py), z), new THREE.Vector3(0.05, 1, 0).normalize(), 1.5, 0.24, 2); // 잎 없는 가지
-  }
-  // 풀숲 사이 작은 사당
-  const shrine = (px, py) => {
-    const y = ground(px, py);
-    box(px, py, y, 1.1, 0.2, 1.1, M.gray);
-    box(px, py, y + 0.2, 0.75, 0.75, 0.75, M.gray);
-    shape(GEO.cone, px, py, y + 0.95, 1.25, 0.5, 1.25, M.roof, Math.PI / 4);
-    box(px, py + 17, y + 0.22, 0.22, 0.38, 0.05, M.window);
-  };
-  shrine(447, 398); shrine(372, 522);
-  // 협곡의 나무다리
-  const bridge = (px0, px1, py, y) => {
-    for (let px = px0; px <= px1; px += 4.5) box(px, py, y - 0.08 + r() * 0.03, 0.17, 0.09, 1.1, M.wood);
-    for (const dy of [-13, 13]) {
-      box((px0 + px1) / 2, py + dy, y + 0.38, (px1 - px0) * PX + 0.2, 0.07, 0.07, M.wood);
-      for (let px = px0; px <= px1; px += 12) box(px, py + dy, y - 0.6, 0.11, 1.05, 0.11, M.wood);
+    if (roadDistance(x, z) < 0.6 || nodeDistance(x, z) < 1.4) continue;
+    const roll = r();
+    if (roll < 0.09 && bushes.length < 330) {
+      const s = 0.14 + r() * 0.16;
+      bushes.push([x, c.h + s * 0.6, z, s * 2, s * 1.4, s * 2, r() * 3]);
+    } else if (roll < 0.62 && tufts.length < 2600) {
+      for (let k = 0; k < 3; k++) tufts.push([x + (r() - 0.5) * 0.25, c.h + 0.09, z + (r() - 0.5) * 0.25, 0.07, 0.18 + r() * 0.14, 0.07, r() * 3]);
+    } else if (roll < 0.72 && blooms.length < 420) {
+      for (let k = 0; k < 4; k++) blooms.push([x + (r() - 0.5) * 0.4, c.h + 0.07, z + (r() - 0.5) * 0.4, 0.07, 0.07, 0.07, r()]);
+    } else if (roll > 0.985 && caps.length < 60) {
+      stems.push([x, c.h + 0.08, z, 0.08, 0.16, 0.08, 0]);
+      caps.push([x, c.h + 0.19, z, 0.24, 0.14, 0.24, 0]);
     }
-  };
-  bridge(536, 576, 622, 1.05);
+  }
+  inst(GEO.lump, M.leaf2, bushes);
+  inst(GEO.cone, M.moss, tufts);
+  inst(GEO.box, M.bloom, blooms.filter((_, i) => i % 3 === 0));
+  inst(GEO.box, std({ color: 0xf2d24a }), blooms.filter((_, i) => i % 3 === 1));
+  inst(GEO.box, std({ color: 0xc58bd8 }), blooms.filter((_, i) => i % 3 === 2));
+  inst(GEO.cyl, M.pale, stems);
+  inst(GEO.cone, M.cap, caps);
+
+  // 협곡의 나무다리: 숲에서 지하묘지로 내려간다
+  {
+    const y = (px) => BASE.forest + ((BASE.crypt - BASE.forest) * (px - 536)) / 42;
+    for (let px = 534; px <= 580; px += 4.5) box(px, 622, y(px) - 0.08, 0.2, 0.09, 1.15, M.wood);
+    for (const dy of [-13, 13]) {
+      for (let px = 536; px <= 578; px += 10.5) {
+        box(px, 622 + dy, y(px) - 1.2, 0.12, 1.65, 0.12, M.wood);
+        if (px < 570) box(px + 5, 622 + dy, y(px + 5) + 0.36, 11 * PX, 0.07, 0.07, M.wood);
+      }
+    }
+  }
 
   // ---------- 가라앉은 지하묘지 ----------
   const arch = (px, py, y, w, ry, mat = M.mossStone) => {
@@ -174,10 +321,10 @@ export function buildProps() {
     box(px, py, y + 1.46, w * 0.5, 0.16, d * 0.55, M.roof);
     box(px, py + (d * 0.1) / PX, y + 0.2, 0.36, 0.6, 0.06, M.dark);
   };
-  temple(740, 478, 2.4, 2, 1.3);
-  temple(678, 478, 1.9, 1.3, 1);
-  temple(793, 560, 1.9, 1.1, 1);
-  temple(640, 425, 0.9, 1.2, 1);
+  temple(740, 478, ground(740, 478), 2, 1.3);
+  temple(678, 478, ground(678, 478), 1.3, 1);
+  temple(793, 560, ground(793, 560), 1.1, 1);
+  temple(640, 425, BASE.crypt, 1.2, 1);
   for (const [px, py, w, ry] of [[700, 452, 1.8, 0], [780, 455, 1.5, 0], [668, 548, 1.2, 1.57], [806, 515, 1.2, 1.57], [600, 562, 1.3, 0.3], [600, 690, 1.3, 1.2], [775, 660, 1.4, 0], [622, 500, 1.1, 1.2]]) {
     arch(px, py, ground(px, py), w, ry);
   }
@@ -194,9 +341,9 @@ export function buildProps() {
       box(px, py, c.h + h + 0.4, 0.36, 0.12, 0.36, M.stone);
     } else box(px, py, c.h - (c.water ? 0.25 : 0), 0.18 + r() * 0.35, h, 0.18 + r() * 0.2, r() < 0.5 ? M.mossStone : M.stone, r() * 0.4);
   }
-  box(596, 712, 0.1, 0.7, 0.4, 0.7, M.stone); // 물속 오벨리스크
-  box(596, 712, 0.5, 0.34, 1.3, 0.34, M.mossStone);
-  shape(GEO.cone, 596, 712, 1.8, 0.48, 0.35, 0.48, M.mossStone, Math.PI / 4);
+  box(596, 712, BASE.crypt - 0.8, 0.7, 0.4, 0.7, M.stone); // 물속 오벨리스크
+  box(596, 712, BASE.crypt - 0.4, 0.34, 1.3, 0.34, M.mossStone);
+  shape(GEO.cone, 596, 712, BASE.crypt + 0.9, 0.48, 0.35, 0.48, M.mossStone, Math.PI / 4);
   
   // ---------- 불씨 요새 ----------
   const flames = [];
@@ -233,20 +380,21 @@ export function buildProps() {
       box(a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, y + h + 0.12, 0.24, 0.2, 0.46, M.fortCap, ry);
     }
   };
+  const FU = ground(815, 775); // 윗성 대지 높이
   // 윗성: 아랫길 쪽에 문을 낸 성벽과 본성
-  for (const [a, b] of [[[752, 724], [876, 724]], [[752, 724], [752, 826]], [[876, 724], [876, 826]], [[752, 826], [797, 826]], [[833, 826], [876, 826]]]) wall(a, b, 1.9, 0.8);
-  for (const [px, py] of [[752, 724], [876, 724], [752, 826], [876, 826]]) tower(px, py, 1.9, 0.9, 1.5);
-  tower(797, 826, 1.9, 0.5, 1.2); tower(833, 826, 1.9, 0.5, 1.2);
-  box(815, 744, 1.9, 2.4, 1.5, 1.2, M.fortWall); // 본성
-  box(815, 744, 3.4, 2.6, 0.18, 1.4, M.fortCap);
-  crenels(815, 744, 3.58, 2.6, 1.4, M.fortCap);
-  tower(815, 736, 3.4, 0.8, 0.8);
-  for (const px of [792, 815, 838]) box(px, 767, 2.35, 0.22, 0.42, 0.04, M.window);
+  for (const [a, b] of [[[752, 724], [876, 724]], [[752, 724], [752, 826]], [[876, 724], [876, 826]], [[752, 826], [797, 826]], [[833, 826], [876, 826]]]) wall(a, b, FU, 0.8);
+  for (const [px, py] of [[752, 724], [876, 724], [752, 826], [876, 826]]) tower(px, py, FU, 0.9, 1.5);
+  tower(797, 826, FU, 0.5, 1.2); tower(833, 826, FU, 0.5, 1.2);
+  box(815, 744, FU, 2.4, 1.5, 1.2, M.fortWall); // 본성
+  box(815, 744, FU + 1.5, 2.6, 0.18, 1.4, M.fortCap);
+  crenels(815, 744, FU + 1.68, 2.6, 1.4, M.fortCap);
+  tower(815, 736, FU + 1.5, 0.8, 0.8);
+  for (const px of [792, 815, 838]) box(px, 767, FU + 0.45, 0.22, 0.42, 0.04, M.window);
   // 바깥 성곽
   const outer = [[655, 866], [628, 866], [592, 900], [592, 1000], [645, 1046]];
   for (let i = 1; i < outer.length; i++) wall(outer[i - 1], outer[i], ground(...outer[i]), 0.65);
   for (const [px, py] of [[655, 866], [592, 900], [592, 960], [645, 1046]]) tower(px, py, ground(px, py), 0.75, 1.15);
-  wall([806, 1012], [806, 1072], 1, 0.65); tower(806, 1012, 1, 0.65, 1.05); tower(806, 1072, 1, 0.65, 1.05);
+  wall([806, 1012], [806, 1072], BASE.fort, 0.65); tower(806, 1012, BASE.fort, 0.65, 1.05); tower(806, 1072, BASE.fort, 0.65, 1.05);
   for (const [px, py] of [[722, 890], [850, 905], [640, 985], [780, 1048], [706, 1112], [806, 800], [826, 870]]) brazier(px, py, ground(px, py));
   for (const [px, py] of [[632, 900], [650, 945]]) { // 성 안 오두막
     const y = ground(px, py);
@@ -267,7 +415,7 @@ export function buildProps() {
     spikes(px, py, c.h, 0.25 + r() * 0.35, 0.25 + r() * 0.7, M.basalt);
   }
   // 남쪽 용암 폭포
-  for (const [w, mat, z] of [[0.75, M.flame, 0], [0.34, M.ember, 1.5]]) box(724, 1130 + z, -0.1, w, 0.68, 0.14, mat);
+  for (const [w, mat, z] of [[0.75, M.flame, 0], [0.34, M.ember, 1.5]]) box(724, 1130 + z, -0.1, w, BASE.fort + 0.14, 0.14, mat);
 
   // ---------- 잿빛 왕좌 ----------
   const crystal = (px, py, y, s) => {
@@ -275,20 +423,23 @@ export function buildProps() {
     m.rotation.set((r() - 0.5) * 0.5, r() * 3, (r() - 0.5) * 0.5);
     m.castShadow = false;
   };
-  const ty = 3.4;
+  const ty = ground(995, 745);
   box(995, 742, ty, 1.7, 0.35, 1.5, M.obsidian);
   box(995, 736, ty + 0.35, 1.2, 0.3, 1, M.obsidian);
-  box(995, 726, ty + 0.65, 0.8, 1.7, 0.4, M.dark); // 왕좌 등받이
-  for (const dx of [-24, 0, 24]) shape(GEO.cone, 995 + dx, 726, ty + 2.35, 0.34, dx ? 0.9 : 1.4, 0.34, M.obsidian, Math.PI / 4);
-  crystal(995, 732, ty + 1.15, 0.85);
+  box(995, 722, ty + 0.65, 1.1, 2.6, 0.55, M.obsidian); // 왕좌 뒤 첨탑
+  box(995, 722, ty + 3.25, 0.75, 1.1, 0.45, M.obsidian);
+  for (const dx of [-30, 0, 30]) {
+    const base = ty + (dx ? 2.2 : 4.35);
+    if (dx) box(995 + dx, 722, ty, 0.42, 2.2, 0.42, M.obsidian);
+    shape(GEO.cone, 995 + dx, 722, base, dx ? 0.65 : 0.95, dx ? 1.5 : 2.2, dx ? 0.65 : 0.95, M.obsidian, Math.PI / 4);
+  }
+  box(995, 734, ty + 0.65, 0.7, 0.9, 0.2, M.dark);
+  crystal(995, 736, ty + 1.9, 1.5);
+  crystal(995, 722, ty + 6.5, 0.8);
   for (const [dx, dy, h] of [[-38, -14, 2.1], [38, -14, 2.4], [-40, 30, 1.4], [40, 30, 1.5]]) {
     box(995 + dx, 745 + dy, ty - 1, 0.55, h + 1, 0.55, M.obsidian);
     shape(GEO.cone, 995 + dx, 745 + dy, ty + h, 0.75, 1, 0.75, M.obsidian, Math.PI / 4);
     crystal(995 + dx, 745 + dy, ty + h + 0.95, 0.4);
-  }
-  for (const [px0, py0, py1, y0, y1, w] of [[995, 815, 783, 2, 2.6, 1.2], [995, 778, 768, 2.6, 3.4, 1], [960, 880, 854, 1.5, 2, 0.9]]) {
-    const n = 5;
-    for (let i = 0; i < n; i++) box(px0, py0 + ((py1 - py0) * i) / (n - 1), y0 - 0.2, w, ((y1 - y0) * (i + 1)) / n + 0.2, ((py0 - py1) * PX) / n + 0.08, M.obsidian);
   }
   for (const [px, py] of [[955, 806], [1008, 806], [925, 868], [1018, 848], [905, 905], [1000, 905], [948, 968], [1035, 800], [885, 948]]) {
     const y = ground(px, py);

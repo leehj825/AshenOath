@@ -1,7 +1,7 @@
 // 숲·지하묘지·요새·왕좌의 지형: 색과 길을 한 장에 굽고, 평평한 대지와 각진 절벽으로 세운다.
 import * as THREE from 'three';
 import { at, ROAD_POINTS } from '../worldModelLayout.js';
-import { REGIONS, PLATFORMS, STAIRS, POOLS, LAVA, PEAKS, BASE, PX, inside, toPx, hash } from './terrain.js';
+import { REGIONS, PLATFORMS, STAIRS, stairHeight, POOLS, LAVA, PEAKS, BASE, PX, inside, toPx, hash } from './terrain.js';
 import { rng, canvas, toTexture, grain, blotches, strataTexture, rockTexture, brickTexture } from './textures.js';
 
 const ORDER = ['north', 'forest', 'crypt', 'throne', 'fort'];
@@ -72,6 +72,12 @@ function bake() {
   x.lineJoin = x.lineCap = 'round';
   for (const p of LAVA) {
     for (const [width, style] of [[22, 'rgba(255,110,20,.18)'], [12, 'rgba(255,120,20,.35)'], [5, 'rgba(30,12,8,.9)']]) {
+      x.strokeStyle = style; x.lineWidth = width * k; path(p); x.stroke();
+    }
+  }
+  // 숲의 물가: 젖은 흙과 모래 둑
+  for (const p of POOLS.filter((q) => inside(REGIONS.forest, q[0][0], q[0][1]))) {
+    for (const [width, style] of [[15, 'rgba(190,165,110,.7)'], [7, 'rgba(60,45,28,.85)']]) {
       x.strokeStyle = style; x.lineWidth = width * k; path(p); x.stroke();
     }
   }
@@ -158,18 +164,26 @@ export function buildTerrainMesh() {
     const edge = p.straight ? p.poly : jag(p.poly, r, 5, 14);
     add(slab(edge, BASE[p.region] - 0.1, p.h, rect, 0.07), [top, p.straight ? masonry[p.region] : side[p.region]]);
   }
-  // 계단
+  // 계단 (다리 구간은 props의 나무다리가 대신한다)
   const step = std({ color: 0xffffff, map: brick, bumpMap: brick, bumpScale: 2 });
-  for (const [sx, y0, y1, hi, lo, w] of STAIRS) {
-    const n = Math.max(4, Math.round((hi - lo) / 0.14));
+  for (const st of STAIRS) {
+    if (st.bridge) continue;
+    const cx = (st.x0 + st.x1) / 2, cy = (st.y0 + st.y1) / 2;
+    const region = ORDER.filter((n) => inside(REGIONS[n], cx, cy)).pop() ?? 'fort';
     const mat = step.clone();
-    const region = sx > 900 ? 'throne' : sx > 800 ? 'fort' : 'crypt';
     mat.color.set(CLIFF[region]).multiplyScalar(1.6);
+    const alongX = st.axis === 'x';
+    const len = alongX ? st.x1 - st.x0 : st.y1 - st.y0;
+    const low = Math.min(st.from, st.to);
+    const n = Math.max(4, Math.round(Math.abs(st.from - st.to) / 0.14));
     for (let i = 0; i < n; i++) {
-      const h = hi - ((hi - lo) * i) / n - lo + 0.1;
-      const m = add(new THREE.BoxGeometry(w, h, ((y1 - y0) * PX) / n + 0.02), mat);
-      const [x, z] = at([sx, y0 + ((i + 0.5) * (y1 - y0)) / n]);
-      m.position.set(x, lo - 0.1 + h / 2, z);
+      const t = (i + 0.5) / n;
+      const px = alongX ? st.x0 + len * t : cx, py = alongX ? cy : st.y0 + len * t;
+      const h = stairHeight(st, px, py) - low + 0.5;
+      const along = (len * PX) / n + 0.02, across = (alongX ? st.y1 - st.y0 : st.x1 - st.x0) * PX;
+      const m = add(new THREE.BoxGeometry(alongX ? along : across, h, alongX ? across : along), mat);
+      const [x, z] = at([px, py]);
+      m.position.set(x, low - 0.5 + h / 2, z);
     }
   }
   const surface = (poly, y, mat) => {
@@ -180,7 +194,11 @@ export function buildTerrainMesh() {
     return m;
   };
   const water = std({ color: 0x2a7f88, emissive: 0x08282c, roughness: 0.15, metalness: 0.15, transparent: true, opacity: 0.86 });
-  POOLS.forEach((p, i) => surface(jag(p, r, 6), (i === 0 ? BASE.forest : BASE.crypt) + 0.035, water));
+  for (const p of POOLS) {
+    const [cx, cy] = [0, 1].map((k) => p.reduce((sum, q) => sum + q[k], 0) / p.length);
+    const base = inside(REGIONS.forest, cx, cy) ? BASE.forest : BASE.crypt;
+    surface(jag(p, r, 6), base + 0.035, water);
+  }
   const lava = new THREE.MeshBasicMaterial({ map: lavaTexture() });
   for (const p of LAVA) surface(jag(p, r, 6, 12), BASE.fort + 0.03, lava);
 

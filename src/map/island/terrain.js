@@ -27,16 +27,18 @@ const REGIONS = {
 
 // [x, y, 반지름, 높이, 종류] 계단식 바위산. 땅 밖이면 섬(암초)이 된다.
 export const PEAKS = [
-  [512, 105, 38, 2.4, 'gray'], [412, 190, 34, 2, 'gray'], [880, 300, 50, 2.8, 'gray'], [925, 455, 55, 3.2, 'gray'],
-  [890, 560, 48, 2.6, 'gray'], [868, 660, 44, 2.4, 'brown'], [820, 265, 30, 1.4, 'gray'], [1145, 522, 32, 2.4, 'gray'],
-  [590, 790, 34, 1.8, 'basalt'], [642, 775, 28, 1.6, 'basalt'], [545, 905, 30, 1.6, 'basalt'], [560, 1000, 34, 1.8, 'basalt'],
-  [848, 1128, 26, 1.8, 'basalt'], [792, 1138, 30, 1.2, 'basalt'],
-  [935, 722, 44, 4.6, 'obsidian'], [1040, 738, 44, 5, 'obsidian'], [1082, 795, 36, 2.8, 'obsidian'], [1052, 868, 46, 4.2, 'obsidian'],
-  [1105, 862, 50, 3.4, 'obsidian'], [1115, 915, 34, 2.4, 'obsidian'], [1022, 952, 44, 3.4, 'obsidian'], [880, 992, 32, 2.4, 'obsidian'],
-  [1148, 995, 34, 2.4, 'obsidian'], [1000, 1028, 20, 1.6, 'obsidian'], [940, 985, 34, 2, 'obsidian'],
+  [512, 105, 38, 3.48, 'gray'], [412, 190, 34, 2.9, 'gray'], [880, 300, 50, 4.06, 'gray'], [925, 455, 55, 4.64, 'gray'],
+  [890, 560, 48, 3.77, 'gray'], [868, 660, 44, 3.48, 'brown'], [820, 265, 30, 2.03, 'gray'], [1145, 522, 32, 3.48, 'gray'],
+  [590, 790, 34, 2.61, 'basalt'], [642, 775, 28, 2.32, 'basalt'], [545, 905, 30, 2.32, 'basalt'], [560, 1000, 34, 2.61, 'basalt'],
+  [848, 1128, 26, 2.61, 'basalt'], [792, 1138, 30, 1.74, 'basalt'],
+  [935, 722, 44, 6.67, 'obsidian'], [1040, 738, 44, 7.25, 'obsidian'], [1082, 795, 36, 4.06, 'obsidian'], [1052, 868, 46, 6.09, 'obsidian'],
+  [1105, 862, 50, 4.93, 'obsidian'], [1115, 915, 34, 3.48, 'obsidian'], [1022, 952, 44, 4.93, 'obsidian'], [880, 992, 32, 3.48, 'obsidian'],
+  [1148, 995, 34, 3.48, 'obsidian'], [1000, 1028, 20, 2.32, 'obsidian'], [940, 985, 34, 2.9, 'obsidian'],
 ];
 
-export const BASE = { forest: 1, north: 1, crypt: 0.9, fort: 1, throne: 1.1 };
+// 높이는 원래 섬 모델에서 잰 값에 맞춘다
+export const BASE = { forest: 2.3, north: 1.4, crypt: 1.7, fort: 2.4, throne: 2.6 };
+export const CAMP_Y = 1.9; // 사막 야영지 대지
 
 const box = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const disc = (cx, cy, r, n = 9) => Array.from({ length: n }, (_, i) => {
@@ -46,28 +48,43 @@ const disc = (cx, cy, r, n = 9) => Array.from({ length: n }, (_, i) => {
 
 // 평평한 윗면을 가진 단 (낮은 것부터). straight는 다듬은 석축.
 export const PLATFORMS = [
-  { region: 'forest', h: 1.6, poly: [[180, 325], [300, 300], [360, 345], [330, 450], [250, 500], [185, 440]] },
-  { region: 'forest', h: 1.5, poly: [[415, 380], [530, 372], [532, 470], [500, 516], [420, 505]] },
-  { region: 'crypt', h: 1.9, straight: true, poly: box(660, 466, 808, 590) },
-  { region: 'crypt', h: 2.4, straight: true, poly: box(688, 462, 792, 504) },
-  { region: 'fort', h: 1.9, straight: true, poly: box(745, 718, 888, 832) },
-  { region: 'throne', h: 1.5, poly: box(915, 858, 975, 912) },
-  { region: 'throne', h: 2, poly: box(945, 800, 1015, 858) },
-  { region: 'throne', h: 2.6, poly: disc(995, 745, 66) },
-  { region: 'throne', h: 3.4, poly: disc(995, 745, 42) },
+  { region: 'forest', h: 3.1, poly: [[180, 325], [300, 300], [360, 345], [330, 450], [250, 500], [185, 440]] },
+  { region: 'forest', h: 3, poly: [[415, 380], [530, 372], [532, 470], [500, 516], [420, 505]] },
+  { region: 'forest', h: 3.8, poly: [[192, 330], [262, 312], [282, 352], [240, 382], [190, 372]] },
+  { region: 'forest', h: 3.6, poly: [[204, 446], [262, 434], [286, 478], [254, 512], [206, 500]] },
+  { region: 'forest', h: 2.5, poly: [[356, 188], [428, 178], [440, 236], [380, 254], [350, 232]] },
+  { region: 'forest', h: 2.1, poly: [[466, 118], [540, 112], [548, 196], [498, 210], [462, 172]] },
+  { region: 'crypt', h: 2.8, straight: true, poly: box(660, 466, 808, 590) },
+  { region: 'crypt', h: 3.4, straight: true, poly: box(688, 462, 792, 504) },
+  { region: 'fort', h: 3.8, straight: true, poly: box(745, 718, 888, 832) },
+  { region: 'throne', h: 3.1, poly: box(915, 858, 975, 912) },
+  { region: 'throne', h: 3.8, poly: box(945, 800, 1015, 858) },
+  { region: 'throne', h: 4.6, poly: disc(995, 745, 66) },
+  { region: 'throne', h: 5.6, poly: disc(995, 745, 42) },
 ];
 
-// 계단: [x, 위쪽 y, 아래쪽 y, 위 높이, 아래 높이, 폭(월드)]
+// 계단: 평면도 사각형 안에서 axis 방향으로 from → to 높이
 export const STAIRS = [
-  [728, 588, 630, 1.9, 0.9, 1.3],
-  [813, 830, 866, 1.9, 1, 1.3],
-  [960, 854, 884, 2, 1.5, 0.9],
-  [995, 786, 822, 2.6, 2, 1.2],
-  [995, 762, 786, 3.4, 2.6, 1],
+  { x0: 450, y0: 622, x1: 486, y1: 664, axis: 'y', from: 2.3, to: 0.9 }, // 사막 → 숲
+  { x0: 480, y0: 498, x1: 516, y1: 534, axis: 'y', from: 3, to: 2.3 }, // 숲 보스 대지
+  { x0: 536, y0: 606, x1: 578, y1: 638, axis: 'x', from: 2.3, to: 1.7, bridge: true }, // 협곡 다리
+  { x0: 712, y0: 588, x1: 744, y1: 632, axis: 'y', from: 2.8, to: 1.7 },
+  { x0: 552, y0: 846, x1: 608, y1: 880, axis: 'x', from: 0.9, to: 2.4 }, // 해협 다리 → 요새
+  { x0: 797, y0: 830, x1: 829, y1: 870, axis: 'y', from: 3.8, to: 2.4 },
+  { x0: 924, y0: 908, x1: 960, y1: 940, axis: 'y', from: 3.1, to: 2.6 },
+  { x0: 944, y0: 842, x1: 974, y1: 872, axis: 'y', from: 3.8, to: 3.1 },
+  { x0: 980, y0: 786, x1: 1010, y1: 822, axis: 'y', from: 4.6, to: 3.8 },
+  { x0: 983, y0: 762, x1: 1007, y1: 790, axis: 'y', from: 5.6, to: 4.6 },
 ];
+
+export const stairHeight = (st, x, y) => {
+  const t = st.axis === 'x' ? (x - st.x0) / (st.x1 - st.x0) : (y - st.y0) / (st.y1 - st.y0);
+  return st.from + (st.to - st.from) * Math.max(0, Math.min(1, t));
+};
 
 // 물웅덩이와 협곡
 export const POOLS = [
+  [[348, 268], [372, 262], [392, 320], [418, 396], [416, 458], [398, 502], [374, 524], [346, 516], [350, 494], [376, 488], [392, 450], [394, 398], [372, 330]],
   box(536, 420, 570, 700),
   [[556, 384], [700, 356], [832, 384], [832, 428], [556, 430]],
   box(806, 428, 832, 704),
@@ -100,14 +117,15 @@ export const hash = (a, b) => {
 
 // 지역 안 한 점의 [높이, 재질, 물인가]
 function floor(region, x, y) {
-  for (const [sx, y0, y1, top, bottom, w] of STAIRS) {
-    if (Math.abs(x - sx) * PX <= w / 2 && y >= y0 && y <= y1) return [top + ((bottom - top) * (y - y0)) / (y1 - y0), region];
+  for (const st of STAIRS) {
+    if (x >= st.x0 && x <= st.x1 && y >= st.y0 && y <= st.y1) return [stairHeight(st, x, y), region];
   }
   let h = null;
   for (const p of PLATFORMS) if (p.region === region && inside(p.poly, x, y)) h = h === null ? p.h : Math.max(h, p.h);
   if (h !== null) return [h, region];
   if (POOLS.some((p) => inside(p, x, y))) return [BASE[region], 'water', true];
   if (region === 'fort' && LAVA.some((p) => inside(p, x, y))) return [BASE[region], 'lava'];
+  if (region === 'forest' && y < 240) return [1.4, region]; // 북쪽 곶은 낮다
   return [BASE[region], region];
 }
 
@@ -115,7 +133,12 @@ const ORDER = ['fort', 'throne', 'crypt', 'forest', 'north'];
 
 // 평면도 한 점의 지형. 바다면 null.
 export function sample(x, y) {
-  if (inside(DESERT_COAST, x, y)) return { h: DESERT_Y, mat: 'desert', region: 'desert' };
+  if (inside(DESERT_COAST, x, y)) {
+    const camp = x >= 172 && x <= 286 && y >= 630 && y <= 718;
+    const climb = x >= 212 && x <= 242 && y > 718 && y <= 748;
+    const h = camp ? CAMP_Y : climb ? CAMP_Y - ((CAMP_Y - DESERT_Y) * (y - 718)) / 30 : DESERT_Y;
+    return { h, mat: 'desert', region: 'desert' };
+  }
   const region = ORDER.find((r) => inside(REGIONS[r], x, y));
   let out = null;
   if (region) {
