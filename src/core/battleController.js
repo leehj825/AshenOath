@@ -29,7 +29,7 @@ import { grantExp } from './growth.js';
 import { awardBattleJp } from './abilities.js';
 import { planAuto } from '../entities/autoPlayer.js';
 
-export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1, onFocus = () => {}, deferEvents = false }) {
+export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex = -1, onFocus = () => {}, deferEvents = false, talk = showDialogue }) {
   const view = createBattleView({ scene, state, hudRoot });
   view.refresh(null);
 
@@ -61,10 +61,10 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   // 여러 이벤트가 한꺼번에 걸려도 대사창 하나에 이어서 보여준다 (나중 것이 앞 것을 덮지 않게)
-  function playEvents() {
-    if (!events) return;
-    const lines = checkEvents(state, events, fired).flatMap((ev) => ev.lines);
-    if (lines.length) showDialogue(lines, () => {});
+  function playEvents(done = () => {}) {
+    const lines = events ? checkEvents(state, events, fired).flatMap((ev) => ev.lines) : [];
+    if (lines.length) talk(lines, done);
+    else done();
   }
 
   // 전투 전 장면이 있으면 호출자가 장면이 끝난 뒤 playEvents를 부른다
@@ -95,8 +95,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
     endPhase(state);
     showEvents();
     view.refresh(null);
-    playEvents();
-    runEnemies();
+    // 대사가 끝난 뒤에 적이 움직인다 (대화 중에 돌아서거나 화면이 옮겨지지 않게)
+    playEvents(() => { if (!ended) runEnemies(); });
     maybeEnd();
   }
 
@@ -196,7 +196,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
           state.arrived = null;
           const u = state.units.find((v) => v.charId === id);
           if (u) onFocus?.(u.x, u.y);
-          showDialogue(PARTY_STORY.kael_drain, playEvents);
+          talk(PARTY_STORY.kael_drain, () => playEvents());
         } else playEvents();
         maybeEnd();
       },
@@ -371,7 +371,7 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
         selected = null; view.hi.clear(); view.refresh(null);
         if (r.reinforcement) view.fx.floatText(r.reinforcement.x, r.reinforcement.y, '증원!', '#ff9040');
         const partyIds = aliveUnits(state, 'player').map((u) => u.charId);
-        showDialogue(pickCampTalk(state.zoneIndex, state.rng, partyIds).lines, () => {});
+        talk(pickCampTalk(state.zoneIndex, state.rng, partyIds).lines, () => {});
       } else {
         console.warn(r.reason);
       }

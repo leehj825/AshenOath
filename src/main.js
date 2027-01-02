@@ -233,7 +233,7 @@ function showBattlefield(state, eventZone) {
   camCtl.frameUnits(state.units.filter((u) => u.team === 'player').map((u) => ({ x: u.x, y: u.y })));
   curState = state;
   lastPhase = state.phase;
-  battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: eventZone, onFocus: (x, y) => camCtl.ensureVisible(x, y), deferEvents: true });
+  battle = createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zoneIndex: eventZone, onFocus: (x, y) => camCtl.ensureVisible(x, y), deferEvents: true, talk });
   playBattleMusic(state.zoneIndex);
 }
 
@@ -273,8 +273,11 @@ function enterWorld() {
   setPartyButton();
 }
 
+// 대사에서는 이름으로 부르지만 전장에서는 병종 이름인 보스
+const SPEAKER_CLASS = { '카스파르': 'ash_knight', '하이른': 'ash_lord' };
 function findMesh(idOrName) {
-  const u = curState?.units.find((v) => v.charId === idOrName || v.name === idOrName);
+  const u = curState?.units.find((v) => v.charId === idOrName || v.name === idOrName
+    || (v.team === 'enemy' && v.alive && v.classId === SPEAKER_CLASS[idOrName]));
   return u ? battle?.view?.meshes?.get(u.id) ?? null : null;
 }
 // 전투에 없는 화자(파티 이탈·사망자, NPC)를 대화용으로 잠깐 세운다 (전투 상태와 무관한 연출용 모델)
@@ -306,6 +309,8 @@ function talk(lines, done) {
     showSceneTalk(lines, done, {
       findMesh,
       spawnActor,
+      bystanders: () => (curState?.units ?? []).filter((u) => u.alive && u.team === 'player')
+        .map((u) => battle?.view?.meshes?.get(u.id)).filter((m) => m && m.visible !== false),
       grid: curState?.grid,
       occupied: (x, y) => !!curState?.units.some((u) => u.alive && u.x === x && u.y === y),
       anchorHint: (speaker) => {

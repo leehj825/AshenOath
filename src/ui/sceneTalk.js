@@ -4,6 +4,7 @@ import { CHARACTERS } from '../entities/characters.js';
 import { CONFIG } from '../config.js';
 import { getTile, neighbors4, tileToWorld } from '../map/grid.js';
 import { tileTopY } from '../map/mapRenderer.js';
+import { conversationFacing, angleTo, turnStep } from './talkFacing.js';
 
 const COLORS = {
   '카일런': '#c0392b', '브란': '#7f8c8d', '세렌': '#e0c04a',
@@ -60,9 +61,39 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
   const WALK_SPEED = 3 * CONFIG.TILE;
   const EXIT_WAIT_MS = 3000;
 
-  const faceToward = (obj, targetObj) => {
+  const TURN_SPEED = 9; // 라디안/초
+  const turning = new Map(); // obj -> 목표 각도
+  const facedBefore = new Map(); // obj -> 대화 전 각도 (끝나면 되돌린다)
+  let turnRaf = 0;
+  let turnLast = 0;
+  const turnLoop = (now) => {
+    const dt = Math.min(0.05, Math.max(0, (now - turnLast) / 1000));
+    turnLast = now;
+    for (const [obj, angle] of turning) if (turnStep(obj, angle, TURN_SPEED * dt)) turning.delete(obj);
+    turnRaf = turning.size ? requestAnimationFrame(turnLoop) : 0;
+  };
+  const turnTo = (obj, targetObj) => {
     if (!obj || !targetObj || obj === targetObj) return;
-    obj.rotation.y = Math.atan2(targetObj.position.x - obj.position.x, targetObj.position.z - obj.position.z);
+    if (!facedBefore.has(obj)) facedBefore.set(obj, obj.rotation.y);
+    turning.set(obj, angleTo(obj, targetObj));
+    if (!turnRaf) { turnLast = performance.now(); turnRaf = requestAnimationFrame(turnLoop); }
+  };
+  const restoreFacing = () => {
+    cancelAnimationFrame(turnRaf);
+    turnRaf = 0;
+    turning.clear();
+    for (const [obj, angle] of facedBefore) obj.rotation.y = angle;
+    facedBefore.clear();
+  };
+  // 장면에 서 있는 모델: 전투 중인 유닛이거나 이 대화에 불려온 인물
+  const objOf = (speaker) => {
+    if (!speaker || speaker === '내레이션') return null;
+    const charId = NAME_TO_ID[speaker];
+    let mesh = null;
+    if (findMesh) mesh = (charId ? findMesh(charId) : null) ?? findMesh(speaker);
+    if (mesh && mesh.visible === false) mesh = null; // 쓰러졌거나 숨겨진 유닛
+    const rec = actors.get(speaker);
+    return mesh || (rec && !rec.walking ? rec.group : null);
   };
   const tileWorldPos = (tile) => {
     const t = getTile(grid, tile.x, tile.y);
@@ -144,6 +175,7 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
   const moveActor = (rec, toTile, onArrive) => {
     stopActor(rec);
     rec.walking = true;
+    turning.delete(rec.group);
     const group = rec.group;
     const to = tileWorldPos(toTile);
     let last = performance.now();
@@ -181,7 +213,7 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
     actors.set(speaker, rec);
     const from = tileWorldPos(fromTile);
     rec.group.position.set(from.x, from.y, from.z);
-    moveActor(rec, toTile, () => { if (rec.faceObj) faceToward(rec.group, rec.faceObj); });
+    moveActor(rec, toTile, () => { if (rec.faceObj) turnTo(rec.group, rec.faceObj); });
     return rec;
   };
   const disposeActors = () => {
@@ -223,6 +255,7 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
     if (finished) return;
     finished = true;
     stopHop();
+    restoreFacing();
     if (beginCalled && restore) { try { restore(); } catch { /* ignore */ } }
     if (keydown) { window.removeEventListener('keydown', keydown); keydown = null; }
     if (immediate || actors.size === 0) { disposeActors(); closeOverlay(); return; }
@@ -242,13 +275,7 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
     plate.textContent = speaker;
     plate.style.color = COLORS[speaker] || '#eee';
     textEl.textContent = line.text || '';
-    let mesh = null;
-    if (findMesh) {
-      const charId = NAME_TO_ID[speaker];
-      mesh = charId ? findMesh(charId) : null;
-      if (!mesh && speaker) mesh = findMesh(speaker);
-      if (mesh && mesh.visible === false) mesh = null; // 쓰러졌거나 숨겨진 유닛
-    }
+    let mesh = actors.has(speaker) ? null : objOf(speaker);
     let rec = null;
     if (!mesh && speaker && speaker !== '내레이션') rec = ensureActor(speaker);
     const obj = mesh || rec?.group || null;
@@ -262,7 +289,18 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
       if (rec) focus(rec.tile.x, rec.tile.y);
       else focus(Math.round(obj.position.x / CONFIG.TILE), Math.round(obj.position.z / CONFIG.TILE));
     }
+    if (rec?.walking && lastFacingObj(speaker)) rec.faceObj = lastFacingObj(speaker);
+    const bystanders = typeof hooks.bystanders === 'function' ? hooks.bystanders() : [];
+    for (const pair of conversationFacing(lines, i, objOf, bystanders)) turnTo(pair.obj, pair.target);
     if (!rec?.walking) startHop(obj);
+  };
+  // 걸어오는 인물이 도착해서 바라볼 상대
+  const lastFacingObj = (speaker) => {
+    for (const l of [...lines.slice(0, i).reverse(), ...lines.slice(i + 1)]) {
+      const o = l.speaker !== speaker ? objOf(l.speaker) : null;
+      if (o) return o;
+    }
+    return null;
   };
   const advance = () => {
     if (finished) return;
