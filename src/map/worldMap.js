@@ -15,7 +15,7 @@ import { buildWorldLandmarks } from './worldLandmarks.js';
 import { buildWorldFeatures } from './worldFeatures.js';
 import { buildWorldTrees } from './worldTrees.js';
 import { buildWorldCoast } from './worldCoast.js';
-import { getWorldModel, preloadWorldModel, buildSea } from './worldModel.js';
+import { getIsland } from './island/index.js';
 import { MODEL_NODES, MODEL_LABELS, MODEL_ENDLESS, NODE_DIST, pointOnRoad } from './worldModelLayout.js';
 import { WORLD_SCALE as K, WORLD_CZ, ENDLESS_POS, nodePosition, bannerPosition, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 
@@ -430,6 +430,7 @@ export function createWorldMap(scene, api) {
   const disposables = [];
   let time = 0;
   let walk = null;
+  let shown = false; // 월드맵을 보여주는 중
   let worldParty = null;
   let mistGroup = null;
   let coastRoot = null;
@@ -442,9 +443,6 @@ export function createWorldMap(scene, api) {
   let intro = null; // { elapsed, fromOffset, fromZoom, toOffset, toZoom, toTarget }
   let introPending = false;
   let ground = () => 0; // 파티가 걷는 지면 높이(모델 지형일 때만 0이 아니다)
-  let shown = null; // 지금 월드맵을 보여주는 캠페인
-  // 모델이 늦게 도착하면 월드맵을 다시 짓는다
-  preloadWorldModel().then((m) => { if (m && shown) build(shown); });
   if (api && typeof api.setView === 'function') {
     const cancelIntro = () => {
       if (!intro) return;
@@ -483,7 +481,7 @@ export function createWorldMap(scene, api) {
     party.name = 'worldParty';
     const px = anchor.position.x;
     const pz = anchor.position.z + PARTY_FRONT_Z;
-    const onRoad = !!getWorldModel();
+    const onRoad = !!getIsland();
     if (!onRoad) party.position.set(px, ground(px, pz), pz);
 
     const entries = (campaign.party ?? []).map((member) => ({ member, look: lookForMember(member) })).filter((e) => e.look);
@@ -594,15 +592,24 @@ export function createWorldMap(scene, api) {
     const fill = new THREE.HemisphereLight(0x7f96bd, 0x4a3a30, 0.4);
     group.add(sun, fill);
     group.add(buildSkyDome(disposables, sunDir));
-    if (!getWorldModel()) group.add(...buildClouds(disposables, cloudMeshes));
+    if (!getIsland()) group.add(...buildClouds(disposables, cloudMeshes));
 
-    const model = getWorldModel();
+    const model = getIsland();
     if (model) {
       walk = null;
       ground = (x, z) => model.height(x, z) ?? 0;
-      group.add(model.object, buildSea(disposables));
-      // 텍스처에 음영이 이미 있어서 밝은 보조광을 더한다
-      group.add(new THREE.AmbientLight(0xdfe6ff, 0.9));
+      group.add(model.object);
+      // 코드 섬은 높은 해와 그림자로 계단 지형을 살린다
+      sun.position.set(-20, 30, 16);
+      sun.color.setHex(0xffe0b8);
+      sun.intensity = 1.9;
+      fill.intensity = 0.9;
+      fill.color.setHex(0xbcd0ff);
+      sun.castShadow = true;
+      sun.shadow.mapSize.set(2048, 2048);
+      Object.assign(sun.shadow.camera, { left: -34, right: 34, top: 34, bottom: -34, near: 5, far: 90 });
+      sun.shadow.bias = -0.0006;
+      sun.shadow.normalBias = 0.04;
     } else {
       ground = () => 0;
       group.add(buildWorldIsland(disposables));
@@ -756,9 +763,9 @@ export function createWorldMap(scene, api) {
   }
 
   function show(campaign, camera) {
+    shown = true;
     prevFog = scene.fog;
     scene.fog = new THREE.Fog(SKY_HORIZON, 140, 340); // 지평선 색과 일치
-    shown = campaign;
     build(campaign);
     if (camera) {
       camera.position.set(0, 13, 11);
@@ -767,7 +774,7 @@ export function createWorldMap(scene, api) {
   }
 
   function hide() {
-    shown = null;
+    shown = false;
     if (group) scene.remove(group);
     scene.fog = prevFog;
   }
@@ -788,7 +795,7 @@ export function createWorldMap(scene, api) {
       n => n.userData.zoneIndex === zoneIndex && n.userData.nodeIndex === nodeIndex,
     );
     if (!target) return;
-    if (getWorldModel()) {
+    if (getIsland()) {
       const from = worldParty.userData.head;
       const to = NODE_DIST[zoneIndex * 3 + nodeIndex] - MODEL_STOP_SHORT;
       const dur = Math.min(MODEL_WALK_MAX, Math.abs(to - from) / WALK_SPEED);
@@ -806,6 +813,7 @@ export function createWorldMap(scene, api) {
   function update(dt) {
     time += dt;
     if (coastRoot?.userData.update) coastRoot.userData.update(dt);
+    if (shown) getIsland()?.update(dt);
     if (walk?.road && worldParty) {
       const { from, to, dur } = walk.road;
       walk.elapsed += dt;

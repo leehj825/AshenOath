@@ -2,14 +2,9 @@
 import * as THREE from 'three';
 import { at } from '../worldModelLayout.js';
 import { rng, canvas, toTexture, grain, blotches, strataTexture, brickTexture, woodTexture, rockTexture, canvasClothTexture } from './textures.js';
+import { DESERT_COAST as COAST, DESERT_Y as GROUND, PX, inside as insidePoly } from './terrain.js';
 
-const PX = 1.04 * 48 / 1200; // 평면도 1px의 월드 길이
-export const GROUND = 0.9; // 사막 지면 높이
-
-const COAST = [[28, 600], [62, 562], [165, 548], [250, 568], [330, 590], [385, 600], [430, 660], [500, 668], [552, 668],
-  [548, 760], [556, 800], [552, 860], [520, 878], [512, 922], [478, 918], [470, 885], [425, 876], [392, 888], [372, 925],
-  [404, 930], [400, 944], [374, 946], [388, 990], [340, 1016], [262, 990], [205, 992], [188, 962], [162, 956], [168, 905],
-  [188, 885], [150, 858], [140, 832], [100, 826], [45, 800], [42, 765], [68, 745], [60, 690], [55, 668], [22, 640]];
+export { GROUND };
 
 // [윤곽, 높이]: 평평한 윗면을 가진 바위 대지
 const MESAS = [
@@ -28,10 +23,7 @@ const ROADS = [
   [[466, 766], [483, 793], [500, 843], [527, 866], [556, 866]],
 ];
 
-const inside = (x, y) => COAST.reduce((hit, a, i) => {
-  const b = COAST[(i + 1) % COAST.length];
-  return (a[1] > y) !== (b[1] > y) && x < a[0] + ((y - a[1]) / (b[1] - a[1])) * (b[0] - a[0]) ? !hit : hit;
-}, false);
+const inside = (x, y) => insidePoly(COAST, x, y);
 
 const v = (p, y = 0) => { const [x, z] = at(p); return new THREE.Vector3(x, y, z); };
 
@@ -151,9 +143,11 @@ export function buildDesert() {
   const brick = brickTexture(5, '#c89c64');
   const wood = woodTexture(6);
   const stone = rockTexture(8, '#b7a28a');
+  const towerStone = rockTexture(12, '#cfc6b8');
   const cloth = canvasClothTexture(9, '#d9c7a0');
   const redCloth = canvasClothTexture(10, '#a4543c');
   const M = {
+    tower: std({ map: towerStone, bumpMap: towerStone, bumpScale: 2.5, color: 0xb5a690, flatShading: true }),
     cliff: std({ map: strata, bumpMap: strata, bumpScale: 1.5 }),
     deep: std({ map: darkStrata, bumpMap: darkStrata, bumpScale: 2, flatShading: true }),
     rock: std({ map: stone, bumpMap: stone, bumpScale: 2, color: 0xe6c79a, flatShading: true }),
@@ -166,7 +160,7 @@ export function buildDesert() {
     cloth: std({ color: 0x9c3b2c, side: THREE.DoubleSide }),
     canvas: std({ map: cloth, bumpMap: cloth, side: THREE.DoubleSide, flatShading: true }),
     canvasRed: std({ map: redCloth, bumpMap: redCloth, side: THREE.DoubleSide, flatShading: true }),
-    screen: std({ map: cloth, color: 0xcdb48c, side: THREE.DoubleSide }),
+    tip: std({ map: wood, color: 0xe8c79a, flatShading: true }),
   };
   const add = (geo, mat, cast = true) => {
     const m = new THREE.Mesh(geo, mat);
@@ -184,16 +178,6 @@ export function buildDesert() {
   const ground = std({ map: groundTex, bumpMap: groundTex, bumpScale: 1.2 });
   add(worldUV(slab(coast, 0.35, GROUND, 0.1), 5, rect), [ground], false);
   add(worldUV(slab(jag(coast, r, 9, 30), -0.6, 0.38, 0.12), 4), M.deep);
-  // 얕은 바다와 물거품 띠
-  const cx0 = coast.reduce((s, p) => s + p[0], 0) / coast.length, cy0 = coast.reduce((s, p) => s + p[1], 0) / coast.length;
-  for (const [grow, color, opacity, y] of [[1.075, 0x4f9fb0, 0.45, 0.12], [1.025, 0xcdeee8, 0.6, 0.14]]) {
-    const ring = coast.map(([px, py]) => [cx0 + (px - cx0) * grow, cy0 + (py - cy0) * grow]);
-    const shape = new THREE.Shape(ring.map((p) => { const [x, z] = at(p); return new THREE.Vector2(x, -z); }));
-    const water = add(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false }), false);
-    water.receiveShadow = false;
-    water.rotation.x = -Math.PI / 2;
-    water.position.y = y;
-  }
   // 바위 대지: 두 단으로 깎은 듯한 절벽
   for (const [poly, h] of MESAS) {
     const edge = jag(poly, r, 7, 16);
@@ -218,7 +202,7 @@ export function buildDesert() {
     box(len, 0.1, t + 0.14, M.brick, mid, GROUND + h, rot);
   };
 
-  // 야영지: 천 장막을 두른 터, 텐트, 모닥불
+  // 야영지: 목책을 두른 터, 텐트, 모닥불
   const stick = (from, to, rad, mat = M.wood) => {
     const d = to.clone().sub(from);
     const m = add(new THREE.CylinderGeometry(rad, rad, d.length(), 5), mat);
@@ -226,36 +210,30 @@ export function buildDesert() {
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
     return m;
   };
-  const screen = (a, b) => {
+  // 나무 목책: 끝을 뾰족하게 깎은 통나무를 촘촘히 박고 가로대를 댄다
+  const palisade = (a, b) => {
     const p = v(a, GROUND), q = v(b, GROUND);
-    const n = Math.max(1, Math.round(p.distanceTo(q) / 0.8));
+    const len = p.distanceTo(q), n = Math.max(1, Math.round(len / 0.17));
     for (let i = 0; i <= n; i++) {
-      const s = p.clone().lerp(q, i / n);
-      stick(s, s.clone().setY(GROUND + 0.68), 0.04);
+      const s = p.clone().lerp(q, i / n), h = 0.66 + r() * 0.16;
+      stick(s, s.clone().setY(GROUND + h), 0.085);
+      const tip = add(new THREE.ConeGeometry(0.085, 0.2, 5), M.tip);
+      tip.position.copy(s).setY(GROUND + h + 0.1);
     }
-    for (let i = 0; i < n; i++) {
-      const geo = new THREE.PlaneGeometry(1, 1, 6, 2);
-      const pos = geo.attributes.position;
-      const s = p.clone().lerp(q, i / n), e = p.clone().lerp(q, (i + 1) / n);
-      const side = new THREE.Vector3(-(e.z - s.z), 0, e.x - s.x).normalize();
-      for (let j = 0; j < pos.count; j++) {
-        const f = pos.getX(j) + 0.5, g = pos.getY(j) + 0.5; // 가로·세로 0..1
-        const sag = Math.sin(f * Math.PI);
-        const pt = s.clone().lerp(e, f).addScaledVector(side, sag * (1 - g) * 0.09);
-        pos.setXYZ(j, pt.x, GROUND + 0.1 + g * 0.5 - sag * g * 0.06, pt.z);
-      }
-      geo.computeVertexNormals();
-      add(geo, M.screen);
-    }
+    for (const y of [0.22, 0.52]) stick(p.clone().setY(GROUND + y), q.clone().setY(GROUND + y), 0.035, M.dead);
   };
-  screen([180, 640], [277, 640]);
-  screen([180, 640], [180, 712]); screen([277, 640], [277, 712]);
-  screen([180, 712], [212, 712]); screen([242, 712], [277, 712]);
-  for (const p of [[212, 712], [242, 712]]) { // 입구 깃대
-    stick(v(p, GROUND), v(p, GROUND + 1.7), 0.055);
-    const flag = add(new THREE.PlaneGeometry(0.5, 0.32), M.cloth);
-    flag.position.copy(v(p, GROUND + 1.5)); flag.position.x += 0.27;
+  palisade([180, 640], [277, 640]);
+  palisade([180, 640], [180, 712]); palisade([277, 640], [277, 712]);
+  palisade([180, 712], [212, 712]); palisade([242, 712], [277, 712]);
+  for (const p of [[212, 712], [242, 712], [180, 640], [277, 640], [180, 712], [277, 712]]) {
+    const gate = p[0] === 212 || p[0] === 242;
+    stick(v(p, GROUND), v(p, GROUND + (gate ? 1.35 : 1.05)), 0.12);
+    const cap = add(new THREE.ConeGeometry(0.15, 0.28, 5), M.tip);
+    cap.position.copy(v(p, GROUND + (gate ? 1.49 : 1.19)));
   }
+  stick(v([212, 712], GROUND + 1.18), v([242, 712], GROUND + 1.18), 0.06);
+  const banner = add(new THREE.PlaneGeometry(0.34, 0.42), M.cloth);
+  banner.position.copy(v([227, 712], GROUND + 0.94));
 
   // 삼각 지붕 텐트: 입구는 +z(회전 전), w 폭, h 높이, d 길이
   const tent = (p, w, h, d, rot, mat) => {
@@ -292,38 +270,26 @@ export function buildDesert() {
   tent([229, 652], 1.05, 0.95, 1, 0, M.canvas);
   for (const [p, s] of [[[190, 676], 0.22], [[195, 680], 0.16], [[266, 676], 0.2]]) box(s, s, s, M.wood, p, GROUND, r());
 
-  // 나무 망루: 벌어진 네 다리, 가새, 난간 발판, 뾰족 지붕, 사다리
-  const watchtower = (p, base) => {
+  // 돌탑: 위로 갈수록 좁아지는 돌 몸통, 창과 문, 총안
+  const stoneTower = (p, base) => {
     const o = v(p, base);
-    const pt = (x, y, z) => new THREE.Vector3(o.x + x, o.y + y, o.z + z);
-    const DECK = 1.55, corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
-    const leg = (i, y) => { const [x, z] = corners[i % 4]; const w = 0.48 - (y / DECK) * 0.13; return pt(x * w, y, z * w); };
-    for (let i = 0; i < 4; i++) {
-      stick(leg(i, 0), leg(i, DECK), 0.06);
-      for (const [lo, hi] of [[0.12, 0.78], [0.78, 1.45]]) {
-        stick(leg(i, lo), leg(i + 1, hi), 0.025);
-        stick(leg(i + 1, lo), leg(i, hi), 0.025);
-        stick(leg(i, hi), leg(i + 1, hi), 0.03);
-      }
+    const block = (w, h, d, x, y, z, mat = M.tower) => {
+      const m = add(worldUV(new THREE.BoxGeometry(w, h, d), 1.3), mat);
+      m.position.set(o.x + x, o.y + y + h / 2, o.z + z);
+    };
+    block(1.2, 0.22, 1.2, 0, -0.05, 0);
+    block(1, 0.65, 1, 0, 0.17, 0);
+    block(0.9, 0.7, 0.9, 0, 0.82, 0);
+    block(1.14, 0.2, 1.14, 0, 1.52, 0);
+    for (const x of [-0.45, 0, 0.45]) {
+      for (const z of [-0.45, 0, 0.45]) if (x || z) block(0.25, 0.3, 0.25, x, 1.72, z);
     }
-    const plank = (w, h, d, y, mat) => { const m = add(worldUV(new THREE.BoxGeometry(w, h, d), 1), mat); m.position.copy(pt(0, y, 0)); return m; };
-    plank(0.98, 0.09, 0.98, DECK, M.wood);
-    for (let i = 0; i < 4; i++) {
-      const [x, z] = corners[i], [nx, nz] = corners[(i + 1) % 4];
-      stick(pt(x * 0.45, DECK, z * 0.45), pt(x * 0.45, DECK + 0.72, z * 0.45), 0.035);
-      stick(pt(x * 0.45, DECK + 0.3, z * 0.45), pt(nx * 0.45, DECK + 0.3, nz * 0.45), 0.028);
-    }
-    const roof = add(worldUV(new THREE.ConeGeometry(0.82, 0.55, 4), 1.2), M.dead);
-    roof.position.copy(pt(0, DECK + 0.98, 0));
-    roof.rotation.y = Math.PI / 4;
-    for (const x of [-0.14, 0.14]) stick(pt(x, 0, 0.7), pt(x, DECK, 0.46), 0.025);
-    for (let y = 0.2; y < DECK; y += 0.22) {
-      const z = 0.7 - (y / DECK) * 0.24;
-      stick(pt(-0.14, y, z), pt(0.14, y, z), 0.018);
-    }
+    block(0.26, 0.42, 0.04, 0, 0.17, 0.5, M.dark);
+    block(0.16, 0.3, 0.04, 0, 1.02, 0.45, M.dark);
+    block(0.04, 0.3, 0.16, 0.45, 1.02, 0, M.dark);
   };
-  watchtower([176, 770], GROUND);
-  watchtower([278, 776], GROUND + 0.55);
+  stoneTower([176, 770], GROUND);
+  stoneTower([278, 776], GROUND + 0.55);
   for (const [p, s2] of [[[180, 802], 0.34], [[190, 808], 0.24]]) box(s2, s2, s2, M.wood, p, GROUND, r());
 
   // 모닥불
