@@ -3,7 +3,7 @@
 
 export const MODEL_SCALE = 48; // 모델 가로 1 → 월드 48
 
-const at = ([px, py]) => [((px - 600) / 1200) * 1.04 * MODEL_SCALE, ((py - 600) / 1200) * 1.04 * MODEL_SCALE];
+export const at = ([px, py]) => [((px - 600) / 1200) * 1.04 * MODEL_SCALE, ((py - 600) / 1200) * 1.04 * MODEL_SCALE];
 
 // [장][노드]: 잿들판(사막) → 가시숲 → 지하묘지(수몰 유적) → 불씨 요새(용암) → 잿빛 왕좌(수정 산)
 export const MODEL_NODES = [
