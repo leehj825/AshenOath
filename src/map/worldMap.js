@@ -22,8 +22,8 @@ import { WORLD_SCALE as K, WORLD_CZ, ENDLESS_POS, nodePosition, bannerPosition, 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
 const PARTY_HEIGHT = 0.7;
 const PARTY_SPACING = 0.5;
-const MODEL_PARTY_SCALE = 2.2;
-const MODEL_PARTY_GAP = 1.2; // 한 줄로 걸을 때 앞사람과의 간격
+const MODEL_PARTY_SCALE = 1.6;
+const MODEL_PARTY_GAP = 0.85; // 한 줄로 걸을 때 앞사람과의 간격
 const MODEL_STOP_SHORT = 1.6; // 노드 구조물 앞에서 멈추는 거리
 const MODEL_WALK_MAX = 4; // 긴 길도 이 시간(초) 안에 걷는다
 const PARTY_FRONT_Z = 1.5; // 노드 구조물에 가리지 않게 앞에 선다
