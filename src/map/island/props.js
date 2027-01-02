@@ -1,7 +1,7 @@
 // 숲·지하묘지·요새·왕좌의 구조물과 바다. 좌표는 1200px 평면도 기준.
 import * as THREE from 'three';
 import { at, ROAD_POINTS, MODEL_NODES, MODEL_ENDLESS } from '../worldModelLayout.js';
-import { sample, REGIONS, DESERT_COAST, PX, BASE, hash } from './terrain.js';
+import { sample, REGIONS, DESERT_COAST, PX, BASE, STAIRS, hash } from './terrain.js';
 import { rng, canvas, toTexture, rockTexture, brickTexture, woodTexture } from './textures.js';
 
 // 길·노드에서 월드 거리로 얼마나 떨어졌는지
@@ -89,6 +89,9 @@ export function buildProps() {
   };
   const LABEL_SPOTS = [[290, 340]];
   const claim = (px, py, gap) => { const [x, z] = at([px, py]); occupied.push([x, z, gap]); };
+  for (const st of STAIRS) {
+    for (let t = 0; t <= 1.2; t += 0.25) claim(st.a[0] + (st.b[0] - st.a[0]) * t, st.a[1] + (st.b[1] - st.a[1]) * t, 1.3);
+  }
   const stoneLump = (px, py, y, s, mat = M.gray) => {
     const [x, z] = at([px, py]);
     const m = add(GEO.lump, mat, x, y + s * 0.4, z, r() * 6);
@@ -209,7 +212,7 @@ export function buildProps() {
 
   // 사막에서 숲으로 오르는 계단의 문기둥
   for (const dx of [-26, 26]) {
-    box(467 + dx, 650, BASE.forest, 0.32, 0.75, 0.32, M.gray);
+    box(467 + dx, 652, BASE.forest, 0.32, 0.75, 0.32, M.gray);
     shape(GEO.cone, 467 + dx, 650, BASE.forest + 0.75, 0.46, 0.25, 0.46, M.stone, Math.PI / 4);
   }
 
@@ -288,12 +291,14 @@ export function buildProps() {
 
   // 협곡의 나무다리: 숲에서 지하묘지로 내려간다
   {
-    const y = (px) => BASE.forest + ((BASE.crypt - BASE.forest) * (px - 536)) / 42;
-    for (let px = 534; px <= 580; px += 4.5) box(px, 622, y(px) - 0.08, 0.2, 0.09, 1.15, M.wood);
-    for (const dy of [-13, 13]) {
-      for (let px = 536; px <= 578; px += 10.5) {
-        box(px, 622 + dy, y(px) - 1.2, 0.12, 1.65, 0.12, M.wood);
-        if (px < 570) box(px + 5, 622 + dy, y(px + 5) + 0.36, 11 * PX, 0.07, 0.07, M.wood);
+    const deck = STAIRS.find((st) => st.bridge && st.from === BASE.crypt);
+    const x0 = deck.b[0], x1 = deck.a[0];
+    const y = (px) => deck.to + (deck.from - deck.to) * Math.max(0, Math.min(1, (px - x0) / (x1 - x0)));
+    for (let px = x0 - 16; px <= x1 + 4; px += 4.5) box(px, 622, y(px) - 0.04, 0.2, 0.09, 1.2, M.wood);
+    for (const dy of [-14, 14]) {
+      for (let px = x0 - 14; px <= x1; px += 11) {
+        box(px, 622 + dy, y(px) - 1.1, 0.12, 1.6, 0.12, M.wood);
+        if (px + 11 <= x1 + 1) box(px + 5.5, 622 + dy, y(px + 5.5) + 0.38, 12 * PX, 0.07, 0.07, M.wood);
       }
     }
   }

@@ -1,7 +1,7 @@
 // 숲·지하묘지·요새·왕좌의 지형: 색과 길을 한 장에 굽고, 평평한 대지와 각진 절벽으로 세운다.
 import * as THREE from 'three';
 import { at, ROAD_POINTS } from '../worldModelLayout.js';
-import { REGIONS, PLATFORMS, STAIRS, stairHeight, POOLS, LAVA, PEAKS, BASE, PX, inside, toPx, hash } from './terrain.js';
+import { REGIONS, PLATFORMS, STAIRS, POOLS, LAVA, PEAKS, BASE, PX, inside, toPx, hash } from './terrain.js';
 import { rng, canvas, toTexture, grain, blotches, strataTexture, rockTexture, brickTexture } from './textures.js';
 
 const ORDER = ['north', 'forest', 'crypt', 'throne', 'fort'];
@@ -164,26 +164,32 @@ export function buildTerrainMesh() {
     const edge = p.straight ? p.poly : jag(p.poly, r, 5, 14);
     add(slab(edge, BASE[p.region] - 0.1, p.h, rect, 0.07), [top, p.straight ? masonry[p.region] : side[p.region]]);
   }
-  // 계단 (다리 구간은 props의 나무다리가 대신한다)
+  // 계단: 디딤돌을 층층이 쌓고 양옆에 비스듬한 돌 난간 (다리는 props·desert가 만든다)
   const step = std({ color: 0xffffff, map: brick, bumpMap: brick, bumpScale: 2 });
   for (const st of STAIRS) {
     if (st.bridge) continue;
-    const cx = (st.x0 + st.x1) / 2, cy = (st.y0 + st.y1) / 2;
-    const region = ORDER.filter((n) => inside(REGIONS[n], cx, cy)).pop() ?? 'fort';
-    const mat = step.clone();
-    mat.color.set(CLIFF[region]).multiplyScalar(1.6);
-    const alongX = st.axis === 'x';
-    const len = alongX ? st.x1 - st.x0 : st.y1 - st.y0;
-    const low = Math.min(st.from, st.to);
-    const n = Math.max(4, Math.round(Math.abs(st.from - st.to) / 0.14));
+    const region = ORDER.filter((n) => inside(REGIONS[n], ...st.b)).pop() ?? 'fort';
+    const tread = step.clone(), rail = step.clone();
+    tread.color.set(CLIFF[region]).multiplyScalar(2);
+    rail.color.set(CLIFF[region]).multiplyScalar(1.1);
+    const [ax, az] = at(st.a), [bx, bz] = at(st.b);
+    const len = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
+    const width = st.w * PX, rise = st.to - st.from, base = st.from - 0.4;
+    const n = Math.max(4, Math.round(rise / 0.13));
     for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n;
-      const px = alongX ? st.x0 + len * t : cx, py = alongX ? cy : st.y0 + len * t;
-      const h = stairHeight(st, px, py) - low + 0.5;
-      const along = (len * PX) / n + 0.02, across = (alongX ? st.y1 - st.y0 : st.x1 - st.x0) * PX;
-      const m = add(new THREE.BoxGeometry(alongX ? along : across, h, alongX ? across : along), mat);
-      const [x, z] = at([px, py]);
-      m.position.set(x, low - 0.5 + h / 2, z);
+      const t = (i + 0.5) / n, h = st.from + (rise * (i + 1)) / n - base;
+      const m = add(new THREE.BoxGeometry(len / n + 0.01, h, width), tread);
+      m.position.set(ax + (bx - ax) * t, base + h / 2, az + (bz - az) * t);
+      m.rotation.y = yaw;
+    }
+    for (const side of [-1, 1]) {
+      const ox = (-(bz - az) / len) * side * (width / 2 + 0.07), oz = ((bx - ax) / len) * side * (width / 2 + 0.07);
+      const slope = add(new THREE.BoxGeometry(Math.hypot(len, rise), 0.24, 0.14), rail);
+      slope.position.set((ax + bx) / 2 + ox, (st.from + st.to) / 2 + 0.07, (az + bz) / 2 + oz);
+      slope.rotation.set(0, yaw, Math.atan2(rise, len), 'YZX');
+      for (const [px, pz, y] of [[ax, az, st.from], [bx, bz, st.to]]) {
+        add(new THREE.BoxGeometry(0.22, 0.62, 0.22), rail).position.set(px + ox, y + 0.11, pz + oz);
+      }
     }
   }
   const surface = (poly, y, mat) => {

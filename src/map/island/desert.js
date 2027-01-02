@@ -467,12 +467,12 @@ export function buildDesert() {
   group.add(tufts);
 
   // 요새로 건너가는 나무 다리
-  const deck = (px) => GROUND + (BASE.fort - GROUND) * Math.max(0, Math.min(1, (px - 552) / 56));
-  for (let px = 524; px <= 608; px += 4.5) box(0.2, 0.1, 1, M.wood, [px, 864], deck(px) - 0.06);
+  const deck = (px) => GROUND + (BASE.fort - GROUND) * Math.max(0, Math.min(1, (px - 506) / 47));
+  for (let px = 506; px <= 562; px += 4.5) box(0.2, 0.1, 1, M.wood, [px, 864], deck(px) - 0.06);
   for (const dy of [-13, 13]) {
-    for (let px = 526; px <= 606; px += 16) {
+    for (let px = 510; px <= 550; px += 13) {
       stick(v([px, 864 + dy], -0.3), v([px, 864 + dy], deck(px) + 0.5), 0.065, M.dead);
-      if (px < 590) stick(v([px, 864 + dy], deck(px) + 0.4), v([px + 16, 864 + dy], deck(px + 16) + 0.4), 0.035);
+      if (px < 545) stick(v([px, 864 + dy], deck(px) + 0.4), v([px + 13, 864 + dy], deck(px + 13) + 0.4), 0.035);
     }
   }
 
