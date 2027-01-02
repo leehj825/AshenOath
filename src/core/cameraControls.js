@@ -1,4 +1,4 @@
-// 카메라 제어: 마우스(왼쪽 회전/오른쪽·가운데 이동/휠 확대)·터치(한 손 이동, 두 손 회전·고도·핀치), ±키 확대, F 맞춤, R 초기화, focusOn 부드러운 이동
+// 카메라 제어: 마우스(왼쪽 회전/오른쪽·가운데 이동/휠 확대)·터치(한 손 회전·고도, 두 손 이동·핀치 확대), ±키 확대, F 맞춤, R 초기화, focusOn 부드러운 이동
 import { CONFIG } from '../config.js';
 
 const DRAG_PX = 5;
@@ -50,7 +50,7 @@ export function createCameraControls(scene, canvas, bounds) {
   const pointers = new Map();
   let dragged = false;
   let pinchDist = 0;
-  let pinchAngle = 0;
+  let multi = false; // 두 손가락을 댄 뒤에는 모두 뗄 때까지 한 손 회전을 하지 않는다
   let pinchMid = null;
   let area = { w: CONFIG.campaign.mapW, h: CONFIG.campaign.mapH };
   let home = null;
@@ -158,15 +158,15 @@ export function createCameraControls(scene, canvas, bounds) {
     zoomBy(Math.exp(e.deltaY * 0.0015));
   }, { passive: false });
   canvas.addEventListener('pointerdown', (e) => {
-    const mode = e.pointerType === 'touch' ? 'pan' : (e.button === 0 ? 'rotate' : 'pan');
+    const mode = e.pointerType === 'touch' || e.button === 0 ? 'rotate' : 'pan';
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, mode });
-    if (pointers.size === 1) dragged = false;
+    if (pointers.size === 1) { dragged = false; multi = false; }
     if (pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       pinchDist = Math.hypot(a.x - b.x, a.y - b.y);
-      pinchAngle = Math.atan2(b.y - a.y, b.x - a.x);
       pinchMid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       dragged = true;
+      multi = true;
     }
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -174,6 +174,7 @@ export function createCameraControls(scene, canvas, bounds) {
     if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
     if (pointers.size === 1) {
+      if (multi) return;
       if (!dragged && Math.hypot(e.clientX - p.sx, e.clientY - p.sy) < DRAG_PX) return;
       dragged = true;
       p.x = e.clientX; p.y = e.clientY;
@@ -182,14 +183,8 @@ export function createCameraControls(scene, canvas, bounds) {
     } else if (pointers.size === 2) {
       p.x = e.clientX; p.y = e.clientY;
       const [a, b] = [...pointers.values()];
-      const angle = Math.atan2(b.y - a.y, b.x - a.x);
-      let deltaAngle = angle - pinchAngle;
-      if (deltaAngle > Math.PI) deltaAngle -= 2 * Math.PI;
-      else if (deltaAngle < -Math.PI) deltaAngle += 2 * Math.PI;
-      rotateYaw(deltaAngle, 0);
-      pinchAngle = angle;
       const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-      if (pinchMid) rotateYaw(0, (mid.y - pinchMid.y) * 0.005);
+      if (pinchMid) pan(mid.x - pinchMid.x, mid.y - pinchMid.y);
       pinchMid = mid;
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       if (pinchDist > 0 && d > 0) zoomBy(pinchDist / d);
@@ -198,7 +193,7 @@ export function createCameraControls(scene, canvas, bounds) {
   });
   const end = (e) => {
     pointers.delete(e.pointerId);
-    if (pointers.size < 2) { pinchMid = null; pinchDist = 0; pinchAngle = 0; }
+    if (pointers.size < 2) { pinchMid = null; pinchDist = 0; }
   };
   window.addEventListener('pointerup', end);
   window.addEventListener('pointercancel', end);
