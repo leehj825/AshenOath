@@ -1,7 +1,7 @@
 // 잿들판(사막) 구역을 코드로 다시 만든 샘플. 좌표는 worldModelLayout과 같은 1200px 평면도 기준.
 import * as THREE from 'three';
 import { at } from '../worldModelLayout.js';
-import { rng, canvas, toTexture, grain, blotches, strataTexture, brickTexture, woodTexture, rockTexture } from './textures.js';
+import { rng, canvas, toTexture, grain, blotches, strataTexture, brickTexture, woodTexture, rockTexture, canvasClothTexture } from './textures.js';
 
 const PX = 1.04 * 48 / 1200; // 평면도 1px의 월드 길이
 export const GROUND = 0.9; // 사막 지면 높이
@@ -24,7 +24,7 @@ const MESAS = [
 // 길 (월드 길 좌표와 같은 점)
 const ROADS = [
   [[333, 965], [333, 930], [330, 893], [320, 853], [318, 815], [280, 818]],
-  [[225, 716], [222, 752], [222, 790], [230, 815], [280, 818], [320, 812], [348, 806], [353, 774], [385, 769], [430, 766], [466, 766], [468, 727], [470, 677], [466, 645]],
+  [[226, 690], [225, 716], [222, 752], [222, 790], [230, 815], [280, 818], [320, 812], [348, 806], [353, 774], [385, 769], [430, 766], [466, 766], [468, 727], [470, 677], [466, 645]],
   [[466, 766], [483, 793], [500, 843], [527, 866], [556, 866]],
 ];
 
@@ -133,15 +133,11 @@ function bakeGround(rect) {
       x.stroke();
     }
   }
-  // 신전 마당 돌바닥
-  const [tx, ty] = toC([182, 640]), [ux, uy] = toC([276, 712]);
-  const cell = (ux - tx) / 9;
-  for (let py = ty, row = 0; py < uy - cell / 2; py += cell, row++) {
-    for (let px = tx; px < ux - cell / 2; px += cell) {
-      x.fillStyle = (r() < 0.5) ? '#c9a876' : '#bd9a68'; x.fillRect(px + 2, py + 2, cell - 4, cell - 4);
-      x.fillStyle = 'rgba(255,240,200,.3)'; x.fillRect(px + 2, py + 2, cell - 4, 4);
-    }
-  }
+  // 야영지 마당: 밟혀서 다져진 흙
+  const [mx, my] = toC([228, 676]);
+  const yard = x.createRadialGradient(mx, my, 0, mx, my, 55 * PX * k);
+  yard.addColorStop(0, 'rgba(110,74,42,.75)'); yard.addColorStop(1, 'rgba(140,100,60,0)');
+  x.fillStyle = yard; x.fillRect(mx - 60 * PX * k, my - 60 * PX * k, 120 * PX * k, 120 * PX * k);
   return toTexture(c, false);
 }
 
@@ -155,6 +151,8 @@ export function buildDesert() {
   const brick = brickTexture(5, '#c89c64');
   const wood = woodTexture(6);
   const stone = rockTexture(8, '#b7a28a');
+  const cloth = canvasClothTexture(9, '#d9c7a0');
+  const redCloth = canvasClothTexture(10, '#a4543c');
   const M = {
     cliff: std({ map: strata, bumpMap: strata, bumpScale: 1.5 }),
     deep: std({ map: darkStrata, bumpMap: darkStrata, bumpScale: 2, flatShading: true }),
@@ -166,6 +164,9 @@ export function buildDesert() {
     bush: std({ color: 0x66753a, flatShading: true }),
     dark: std({ color: 0x2c1f16 }),
     cloth: std({ color: 0x9c3b2c, side: THREE.DoubleSide }),
+    canvas: std({ map: cloth, bumpMap: cloth, side: THREE.DoubleSide, flatShading: true }),
+    canvasRed: std({ map: redCloth, bumpMap: redCloth, side: THREE.DoubleSide, flatShading: true }),
+    screen: std({ map: cloth, color: 0xcdb48c, side: THREE.DoubleSide }),
   };
   const add = (geo, mat, cast = true) => {
     const m = new THREE.Mesh(geo, mat);
@@ -208,48 +209,142 @@ export function buildDesert() {
     m.rotation.y = rot;
     return m;
   };
-  // 두 점을 잇는 성벽 + 총안
+  // 두 점을 잇는 낮은 돌담 (폐허)
   const wall = (a, b, h, t = 0.42) => {
     const p = v(a), q = v(b);
     const len = p.distanceTo(q), rot = Math.atan2(-(q.z - p.z), q.x - p.x);
     const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     box(len, h, t, M.brick, mid, GROUND, rot);
     box(len, 0.1, t + 0.14, M.brick, mid, GROUND + h, rot);
-    const n = Math.floor(len / 0.75);
-    for (let i = 0; i < n; i++) {
-      const f = (i + 0.5) / n;
-      box(0.26, 0.22, t + 0.06, M.brick, [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f], GROUND + h + 0.1, rot);
-    }
-  };
-  const tower = (p, h) => {
-    box(0.85, h, 0.85, M.brick, p, GROUND);
-    box(1.05, 0.16, 1.05, M.brick, p, GROUND + h);
-    for (const [dx, dy] of [[-8, -8], [8, -8], [-8, 8], [8, 8]]) box(0.26, 0.26, 0.26, M.brick, [p[0] + dx, p[1] + dy], GROUND + h + 0.16);
   };
 
-  // 잿불 신전
-  wall([180, 640], [215, 640], 0.6); wall([240, 640], [277, 640], 0.6);
-  wall([180, 640], [180, 712], 0.6); wall([277, 640], [277, 712], 0.6);
-  wall([180, 712], [213, 712], 0.6); wall([240, 712], [277, 712], 0.6);
-  for (const p of [[180, 640], [277, 640], [180, 712], [277, 712]]) tower(p, 1.05);
-  for (const p of [[199, 656], [258, 656], [199, 694], [258, 694]]) {
-    box(0.9, 0.6, 0.9, M.brick, p, GROUND);
-    box(1.05, 0.14, 1.05, M.brick, p, GROUND + 0.6);
+  // 야영지: 천 장막을 두른 터, 텐트, 모닥불
+  const stick = (from, to, rad, mat = M.wood) => {
+    const d = to.clone().sub(from);
+    const m = add(new THREE.CylinderGeometry(rad, rad, d.length(), 5), mat);
+    m.position.copy(from).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    return m;
+  };
+  const screen = (a, b) => {
+    const p = v(a, GROUND), q = v(b, GROUND);
+    const n = Math.max(1, Math.round(p.distanceTo(q) / 0.8));
+    for (let i = 0; i <= n; i++) {
+      const s = p.clone().lerp(q, i / n);
+      stick(s, s.clone().setY(GROUND + 0.68), 0.04);
+    }
+    for (let i = 0; i < n; i++) {
+      const geo = new THREE.PlaneGeometry(1, 1, 6, 2);
+      const pos = geo.attributes.position;
+      const s = p.clone().lerp(q, i / n), e = p.clone().lerp(q, (i + 1) / n);
+      const side = new THREE.Vector3(-(e.z - s.z), 0, e.x - s.x).normalize();
+      for (let j = 0; j < pos.count; j++) {
+        const f = pos.getX(j) + 0.5, g = pos.getY(j) + 0.5; // 가로·세로 0..1
+        const sag = Math.sin(f * Math.PI);
+        const pt = s.clone().lerp(e, f).addScaledVector(side, sag * (1 - g) * 0.09);
+        pos.setXYZ(j, pt.x, GROUND + 0.1 + g * 0.5 - sag * g * 0.06, pt.z);
+      }
+      geo.computeVertexNormals();
+      add(geo, M.screen);
+    }
+  };
+  screen([180, 640], [277, 640]);
+  screen([180, 640], [180, 712]); screen([277, 640], [277, 712]);
+  screen([180, 712], [212, 712]); screen([242, 712], [277, 712]);
+  for (const p of [[212, 712], [242, 712]]) { // 입구 깃대
+    stick(v(p, GROUND), v(p, GROUND + 1.7), 0.055);
+    const flag = add(new THREE.PlaneGeometry(0.5, 0.32), M.cloth);
+    flag.position.copy(v(p, GROUND + 1.5)); flag.position.x += 0.27;
   }
-  box(0.9, 0.35, 0.9, M.brick, [228, 672], GROUND);
-  const bowl = add(new THREE.CylinderGeometry(0.42, 0.26, 0.3, 8), M.dark);
-  bowl.position.copy(v([228, 672], GROUND + 0.5));
-  const flames = [[0.32, 1, 0xff7a1a], [0.2, 0.75, 0xffc23a], [0.1, 0.5, 0xfff0a0]].map(([rad, h, color]) => {
+
+  // 삼각 지붕 텐트: 입구는 +z(회전 전), w 폭, h 높이, d 길이
+  const tent = (p, w, h, d, rot, mat) => {
+    const g = new THREE.Group();
+    g.position.copy(v(p, GROUND));
+    g.rotation.y = rot;
+    g.scale.setScalar(1.12);
+    group.add(g);
+    const tri = (pts, m) => {
+      const geo = new THREE.BufferGeometry().setFromPoints(pts.map((q) => new THREE.Vector3(...q)));
+      geo.computeVertexNormals();
+      const mesh = new THREE.Mesh(worldUV(geo, 1.6), m);
+      mesh.castShadow = mesh.receiveShadow = true;
+      g.add(mesh);
+    };
+    const L = -w / 2, R = w / 2, F = d / 2, B = -d / 2;
+    tri([[L, 0, F], [0, h, F], [0, h, B], [L, 0, F], [0, h, B], [L, 0, B]], mat);
+    tri([[R, 0, B], [0, h, B], [0, h, F], [R, 0, B], [0, h, F], [R, 0, F]], mat);
+    tri([[L, 0, B], [0, h, B], [R, 0, B]], mat);
+    tri([[L, 0, F - 0.02], [R, 0, F - 0.02], [0, h, F - 0.02]], M.dark); // 어두운 안쪽
+    tri([[L, 0, F], [-w * 0.1, 0, F + 0.06], [0, h, F]], mat); // 젖힌 자락
+    tri([[w * 0.1, 0, F + 0.06], [R, 0, F], [0, h, F]], mat);
+    const local = (x, y, z) => new THREE.Vector3(x, y, z).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot).add(g.position);
+    stick(local(0, h, B - 0.12), local(0, h, F + 0.12), 0.035);
+    for (const z of [B, F]) {
+      stick(local(0, 0, z), local(0, h + 0.14, z), 0.035);
+      stick(local(0, h, z), local(0, 0.02, z + Math.sign(z) * 0.5), 0.008, M.dark); // 당김줄
+    }
+  };
+  tent([201, 659], 0.95, 0.8, 1.15, 0.75, M.canvas);
+  tent([256, 659], 0.95, 0.8, 1.15, -0.75, M.canvasRed);
+  tent([199, 693], 0.85, 0.7, 1, Math.PI / 2, M.canvasRed);
+  tent([258, 693], 0.85, 0.7, 1, -Math.PI / 2, M.canvas);
+  tent([229, 652], 1.05, 0.95, 1, 0, M.canvas);
+  for (const [p, s] of [[[190, 676], 0.22], [[195, 680], 0.16], [[266, 676], 0.2]]) box(s, s, s, M.wood, p, GROUND, r());
+
+  // 나무 망루: 벌어진 네 다리, 가새, 난간 발판, 뾰족 지붕, 사다리
+  const watchtower = (p, base) => {
+    const o = v(p, base);
+    const pt = (x, y, z) => new THREE.Vector3(o.x + x, o.y + y, o.z + z);
+    const DECK = 1.55, corners = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    const leg = (i, y) => { const [x, z] = corners[i % 4]; const w = 0.48 - (y / DECK) * 0.13; return pt(x * w, y, z * w); };
+    for (let i = 0; i < 4; i++) {
+      stick(leg(i, 0), leg(i, DECK), 0.06);
+      for (const [lo, hi] of [[0.12, 0.78], [0.78, 1.45]]) {
+        stick(leg(i, lo), leg(i + 1, hi), 0.025);
+        stick(leg(i + 1, lo), leg(i, hi), 0.025);
+        stick(leg(i, hi), leg(i + 1, hi), 0.03);
+      }
+    }
+    const plank = (w, h, d, y, mat) => { const m = add(worldUV(new THREE.BoxGeometry(w, h, d), 1), mat); m.position.copy(pt(0, y, 0)); return m; };
+    plank(0.98, 0.09, 0.98, DECK, M.wood);
+    for (let i = 0; i < 4; i++) {
+      const [x, z] = corners[i], [nx, nz] = corners[(i + 1) % 4];
+      stick(pt(x * 0.45, DECK, z * 0.45), pt(x * 0.45, DECK + 0.72, z * 0.45), 0.035);
+      stick(pt(x * 0.45, DECK + 0.3, z * 0.45), pt(nx * 0.45, DECK + 0.3, nz * 0.45), 0.028);
+    }
+    const roof = add(worldUV(new THREE.ConeGeometry(0.82, 0.55, 4), 1.2), M.dead);
+    roof.position.copy(pt(0, DECK + 0.98, 0));
+    roof.rotation.y = Math.PI / 4;
+    for (const x of [-0.14, 0.14]) stick(pt(x, 0, 0.7), pt(x, DECK, 0.46), 0.025);
+    for (let y = 0.2; y < DECK; y += 0.22) {
+      const z = 0.7 - (y / DECK) * 0.24;
+      stick(pt(-0.14, y, z), pt(0.14, y, z), 0.018);
+    }
+  };
+  watchtower([176, 770], GROUND);
+  watchtower([278, 776], GROUND + 0.55);
+  for (const [p, s2] of [[[180, 802], 0.34], [[190, 808], 0.24]]) box(s2, s2, s2, M.wood, p, GROUND, r());
+
+  // 모닥불
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2;
+    const stoneMesh = add(new THREE.DodecahedronGeometry(0.11, 0), M.gray);
+    stoneMesh.position.copy(v([228, 680], GROUND + 0.05)).add(new THREE.Vector3(Math.cos(a) * 0.36, 0, Math.sin(a) * 0.36));
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + 0.4;
+    stick(v([228, 680], GROUND + 0.05).add(new THREE.Vector3(Math.cos(a) * 0.28, 0, Math.sin(a) * 0.28)), v([228, 680], GROUND + 0.28), 0.05, M.dead);
+  }
+  const flames = [[0.17, 0.6, 0xff7a1a], [0.11, 0.45, 0xffc23a], [0.05, 0.3, 0xfff0a0]].map(([rad, h, color]) => {
     const f = new THREE.Mesh(new THREE.ConeGeometry(rad, h, 6), new THREE.MeshBasicMaterial({ color }));
-    f.position.copy(v([228, 672], GROUND + 0.62 + h / 2));
+    f.position.copy(v([228, 680], GROUND + 0.1 + h / 2));
     group.add(f);
     return f;
   });
-  const fire = new THREE.PointLight(0xff8a2a, 14, 9, 1.6);
-  fire.position.copy(v([228, 672], GROUND + 1.8));
+  const fire = new THREE.PointLight(0xff8a2a, 5, 6, 1.6);
+  fire.position.copy(v([228, 680], GROUND + 0.9));
   group.add(fire);
-  // 신전 계단
-  for (let i = 0; i < 5; i++) box(0.95, 0.4 - i * 0.075, 0.26, M.brick, [226, 718 + i * 6], GROUND);
 
   // 무너진 폐허
   wall([388, 790], [388, 826], 0.75, 0.32); wall([394, 832], [424, 836], 0.5, 0.32);
@@ -275,11 +370,6 @@ export function buildDesert() {
     awning.rotation.set(-Math.PI / 2 + 0.4, rot, 0, 'YXZ');
   };
   house([395, 724], 1.05, 0.85, 0.05); house([428, 731], 1.15, 1, -0.12); house([498, 755], 1, 0.8, -0.35);
-  for (const [p, h] of [[[176, 770], 1], [[276, 788], 0.8], [[178, 800], 0.35]]) {
-    box(0.85, h, 0.85, M.brick, p, GROUND, 0.1);
-    box(1, 0.14, 1, M.brick, p, GROUND + h, 0.1);
-  }
-
   // 바위 덩어리
   const rock = (p, s, mat, y = GROUND) => {
     const geo = new THREE.DodecahedronGeometry(s, s > 0.6 ? 1 : 0);
@@ -356,7 +446,7 @@ export function buildDesert() {
 
   group.userData.update = (t) => {
     flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.18, 1));
-    fire.intensity = 14 + Math.sin(t * 13) * 2.5;
+    fire.intensity = 5 + Math.sin(t * 13);
   };
   return group;
 }

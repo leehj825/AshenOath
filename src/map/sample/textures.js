@@ -89,6 +89,24 @@ export function rockTexture(seed, base) {
   return toTexture(c);
 }
 
+// 천막 천: 씨실·날실, 얼룩, 솔기
+export function canvasClothTexture(seed, base) {
+  const r = rng(seed);
+  const [c, x] = canvas(512);
+  x.fillStyle = base; x.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 512; i += 4) {
+    x.fillStyle = r() < 0.5 ? 'rgba(255,245,220,.12)' : 'rgba(60,40,20,.12)';
+    x.fillRect(i, 0, 2, 512); x.fillRect(0, i, 512, 1);
+  }
+  blotches(x, 512, 512, r, 50, '80,52,28', [20, 90], 0.22);
+  x.strokeStyle = 'rgba(60,40,20,.5)'; x.lineWidth = 3;
+  x.setLineDash([10, 7]);
+  for (let i = 64; i < 512; i += 128) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 512); x.stroke(); }
+  x.setLineDash([]);
+  grain(x, 512, 512, r, 4000, ['rgba(255,240,210,.25)', 'rgba(50,30,15,.25)']);
+  return toTexture(c);
+}
+
 // 다듬은 돌 벽돌
 export function brickTexture(seed, base) {
   const r = rng(seed);
