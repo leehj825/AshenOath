@@ -10,10 +10,10 @@ const line = (i, hold) => {
 
 export const PROLOGUE_SCRIPT = Object.freeze([
   // 1) 재가 내리는 벽 위, 불타는 도시 뒤로 카메라가 천천히 다가온다
-  { backdrop: 'ruinedCity' },
-  { cam: { at: [0, 3.5, 10], look: [0, 1, 0], dur: 700 } },
+  { backdrop: 'ramparts' },
+  { cam: { at: [6, 7.5, 12], look: [0, 0.6, -1.5], dur: 700 } },
   { par: true, fx: 'ashfall' },
-  { par: true, cam: { at: [0, 2.6, 7], look: [0, 1.2, 0], dur: 3000 } },
+  { par: true, cam: { at: [3, 4.6, 8], look: [0, 0.8, -0.8], dur: 3000 } },
   line(0, NARRATION_HOLD),
   line(1, NARRATION_HOLD),
   line(2, NARRATION_HOLD),
@@ -25,7 +25,7 @@ export const PROLOGUE_SCRIPT = Object.freeze([
   { set: { id: 'bran', charId: 'bran', x: -8, z: 0, face: [0, 0, 0] } },
   { walk: { id: 'bran', to: [-1.6, 0, 0.4], dur: 1600 } },
   { face: { id: 'bran', to: 'kailen' } },
-  { cam: { at: [-0.8, 2.4, 6.5], look: [-0.8, 1.2, 0] } },
+  { cam: { at: [1.4, 3.6, 6.4], look: [-0.8, 0.9, -0.3] } },
   line(4),
   line(5),
   line(6),
@@ -33,11 +33,13 @@ export const PROLOGUE_SCRIPT = Object.freeze([
   { emote: { id: 'bran', kind: 'nod' } },
 
   // 3) 성당 지하: 등불을 지키던 세렌이 오른편에서 다가와 삼각형으로 선다
+  { par: true, fx: 'fade' },
+  { par: true, delay: 500, backdrop: 'crypt' },
   { set: { id: 'seren', charId: 'seren', x: 7, z: 0, face: [0, 0, 0] } },
   { par: true, walk: { id: 'seren', to: [1.6, 0, -0.8], dur: 1400 } },
   { par: true, fx: 'ember' },
   { face: { id: 'seren', to: 'kailen' } },
-  { cam: { at: [0, 3, 8], look: [0, 1.2, 0] } },
+  { cam: { at: [-2.4, 4.8, 8], look: [0, 0.8, -1] } },
   line(8, NARRATION_HOLD),
   line(9),
   line(10),

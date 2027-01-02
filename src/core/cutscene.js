@@ -5,7 +5,7 @@ import { lookForMember } from '../entities/partyLook.js';
 import { createHeroFigure } from '../entities/heroModels.js';
 import { CHARACTERS } from '../entities/characters.js';
 import { easeOut } from './cameraControls.js';
-import { buildRuinedCity } from './backdrop.js';
+import { buildStage } from './stage.js';
 
 const EMOTE_DUR = 0.6;
 const FACE_DUR = 0.25;
@@ -43,7 +43,7 @@ export function playCutscene(ctx, script, onDone) {
   const parent = ctx.parent ?? ctx.scene.scene;
   const THREE_OK = typeof THREE !== 'undefined';
   const heroes = new Map();
-  let skipped = false, finished = false, dom = null, skipBtn = null, backdrop = null;
+  let skipped = false, finished = false, dom = null, skipBtn = null, backdrop = null, stageName = null;
   const savedTarget = S.getTarget?.()?.clone?.() ?? null;
   const savedZoom = S.getZoom?.() ?? 1;
   const savedOffset = S.camera?.position.clone().sub(savedTarget ?? new THREE.Vector3());
@@ -78,8 +78,10 @@ export function playCutscene(ctx, script, onDone) {
   const wait = ms => new Promise(res => { const id = setTimeout(res, ms); const iv = setInterval(() => { if (skipped) { clearTimeout(id); clearInterval(iv); res(); } }, 30); });
 
   async function doBackdrop(name) {
-    if (name !== 'ruinedCity' || backdrop) return;
-    try { backdrop = buildRuinedCity(parent, S.scene); }
+    if (name === stageName) return;
+    backdrop?.dispose?.(); backdrop = null;
+    stageName = name;
+    try { backdrop = buildStage(name, parent, S.scene); }
     catch { backdrop = null; }
   }
   async function doSet({ id, charId, x = 0, z = 0, face = 0 }) {
@@ -224,6 +226,7 @@ export function playCutscene(ctx, script, onDone) {
 
   async function runStep(step) {
     if (skipped) return;
+    if (step.delay) await wait(step.delay); // 화면이 어두워진 뒤에 무대를 바꿀 때
     if (step.backdrop) await doBackdrop(step.backdrop);
     else if (step.set) await doSet(step.set);
     else if (step.walk) await doWalk(step.walk);
