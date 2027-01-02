@@ -194,6 +194,21 @@ export function createBattleView({ scene, state, hudRoot }) {
     return strikeLeft > 0 || motion.active();
   }
 
+  // 전투가 끝나면 전술 표시(범위, 적 의도, 행동 대기 고리)를 지운다
+  function calm() {
+    hi.clear();
+    intent.update(state, []);
+    for (const m of meshes.values()) {
+      const ring = m.getObjectByName('readyRing');
+      if (ring) ring.visible = false;
+    }
+    // 지휘관을 잃거나 시간이 다해 남은 적은 물러난 것으로 친다
+    for (const u of state.units) {
+      const m = u.team === 'enemy' && u.alive ? meshes.get(u.id) : null;
+      if (m) m.visible = false;
+    }
+  }
+
   function update(dt) {
     strikeLeft = Math.max(0, strikeLeft - dt);
     fx.update(dt);
@@ -257,7 +272,7 @@ export function createBattleView({ scene, state, hudRoot }) {
     hudRoot.innerHTML = '';
   }
 
-  return { grid, meshes, hi, fx, fog, hud, pick, refresh, update, strike, dispose, motion, busy };
+  return { grid, meshes, hi, fx, fog, hud, pick, refresh, update, strike, dispose, motion, busy, calm };
 }
 
 export default createBattleView;

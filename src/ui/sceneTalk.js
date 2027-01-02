@@ -207,13 +207,15 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
     let made = null;
     try { made = spawnActor(speaker); } catch { made = null; }
     if (!made || !made.group) return null;
-    const toTile = pickToTile(anchorFor(speaker));
-    const fromTile = nearestEdgeTile(toTile);
+    // 쓰러진 인물은 쓰러진 자리에 바로 나타난다
+    const spot = typeof hooks.spot === 'function' ? hooks.spot(speaker) : null;
+    const toTile = spot ? (tileFree(spot.x, spot.y) ? spot : pickToTile(spot)) : pickToTile(anchorFor(speaker));
+    const fromTile = spot ? toTile : nearestEdgeTile(toTile);
     const rec = { group: made.group, dispose: made.dispose, tile: toTile, walking: false, raf: 0, faceObj: lastTarget?.obj ?? null };
     actors.set(speaker, rec);
     const from = tileWorldPos(fromTile);
     rec.group.position.set(from.x, from.y, from.z);
-    moveActor(rec, toTile, () => { if (rec.faceObj) turnTo(rec.group, rec.faceObj); });
+    if (!spot) moveActor(rec, toTile, () => { if (rec.faceObj) turnTo(rec.group, rec.faceObj); });
     return rec;
   };
   const disposeActors = () => {
@@ -258,7 +260,7 @@ export function showSceneTalk(lines, onDone, hooks = {}) {
     restoreFacing();
     if (beginCalled && restore) { try { restore(); } catch { /* ignore */ } }
     if (keydown) { window.removeEventListener('keydown', keydown); keydown = null; }
-    if (immediate || actors.size === 0) { disposeActors(); closeOverlay(); return; }
+    if (immediate || hooks.instantExit || actors.size === 0) { disposeActors(); closeOverlay(); return; }
     // 대화는 바로 닫고, 등장했던 인물은 가장자리로 걸어 나간 뒤 사라진다 (최대 EXIT_WAIT_MS, 입력은 막지 않음)
     closeOverlay();
     let pending = actors.size;

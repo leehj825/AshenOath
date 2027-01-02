@@ -231,6 +231,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       let tries = 30;
       const finish = () => {
         if (view.busy() && tries-- > 0) { endTimer = setTimeout(finish, 100); return; }
+        hideForecast();
+        view.calm();
         onEnd(state.winner);
       };
       endTimer = setTimeout(finish, 1200);
@@ -256,7 +258,8 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
   }
 
   function onClick(e) {
-    if (isDialogueOpen() || isSceneTalkOpen()) return;
+    // 끝난 전투는 승리 대화의 배경으로만 남는다
+    if (ended || isDialogueOpen() || isSceneTalkOpen()) return;
     if (auto || locked()) return;
     if (state.phase !== 'player' || state.winner) return;
     const t = view.pick(e.clientX, e.clientY);

@@ -262,7 +262,16 @@ function endSkirmish(winner) {
   showResult({ title: '승리', lines: [...lines, ...(curState.news ?? [])], buttons: [{ label: '월드맵', onClick: enterWorld }] });
 }
 
+// 이긴 전장은 대화가 끝날 때까지 남겨 둔다
+function closeBattle() {
+  hudRoot.style.display = '';
+  if (!battle) return;
+  battle.dispose();
+  battle = null;
+}
+
 function enterWorld() {
+  closeBattle();
   mode = 'world';
   campaign.endless = false;
   walking = false;
@@ -309,6 +318,13 @@ function talk(lines, done) {
     showSceneTalk(lines, done, {
       findMesh,
       spawnActor,
+      spot: (speaker) => {
+        const u = curState?.units.find((v) => !v.alive && (v.name === speaker
+          || (v.team === 'enemy' && v.classId === SPEAKER_CLASS[speaker])));
+        return u ? { x: u.x, y: u.y } : null;
+      },
+      // 전투가 끝난 뒤의 대화는 곧바로 화면이 바뀌므로 불려온 인물을 남기지 않는다
+      instantExit: !!curState?.winner,
       bystanders: () => (curState?.units ?? []).filter((u) => u.alive && u.team === 'player')
         .map((u) => battle?.view?.meshes?.get(u.id)).filter((m) => m && m.visible !== false),
       grid: curState?.grid,
@@ -420,16 +436,21 @@ function endVillageQuest(winner) {
   campaign.roster = collectRoster(curState.units);
   rejoinKael(campaign, true);
   saveCampaign(localStorage, campaign);
-  showDialogue(PARTY_STORY.kael_rescue, () => showResult({
-    title: '승리',
-    lines: ['카엘이 돌아왔다.', ...(curState.news ?? [])],
-    buttons: [{ label: '월드맵', onClick: enterWorld }],
-  }));
+  talk(PARTY_STORY.kael_rescue, () => {
+    closeBattle();
+    showResult({
+      title: '승리',
+      lines: ['카엘이 돌아왔다.', ...(curState.news ?? [])],
+      buttons: [{ label: '월드맵', onClick: enterWorld }],
+    });
+  });
 }
 
 function onEnd(winner) {
-  battle.dispose();
-  battle = null;
+  // 이긴 스토리·외전 전투는 전장 위에서 대화한 뒤에 닫는다
+  const talkAfter = winner === 'player' && (curState.village || (!curState.skirmish && !campaign.endless));
+  if (talkAfter) hudRoot.style.display = 'none';
+  else closeBattle();
   if (curState.village) { endVillageQuest(winner); return; }
   if (curState.skirmish) { endSkirmish(winner); return; }
   if (campaign.endless) {
@@ -476,6 +497,9 @@ function onEnd(winner) {
       if (curState.drain) rejoinKael(campaign, false);
       saveCampaign(localStorage, campaign);
       if (r.campaignCleared) {
+        // 마지막 보스의 말을 듣고 나서 선택한다
+        talk(visibleLines(ZONE_STORY[curNode.zoneIndex]?.bossDefeat ?? [], campaign), () => {
+        closeBattle();
         showChoice(FINAL_CHOICE.prompt, FINAL_CHOICE.options.map((o) => o.label), (i) => {
           const choice = FINAL_CHOICE.options[i].id;
           campaign.ending = choice;
@@ -488,22 +512,26 @@ function onEnd(winner) {
             buttons: [{ label: '무한 회랑', onClick: enterWorld }],
           }));
         });
+        });
       } else {
         const zs = curNode ? ZONE_STORY[curNode.zoneIndex] : undefined;
         const post = curNode
           ? [...lateKael, ...visibleLines(curNode.nodeType === 'boss' ? (zs?.bossDefeat ?? []) : (zs?.postBattle[curNode.nodeIndex] ?? []), campaign)]
           : undefined;
-        const proceed = () => showResult({
-          title: '승리',
-          lines: [r.zoneCleared ? '권역을 돌파했다.' : '다음 노드로 진군한다.', ...(curState.news ?? [])],
-          loot,
-          buttons: [{ label: '월드맵', onClick: enterWorld }],
-        });
+        const proceed = () => {
+          closeBattle();
+          showResult({
+            title: '승리',
+            lines: [r.zoneCleared ? '권역을 돌파했다.' : '다음 노드로 진군한다.', ...(curState.news ?? [])],
+            loot,
+            buttons: [{ label: '월드맵', onClick: enterWorld }],
+          });
+        };
         const afterPost = () => {
           if (r.zoneCleared) playPartyEvents(campaign, curNode.zoneIndex, 'end', proceed);
           else proceed();
         };
-        if (post && post.length) showDialogue(post, afterPost); else afterPost();
+        if (post && post.length) talk(post, afterPost); else afterPost();
       }
     });
     const f = campaign.flags;
@@ -511,7 +539,7 @@ function onEnd(winner) {
       showChoice('세렌을 어떻게 할까?', ['쓰러뜨린다', '설득한다'], (i) => {
         const fate = i === 0 ? 'slain' : 'spared';
         resolveSerenFate(campaign, fate);
-        showDialogue(PARTY_STORY[fate === 'slain' ? 'seren_slain' : 'seren_spared'], () => {
+        talk(PARTY_STORY[fate === 'slain' ? 'seren_slain' : 'seren_spared'], () => {
           saveCampaign(localStorage, campaign);
           normalFlow();
         });
