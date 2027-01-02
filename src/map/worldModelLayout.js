@@ -16,7 +16,6 @@ export const MODEL_NODES = [
 
 export const MODEL_LABELS = [[150, 690], [290, 340], [720, 400], [590, 1070], [1080, 890]].map(at);
 export const MODEL_ENDLESS = at([1045, 492]);
-export const MODEL_VILLAGE = at([250, 935]); // 외전 느티말 피난촌 표시
 
 // 모델에 그려진 길. ROAD_VIAS[i]는 i번째 노드(장*3+노드)로 들어가는 길의 경유점.
 const ROAD_VIAS = [

@@ -31,7 +31,7 @@ describe('kael return', () => {
   });
 
   it('lets Kael fight in the village defence', () => {
-    const s = setupBattle(chapter4(), makeRng(1), 1, { village: true });
+    const s = setupBattle(chapter4(), makeRng(1), 1, { quest: 'village' });
     expect(hasKael(s)).toBe(true);
     expect(s.objective).toMatchObject({ type: 'survive', turns: 7 });
   });

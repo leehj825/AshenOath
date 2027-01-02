@@ -18,8 +18,8 @@ import { buildWorldFeatures } from './worldFeatures.js';
 import { buildWorldTrees } from './worldTrees.js';
 import { buildWorldCoast } from './worldCoast.js';
 import { getIsland } from './island/index.js';
-import { villageQuestOpen } from '../core/partyFlow.js';
-import { MODEL_NODES, MODEL_LABELS, MODEL_ENDLESS, MODEL_VILLAGE, NODE_DIST, pointOnRoad } from './worldModelLayout.js';
+import { openQuests } from '../story/sideQuests.js';
+import { MODEL_NODES, MODEL_LABELS, MODEL_ENDLESS, at, NODE_DIST, pointOnRoad } from './worldModelLayout.js';
 import { WORLD_SCALE as K, WORLD_CZ, ENDLESS_POS, nodePosition, bannerPosition, RIVER_PATH, LAVA_PATH, polyDist, roadDist, nearestNodeDist, nearestLandmarkDist } from './worldLayout.js';
 
 const PARTY_LOOKS = ['warrior', 'archer', 'mage', 'cleric'];
@@ -767,16 +767,16 @@ export function createWorldMap(scene, api) {
     }
 
     // 외전 표시: 떠 있는 느낌표
-    if (villageQuestOpen(campaign)) {
-      const [qx, qz] = model ? MODEL_VILLAGE : [-12, 12];
+    for (const quest of openQuests(campaign)) {
+      const [qx, qz] = model ? at(quest.spot) : at(quest.spot).map((v) => v * 0.5);
       const qg = model ? ground(qx, qz) : 0;
       const mark = makeEndlessNode(qx, qz, qg);
-      mark.userData = { quest: true, baseY: qg + 1.2 };
+      mark.userData = { quest: quest.id, baseY: qg + 1.2 };
       mark.position.y = qg + 1.2;
       mark.material.color.setHex(0xff8a30);
       mark.material.emissive.setHex(0xa04000);
-      const sprite = makeLabel('! 느티말 방어전');
-      sprite.userData.quest = true;
+      const sprite = makeLabel('! ' + quest.title);
+      sprite.userData.quest = quest.id;
       sprite.scale.multiplyScalar(1.4);
       sprite.position.set(qx, qg + 3, qz);
       group.add(mark, sprite);

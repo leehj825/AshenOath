@@ -7,7 +7,7 @@ import { collectRoster, applyRoster } from './core/roster.js';
 import { createUnit } from './core/state.js';
 import { initialParty, createPartyUnit } from './core/party.js';
 import { showPartyScreen } from './ui/partyScreen.js';
-import { ITEMS } from './entities/items.js';
+import { ITEMS, getItem } from './entities/items.js';
 import { rollRelicChoices, getRelic } from './entities/relics.js';
 import { rollLoot } from './core/rewards.js';
 import { showLootChoice } from './ui/rewardScreen.js';
@@ -25,7 +25,9 @@ import { ZONE4 } from './story/zone4.js';
 import { ZONE5 } from './story/zone5.js';
 import { FINAL_CHOICE, ENDING_RELIGHT, ENDING_EXTINGUISH } from './story/endings.js';
 import { visibleLines } from './story/conditions.js';
-import { eventsAt, applyEvent, resolveSerenFate, applyStartEvents, villageQuestOpen, rejoinKael } from './core/partyFlow.js';
+import { eventsAt, applyEvent, resolveSerenFate, applyStartEvents, rejoinKael } from './core/partyFlow.js';
+import { getQuest, openQuests } from './story/sideQuests.js';
+import { HAIRN_MEMORIES } from './story/memories.js';
 import { getPool, ensurePool } from './core/jobPool.js';
 import { PARTY_STORY } from './entities/partyStory.js';
 import { JOBS } from './entities/jobs.js';
@@ -407,51 +409,52 @@ function pickLoot(zoneIndex, isBoss, rng) {
   return pool[Math.floor((rng || Math.random)() * pool.length)] ?? pool[0];
 }
 
-const VILLAGE_LINES = [
-  { speaker: '내레이션', text: '느티말 피난촌. 울타리 너머로 잿빛 군세가 밀려오고 있었다.' },
-  { speaker: '카엘', text: '...오지 말라고 했잖아.' },
-  { speaker: '카일런', text: '읽었어요. 그래도 왔어요.' },
-  { speaker: '카엘', text: '마지막 수레가 강을 건널 때까지만 버티면 돼. 가자.' },
-];
-
-function offerVillageQuest() {
-  showChoice('느티말 피난촌을 도우러 갈까? (보린의 대장간으로 가기 전까지만 갈 수 있다)', ['돕는다', '지금은 안 된다'], (i) => {
+function offerQuest(quest) {
+  showChoice(quest.ask, ['간다', '지금은 안 간다'], (i) => {
     if (i !== 0) return;
     mode = 'battle';
     worldMap.hide();
     setPartyButton();
     const seed = Math.floor(Math.random() * 1e6);
-    const state = setupBattle(campaign, makeRng(seed), seed, { easy: getSettings().easyMode, village: true });
+    const state = setupBattle(campaign, makeRng(seed), seed, { easy: getSettings().easyMode, quest: quest.id });
     curNode = null;
     showBattlefield(state, -1);
-    talk(VILLAGE_LINES, () => {});
+    talk(quest.intro, () => {});
   });
 }
 
-function endVillageQuest(winner) {
+function endQuest(winner) {
+  const quest = getQuest(curState.quest);
   if (winner !== 'player') {
-    showResult({ title: '후퇴', lines: ['울타리를 지키지 못했다. 다시 갈 수 있다.'], buttons: [{ label: '월드맵', onClick: enterWorld }] });
+    showResult({ title: '후퇴', lines: [quest.lost], buttons: [{ label: '월드맵', onClick: enterWorld }] });
     return;
   }
   campaign.roster = collectRoster(curState.units);
-  rejoinKael(campaign, true);
+  const lines = [];
+  if (quest.id === 'village') {
+    rejoinKael(campaign, true);
+    lines.push('카엘이 돌아왔다.');
+  }
+  campaign.flags ??= {};
+  campaign.flags.quests = { ...campaign.flags.quests, [quest.id]: true };
+  if (quest.reward) {
+    campaign.inventory = campaign.inventory || [];
+    campaign.inventory.push(quest.reward);
+    lines.push(`${getItem(quest.reward).name}을(를) 얻었다.`);
+  }
   saveCampaign(localStorage, campaign);
-  talk(PARTY_STORY.kael_rescue, () => {
+  talk(quest.win ?? PARTY_STORY.kael_rescue, () => {
     closeBattle();
-    showResult({
-      title: '승리',
-      lines: ['카엘이 돌아왔다.', ...(curState.news ?? [])],
-      buttons: [{ label: '월드맵', onClick: enterWorld }],
-    });
+    showResult({ title: '승리', lines: [...lines, ...(curState.news ?? [])], buttons: [{ label: '월드맵', onClick: enterWorld }] });
   });
 }
 
 function onEnd(winner) {
   // 이긴 스토리·외전 전투는 전장 위에서 대화한 뒤에 닫는다
-  const talkAfter = winner === 'player' && (curState.village || (!curState.skirmish && !campaign.endless));
+  const talkAfter = winner === 'player' && (curState.quest || (!curState.skirmish && !campaign.endless));
   if (talkAfter) hudRoot.style.display = 'none';
   else closeBattle();
-  if (curState.village) { endVillageQuest(winner); return; }
+  if (curState.quest) { endQuest(winner); return; }
   if (curState.skirmish) { endSkirmish(winner); return; }
   if (campaign.endless) {
     if (winner === 'player') {
@@ -520,12 +523,15 @@ function onEnd(winner) {
           : undefined;
         const proceed = () => {
           closeBattle();
-          showResult({
+          const result = () => showResult({
             title: '승리',
             lines: [r.zoneCleared ? '권역을 돌파했다.' : '다음 노드로 진군한다.', ...(curState.news ?? [])],
             loot,
             buttons: [{ label: '월드맵', onClick: enterWorld }],
           });
+          // 권역 보스를 쓰러뜨리면 하이른의 기억이 하나 흘러든다
+          const memory = r.zoneCleared ? HAIRN_MEMORIES[curNode.zoneIndex] : null;
+          if (memory) showDialogue(memory, result); else result();
         };
         const afterPost = () => {
           if (r.zoneCleared) playPartyEvents(campaign, curNode.zoneIndex, 'end', proceed);
@@ -539,7 +545,7 @@ function onEnd(winner) {
       showChoice('세렌을 어떻게 할까?', ['쓰러뜨린다', '설득한다'], (i) => {
         const fate = i === 0 ? 'slain' : 'spared';
         resolveSerenFate(campaign, fate);
-        talk(PARTY_STORY[fate === 'slain' ? 'seren_slain' : 'seren_spared'], () => {
+        talk(visibleLines(PARTY_STORY[fate === 'slain' ? 'seren_slain' : 'seren_spared'], campaign), () => {
           saveCampaign(localStorage, campaign);
           normalFlow();
         });
@@ -569,7 +575,8 @@ canvas.addEventListener('click', (e) => {
   const n = worldMap.pick(raycaster);
   if (walking) return;
   if (n && n.quest) {
-    if (villageQuestOpen(campaign)) offerVillageQuest();
+    const quest = openQuests(campaign).find((q) => q.id === n.quest);
+    if (quest) offerQuest(quest);
   } else if (n && n.endless && campaign.endlessUnlocked) {
     if (!campaign.endless) startEndless(campaign);
     saveCampaign(localStorage, campaign);

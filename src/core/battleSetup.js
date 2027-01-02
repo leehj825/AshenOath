@@ -18,6 +18,7 @@ import { randInt, shuffle } from './rng.js';
 import { applyElite, ELITES } from '../entities/elites.js';
 import { createPartyUnit } from './party.js';
 import { isKaelAway } from './partyFlow.js';
+import { getQuest } from '../story/sideQuests.js';
 
 // 권역 보스의 이야기 속 이름 (캠페인 전용, 없으면 병종 이름)
 const BOSS_NAMES = ['도만', '마사', '그렌'];
@@ -60,14 +61,14 @@ function pickObjective(zoneIndex, nodeIndex, nodeType) {
   return 'rout';
 }
 
-export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null, village = false } = {}) {
+export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null, quest = null } = {}) {
   let zoneIndex;
   let enc;
   let curse = null;
-  if (village) {
-    // 외전 "느티말 방어전": 요새 권역의 적이 남쪽 피난촌을 덮친다
-    zoneIndex = 0;
-    enc = buildEncounter({ zoneIndex: 3, nodeIndex: 2, nodeType: 'battle' }, rng);
+  const side = quest ? getQuest(quest) : null;
+  if (side) {
+    zoneIndex = side.theme;
+    enc = buildEncounter({ ...side.enemy, nodeType: 'battle' }, rng);
   } else if (skirmish) {
     zoneIndex = skirmish.zoneIndex;
     enc = buildSkirmish(skirmish, rng);
@@ -87,21 +88,21 @@ export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null
   const grid = generateMap(seed, getZone(zoneIndex).id);
 
   // 카엘은 방어전에서는 처음부터, 대장간 전투에서는 3턴에 수로로 합류한다
-  const drain = !village && !skirmish && !campaign.endless && campaign.zoneIndex === 3
+  const drain = !side && !skirmish && !campaign.endless && campaign.zoneIndex === 3
     && campaign.nodeIndex === 1 && isKaelAway(campaign);
-  const players = buildPlayers(village || drain
+  const players = buildPlayers(quest === 'village' || drain
     ? { ...campaign, party: [...campaign.party, { charId: 'kael', jobId: 'rogue' }] }
     : campaign);
 
-  // 방어전은 파티가 적어도 적의 수를 줄이지 않는다
-  const enemyDescs = village ? enc.enemies : scaleEnemyDescs(enc, zoneIndex, campaign.party);
-  const node = campaign.endless || skirmish || village ? null : getCurrentNode(campaign);
+  // 외전은 파티가 적어도 적의 수를 줄이지 않는다
+  const enemyDescs = side ? enc.enemies : scaleEnemyDescs(enc, zoneIndex, campaign.party);
+  const node = campaign.endless || skirmish || side ? null : getCurrentNode(campaign);
   // 보통 난이도의 스토리·자유 전투는 적 레벨만큼 더 강하다
   let level = null;
   let boost = 1;
-  if (village) {
-    level = CONFIG.campaign.storyLevels[9];
-    boost = CONFIG.campaign.storyScale[9] * CONFIG.campaign.villageScale;
+  if (side) {
+    level = CONFIG.campaign.storyLevels[side.level];
+    boost = CONFIG.campaign.storyScale[side.level] * side.scale;
   } else if (skirmish) {
     level = skirmish.level;
     boost = enc.storyScale;
@@ -111,9 +112,10 @@ export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null
     boost = CONFIG.campaign.storyScale[i];
   }
   if (easy) boost = 1;
-  const objectiveType = node ? pickObjective(node.zoneIndex, node.nodeIndex, node.nodeType) : 'rout';
+  const objectiveType = side ? side.objective.type
+    : node ? pickObjective(node.zoneIndex, node.nodeIndex, node.nodeType) : 'rout';
   // 보스가 없는 지휘관전은 적 하나를 사령술사 지휘관으로 세운다
-  const needsCommander = objectiveType === 'commander' && node.nodeType !== 'boss';
+  const needsCommander = objectiveType === 'commander' && node?.nodeType !== 'boss';
 
   const enemies = enemyDescs.map((e, i) => {
     const classId = needsCommander && i === 0 ? 'necromancer' : e.classId;
@@ -172,7 +174,7 @@ export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null
       if (skirmish) u.foeLevel = skirmish.level;
     }
   }
-  if (!skirmish && !village && (campaign.endless || zoneIndex >= 1)) {
+  if (!skirmish && !side && (campaign.endless || zoneIndex >= 1)) {
     const bossId = getZone(zoneIndex).boss;
     const nonBoss = shuffle(
       rng,
@@ -189,9 +191,10 @@ export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null
     state.modifiers = { ...state.modifiers, ...curse.flag };
     state.curse = curse;
   }
-  if (village) {
-    state.village = true;
-    state.objective = createObjective('survive', { turns: 7 });
+  if (side) {
+    state.quest = side.id;
+    const { type, ...params } = side.objective;
+    state.objective = createObjective(type, params);
   } else if (!node) {
     state.objective = createObjective('rout');
   } else {

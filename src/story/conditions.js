@@ -6,6 +6,9 @@ const CHECKS = {
   seren_slain: (c) => c?.flags?.seren_fate === 'slain',
   kael: (c) => !!c?.party?.some((m) => m.charId === 'kael'),
   kael_away: (c) => isKaelAway(c ?? {}),
+  quest_noah: (c) => !!c?.flags?.quests?.noah,
+  quest_mira: (c) => !!c?.flags?.quests?.mira,
+  quest_borin: (c) => !!c?.flags?.quests?.borin,
 };
 
 export function visibleLines(lines, campaign) {
