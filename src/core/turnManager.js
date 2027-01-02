@@ -5,6 +5,30 @@ import { onEnemyPhaseStart } from '../combat/bossMechanics.js';
 import { drainTorch } from './torch.js';
 import { rollReinforcement } from './reinforce.js';
 import { recordTogether } from './learn.js';
+import { CONFIG } from '../config.js';
+import { unitAt } from './state.js';
+import { getTile, manhattan } from '../map/grid.js';
+
+// 기다리던 아군이 남쪽 출발 지점 근처의 빈칸으로 들어온다
+function arriveAlly(state) {
+  if (!state.ally || state.turn < state.ally.turn) return;
+  const [sx, sy] = CONFIG.campaign.playerStarts[0];
+  const free = [];
+  for (let y = 0; y < state.grid.h; y++) {
+    for (let x = 0; x < state.grid.w; x++) {
+      const t = getTile(state.grid, x, y);
+      if (t && !t.blocked && !unitAt(state, x, y)) free.push({ x, y, d: manhattan(x, y, sx, sy) });
+    }
+  }
+  free.sort((a, b) => a.d - b.d);
+  if (!free.length) return;
+  const { unit } = state.ally;
+  Object.assign(unit, { x: free[0].x, y: free[0].y, acted: false, moved: false });
+  state.units.push(unit);
+  state.ally = null;
+  state.arrived = unit.charId;
+  state.log.push('지원: ' + unit.name + ' 도착');
+}
 
 export function checkWinner(state) {
   const players = aliveUnits(state, 'player');
@@ -56,6 +80,7 @@ export function endPhase(state) {
     state.turn += 1;
     drainTorch(state);
     rollReinforcement(state, state.rng);
+    arriveAlly(state);
     const mods = state.modifiers || {};
     if (mods.hpDrain) {
       for (const u of aliveUnits(state)) u.hp = Math.max(1, u.hp - mods.hpDrain);

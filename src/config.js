@@ -108,6 +108,7 @@ export const CONFIG = Object.freeze({
     // 보통 난이도에서 스토리 적의 체력·공격력에 더 곱하는 값 (쉬운 모드는 쓰지 않는다)
     storyScale: Object.freeze([1.3, 1.4, 1.6, 1.8, 1.9, 2, 2.15, 2.5, 2.6, 2.1, 2.05, 2.2, 2.9, 3.1, 2.65]),
     encounterChance: 0.3,
+    villageScale: 0.85, // 느티말 방어전 적 배율 (storyScale[9]에 곱한다)
     mapW: 16,
     mapH: 16,
     zoneCount: 5,

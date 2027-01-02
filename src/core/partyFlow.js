@@ -12,15 +12,29 @@ export const PARTY_EVENTS = [
   { id: 'kael_leave', type: 'leave', charId: 'kael', at: { zone: 2, when: 'end' }, legacy: { skill: 'daggerThrow', item: '카엘의 단검' } },
   { id: 'hunter_grant', type: 'grant', jobId: 'archer', at: { zone: 2, when: 'end' } },
   { id: 'seren_betray', type: 'betray', charId: 'seren', at: { zone: 3, when: 'start' }, setFlags: { seren_betrayed: true } },
-  { id: 'kael_return', type: 'join', charId: 'kael', at: { zone: 4, when: 'start' }, condition: 'rogueLine' },
+  { id: 'kael_return', type: 'join', charId: 'kael', at: { zone: 4, when: 'start' }, condition: 'kaelAway' },
 ];
 
 function conditionPasses(campaign, cond) {
   if (!cond) return true;
-  if (cond === 'rogueLine') {
-    return !!campaign.roster?.some((r) => r.jobLog?.includes('rogue') || r.jobId === 'rogue');
-  }
+  if (cond === 'kaelAway') return isKaelAway(campaign);
   return true;
+}
+
+export function isKaelAway(campaign) {
+  return !!campaign.flags?.applied?.kael_leave && !campaign.party?.some((m) => m.charId === 'kael');
+}
+
+// 외전 "느티말 방어전": 카엘의 편지를 받은 뒤, 보린의 대장간 전투(4장 2번) 전까지
+export function villageQuestOpen(campaign) {
+  return isKaelAway(campaign) && !campaign.finished && !campaign.endless
+    && campaign.zoneIndex === 3 && campaign.nodeIndex === 1;
+}
+
+// 카엘이 돌아온다. 마을을 도왔으면 villageSaved.
+export function rejoinKael(campaign, villageSaved) {
+  applyEvent(campaign, { id: villageSaved ? 'kael_rescue' : 'kael_drain', type: 'join', charId: 'kael' });
+  if (villageSaved) campaign.flags.village_saved = true;
 }
 
 export function eventsAt(campaign, zoneIndex, when) {

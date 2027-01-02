@@ -18,6 +18,7 @@ import { showDialogue, isDialogueOpen } from '../ui/dialogue.js';
 import { isSceneTalkOpen } from '../ui/sceneTalk.js';
 import { unitAt, aliveUnits } from './state.js';
 import { BATTLE_EVENTS } from '../story/battleEvents.js';
+import { PARTY_STORY } from '../entities/partyStory.js';
 import { showBanner } from '../ui/banner.js';
 import { getSettings } from '../ui/settings.js';
 import { playSfx } from './audio.js';
@@ -190,7 +191,13 @@ export function createBattle({ scene, camera, canvas, state, hudRoot, onEnd, zon
       onDone: () => {
         showEvents();
         view.refresh(null);
-        playEvents();
+        if (state.arrived) {
+          const id = state.arrived;
+          state.arrived = null;
+          const u = state.units.find((v) => v.charId === id);
+          if (u) onFocus?.(u.x, u.y);
+          showDialogue(PARTY_STORY.kael_drain, playEvents);
+        } else playEvents();
         maybeEnd();
       },
     });

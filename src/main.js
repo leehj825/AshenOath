@@ -25,7 +25,7 @@ import { ZONE4 } from './story/zone4.js';
 import { ZONE5 } from './story/zone5.js';
 import { FINAL_CHOICE, ENDING_RELIGHT, ENDING_EXTINGUISH } from './story/endings.js';
 import { visibleLines } from './story/conditions.js';
-import { eventsAt, applyEvent, resolveSerenFate, applyStartEvents } from './core/partyFlow.js';
+import { eventsAt, applyEvent, resolveSerenFate, applyStartEvents, villageQuestOpen, rejoinKael } from './core/partyFlow.js';
 import { getPool, ensurePool } from './core/jobPool.js';
 import { PARTY_STORY } from './entities/partyStory.js';
 import { JOBS } from './entities/jobs.js';
@@ -353,7 +353,7 @@ function startBattle() {
   const seed = Math.floor(Math.random() * 1e6);
   const rng = makeRng(seed);
   const node = campaign.endless ? null : getCurrentNode(campaign);
-  const joins = node && node.nodeIndex === 0 ? applyStartEvents(campaign, node.zoneIndex) : [];
+  const joins = node ? applyStartEvents(campaign, node.zoneIndex) : [];
   const state = setupBattle(campaign, rng, seed, { easy: getSettings().easyMode });
   let lines = [];
   if (!campaign.endless) {
@@ -361,8 +361,8 @@ function startBattle() {
     const zs = ZONE_STORY[node.zoneIndex];
     lines = [
       ...(node.nodeIndex === 0 ? visibleLines(zs?.intro ?? getZoneIntro(node.zoneIndex), campaign) : []),
-      ...(node.nodeType === 'boss' ? (zs?.bossIntro ?? getBossIntro(node.zoneIndex)) : []),
-      ...(node.nodeType !== 'boss' && zs ? (zs.preBattle[node.nodeIndex] ?? []) : []),
+      ...visibleLines(node.nodeType === 'boss' ? (zs?.bossIntro ?? getBossIntro(node.zoneIndex)) : [], campaign),
+      ...visibleLines(node.nodeType !== 'boss' && zs ? (zs.preBattle[node.nodeIndex] ?? []) : [], campaign),
     ];
   } else if (state.curse) {
     lines = [{ speaker: '내레이션', text: state.curse.name }, { text: state.curse.desc }];
@@ -386,9 +386,46 @@ function pickLoot(zoneIndex, isBoss, rng) {
   return pool[Math.floor((rng || Math.random)() * pool.length)] ?? pool[0];
 }
 
+const VILLAGE_LINES = [
+  { speaker: '내레이션', text: '느티말 피난촌. 울타리 너머로 잿빛 군세가 밀려오고 있었다.' },
+  { speaker: '카엘', text: '...오지 말라고 했잖아.' },
+  { speaker: '카일런', text: '읽었어요. 그래도 왔어요.' },
+  { speaker: '카엘', text: '마지막 수레가 강을 건널 때까지만 버티면 돼. 가자.' },
+];
+
+function offerVillageQuest() {
+  showChoice('느티말 피난촌을 도우러 갈까? (보린의 대장간으로 가기 전까지만 갈 수 있다)', ['돕는다', '지금은 안 된다'], (i) => {
+    if (i !== 0) return;
+    mode = 'battle';
+    worldMap.hide();
+    setPartyButton();
+    const seed = Math.floor(Math.random() * 1e6);
+    const state = setupBattle(campaign, makeRng(seed), seed, { easy: getSettings().easyMode, village: true });
+    curNode = null;
+    showBattlefield(state, -1);
+    talk(VILLAGE_LINES, () => {});
+  });
+}
+
+function endVillageQuest(winner) {
+  if (winner !== 'player') {
+    showResult({ title: '후퇴', lines: ['울타리를 지키지 못했다. 다시 갈 수 있다.'], buttons: [{ label: '월드맵', onClick: enterWorld }] });
+    return;
+  }
+  campaign.roster = collectRoster(curState.units);
+  rejoinKael(campaign, true);
+  saveCampaign(localStorage, campaign);
+  showDialogue(PARTY_STORY.kael_rescue, () => showResult({
+    title: '승리',
+    lines: ['카엘이 돌아왔다.', ...(curState.news ?? [])],
+    buttons: [{ label: '월드맵', onClick: enterWorld }],
+  }));
+}
+
 function onEnd(winner) {
   battle.dispose();
   battle = null;
+  if (curState.village) { endVillageQuest(winner); return; }
   if (curState.skirmish) { endSkirmish(winner); return; }
   if (campaign.endless) {
     if (winner === 'player') {
@@ -429,6 +466,9 @@ function onEnd(winner) {
       const won = getCurrentNode(campaign);
       campaign.at = nodeIndexOf(won.zoneIndex, won.nodeIndex);
       const r = completeNode(campaign);
+      // 대장간 전투에 합류한(또는 합류하기 전에 이긴) 카엘을 파티에 되돌린다
+      const lateKael = curState.drain && curState.ally ? PARTY_STORY.kael_drain : [];
+      if (curState.drain) rejoinKael(campaign, false);
       saveCampaign(localStorage, campaign);
       if (r.campaignCleared) {
         showChoice(FINAL_CHOICE.prompt, FINAL_CHOICE.options.map((o) => o.label), (i) => {
@@ -446,7 +486,7 @@ function onEnd(winner) {
       } else {
         const zs = curNode ? ZONE_STORY[curNode.zoneIndex] : undefined;
         const post = curNode
-          ? (curNode.nodeType === 'boss' ? (zs?.bossDefeat ?? []) : (zs?.postBattle[curNode.nodeIndex] ?? []))
+          ? [...lateKael, ...visibleLines(curNode.nodeType === 'boss' ? (zs?.bossDefeat ?? []) : (zs?.postBattle[curNode.nodeIndex] ?? []), campaign)]
           : undefined;
         const proceed = () => showResult({
           title: '승리',
@@ -495,7 +535,9 @@ canvas.addEventListener('click', (e) => {
   );
   const n = worldMap.pick(raycaster);
   if (walking) return;
-  if (n && n.endless && campaign.endlessUnlocked) {
+  if (n && n.quest) {
+    if (villageQuestOpen(campaign)) offerVillageQuest();
+  } else if (n && n.endless && campaign.endlessUnlocked) {
     if (!campaign.endless) startEndless(campaign);
     saveCampaign(localStorage, campaign);
     startBattle();

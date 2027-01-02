@@ -17,6 +17,7 @@ import { applyScars } from '../entities/scars.js';
 import { randInt, shuffle } from './rng.js';
 import { applyElite, ELITES } from '../entities/elites.js';
 import { createPartyUnit } from './party.js';
+import { isKaelAway } from './partyFlow.js';
 
 // 권역 보스의 이야기 속 이름 (캠페인 전용, 없으면 병종 이름)
 const BOSS_NAMES = ['도만', '마사', '그렌'];
@@ -59,11 +60,15 @@ function pickObjective(zoneIndex, nodeIndex, nodeType) {
   return 'rout';
 }
 
-export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null } = {}) {
+export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null, village = false } = {}) {
   let zoneIndex;
   let enc;
   let curse = null;
-  if (skirmish) {
+  if (village) {
+    // 외전 "느티말 방어전": 요새 권역의 적이 남쪽 피난촌을 덮친다
+    zoneIndex = 0;
+    enc = buildEncounter({ zoneIndex: 3, nodeIndex: 2, nodeType: 'battle' }, rng);
+  } else if (skirmish) {
     zoneIndex = skirmish.zoneIndex;
     enc = buildSkirmish(skirmish, rng);
   } else if (campaign.endless) {
@@ -81,14 +86,23 @@ export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null
 
   const grid = generateMap(seed, getZone(zoneIndex).id);
 
-  const players = buildPlayers(campaign);
+  // 카엘은 방어전에서는 처음부터, 대장간 전투에서는 3턴에 수로로 합류한다
+  const drain = !village && !skirmish && !campaign.endless && campaign.zoneIndex === 3
+    && campaign.nodeIndex === 1 && isKaelAway(campaign);
+  const players = buildPlayers(village || drain
+    ? { ...campaign, party: [...campaign.party, { charId: 'kael', jobId: 'rogue' }] }
+    : campaign);
 
-  const enemyDescs = scaleEnemyDescs(enc, zoneIndex, campaign.party);
-  const node = campaign.endless || skirmish ? null : getCurrentNode(campaign);
+  // 방어전은 파티가 적어도 적의 수를 줄이지 않는다
+  const enemyDescs = village ? enc.enemies : scaleEnemyDescs(enc, zoneIndex, campaign.party);
+  const node = campaign.endless || skirmish || village ? null : getCurrentNode(campaign);
   // 보통 난이도의 스토리·자유 전투는 적 레벨만큼 더 강하다
   let level = null;
   let boost = 1;
-  if (skirmish) {
+  if (village) {
+    level = CONFIG.campaign.storyLevels[9];
+    boost = CONFIG.campaign.storyScale[9] * CONFIG.campaign.villageScale;
+  } else if (skirmish) {
     level = skirmish.level;
     boost = enc.storyScale;
   } else if (node) {
@@ -158,7 +172,7 @@ export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null
       if (skirmish) u.foeLevel = skirmish.level;
     }
   }
-  if (!skirmish && (campaign.endless || zoneIndex >= 1)) {
+  if (!skirmish && !village && (campaign.endless || zoneIndex >= 1)) {
     const bossId = getZone(zoneIndex).boss;
     const nonBoss = shuffle(
       rng,
@@ -175,7 +189,10 @@ export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null
     state.modifiers = { ...state.modifiers, ...curse.flag };
     state.curse = curse;
   }
-  if (!node) {
+  if (village) {
+    state.village = true;
+    state.objective = createObjective('survive', { turns: 7 });
+  } else if (!node) {
     state.objective = createObjective('rout');
   } else {
     state.objective = createObjective(objectiveType);
@@ -228,6 +245,12 @@ export function setupBattle(campaign, rng, seed, { easy = false, skirmish = null
       state.escort.maxHp = Math.round(state.escort.maxHp * CONFIG.easy.escortHp);
       state.escort.hp = state.escort.maxHp;
     }
+  }
+  if (drain) {
+    const kael = state.units.find((u) => u.charId === 'kael');
+    state.units = state.units.filter((u) => u !== kael);
+    state.drain = true;
+    state.ally = { unit: kael, turn: 3 };
   }
   startPhase(state, 'player');
   return state;

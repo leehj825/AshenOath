@@ -36,6 +36,9 @@ const postBattle1 = L([
   { speaker: '세렌', text: '...' },
   { speaker: '카일런', text: '세렌 님, 알고 있었어요?' },
   { speaker: '세렌', text: '성당에 그런 소문이 있었을 뿐이에요.' },
+  { speaker: '세렌', text: '그 사람이 정말 살아 있다면... 바친 것을 돌려줄 수도 있을까요?' },
+  { speaker: '카일런', text: '네?' },
+  { speaker: '세렌', text: '아니에요. 물이 차서 헛소리를 했어요.' },
 ]);
 
 const postBattle2 = L([
@@ -68,6 +71,9 @@ const bossDefeat = L([
   { speaker: '보린', text: '이 친구, 우리를 막은 게 아니라 말린 거야.' },
   { speaker: '카일런', text: '가면 안 됐던 걸까요?' },
   { speaker: '미라', text: '아직 몰라요. 그러니까 가서 봐야 해요.' },
+  { speaker: '내레이션', text: '모두 잠든 밤, 세렌은 열린 수문 앞에 혼자 서 있었다.' },
+  { speaker: '세렌', text: '...한 번 보여 주신 얼굴이, 정말 노아였나요?' },
+  { speaker: '내레이션', text: '북쪽의 안개가 대답하듯 일렁였다.' },
 ]);
 
 export const ZONE3 = Object.freeze({

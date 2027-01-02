@@ -28,6 +28,11 @@ const postBattle1 = L([
   { speaker: '보린', text: '저 녀석은 술값을 떼먹었고, 저 녀석은 딸이 셋이었지.' },
   { speaker: '카일런', text: '이름을 말해 주세요. 나중에 같이 새겨요.' },
   { speaker: '보린', text: '...너, 말하는 게 제법 어른 같아졌다.' },
+  { speaker: '내레이션', text: '그날 저녁, 비둘기 한 마리가 야영지에 내려앉았다. 다리에 묶인 쪽지는 서툰 글씨였다.', if: 'kael_away' },
+  { speaker: '카일런', text: '"마흔 중에 서른은 찾았어. 안개가 피난촌 코앞까지 왔다. 오지 마. 바쁜 거 알아. 카엘."', if: 'kael_away' },
+  { speaker: '미라', text: '오지 말라는데... 글씨가 떨려요.', if: 'kael_away' },
+  { speaker: '보린', text: '대장간으로 가기 전이면 들를 수 있다. 어쩔 테냐?', if: 'kael_away' },
+  { speaker: '카일런', text: '지도에 표시해 둘게요. 갈지는 제가 정할게요.', if: 'kael_away' },
 ]);
 
 const postBattle2 = L([

@@ -29,6 +29,9 @@ const postBattle1 = L([
   { speaker: '카엘', text: '어느 마을?' },
   { speaker: '피난민', text: '우물가에 큰 느티나무가 있는 마을이요.' },
   { speaker: '카엘', text: '...느티나무. 아니, 됐어. 상관없어.' },
+  { speaker: '세렌', text: '피난촌에 아이들도 있었나요? 일곱 살쯤 된 사내아이요.' },
+  { speaker: '피난민', text: '여럿 있었지요. 찾는 아이가 있으십니까?' },
+  { speaker: '세렌', text: '...아니요. 얼굴을 모르니, 찾을 수가 없네요.' },
 ]);
 
 const postBattle2 = L([
