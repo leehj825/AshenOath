@@ -1,7 +1,7 @@
 // 숲·지하묘지·요새·왕좌의 지형: 색과 길을 한 장에 굽고, 평평한 대지와 각진 절벽으로 세운다.
 import * as THREE from 'three';
 import { at, ROAD_POINTS } from '../worldModelLayout.js';
-import { REGIONS, PLATFORMS, STAIRS, POOLS, LAVA, PEAKS, BASE, PX, inside, toPx, hash } from './terrain.js';
+import { REGIONS, PLATFORMS, STAIRS, POOLS, GORGE, GORGE_Y, LAVA, PEAKS, BASE, PX, inside, toPx, hash } from './terrain.js';
 import { rng, canvas, toTexture, grain, blotches, strataTexture, rockTexture, brickTexture } from './textures.js';
 
 const ORDER = ['north', 'forest', 'crypt', 'throne', 'fort'];
@@ -164,33 +164,66 @@ export function buildTerrainMesh() {
     const edge = p.straight ? p.poly : jag(p.poly, r, 5, 14);
     add(slab(edge, BASE[p.region] - 0.1, p.h, rect, 0.07), [top, p.straight ? masonry[p.region] : side[p.region]]);
   }
-  // 계단: 디딤돌을 층층이 쌓고 양옆에 비스듬한 돌 난간 (다리는 props·desert가 만든다)
-  const step = std({ color: 0xffffff, map: brick, bumpMap: brick, bumpScale: 2 });
+  // 오르막: 숲·사막은 흙길이 타고 오르는 둔덕, 돌 지역은 넓은 돌계단
+  const slopeMats = {};
+  const slopeMat = (region) => (slopeMats[region] ??= [
+    std({ map: slopeTexture(region), side: THREE.DoubleSide }),
+    std({ color: SLOPE[region][1], map: cliffTex, side: THREE.DoubleSide, flatShading: true }),
+  ]);
+  const pebble = std({ color: 0x9a9080, map: rockTex, flatShading: true });
+  const slabStone = Object.fromEntries(['crypt', 'fort', 'throne'].map((k) => [k,
+    std({ color: new THREE.Color(CLIFF[k]).lerp(new THREE.Color(0xb8b4ae), 0.45), map: rockTex, bumpMap: rockTex, bumpScale: 1, flatShading: true })]));
   for (const st of STAIRS) {
     if (st.bridge) continue;
-    const region = ORDER.filter((n) => inside(REGIONS[n], ...st.b)).pop() ?? 'fort';
-    const tread = step.clone(), rail = step.clone();
-    tread.color.set(CLIFF[region]).multiplyScalar(2);
-    rail.color.set(CLIFF[region]).multiplyScalar(1.1);
+    const region = ORDER.filter((n) => inside(REGIONS[n], ...st.b)).pop() ?? 'desert';
     const [ax, az] = at(st.a), [bx, bz] = at(st.b);
-    const len = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
-    const width = st.w * PX, rise = st.to - st.from, base = st.from - 0.4;
-    const n = Math.max(4, Math.round(rise / 0.13));
-    for (let i = 0; i < n; i++) {
-      const t = (i + 0.5) / n, h = st.from + (rise * (i + 1)) / n - base;
-      const m = add(new THREE.BoxGeometry(len / n + 0.01, h, width), tread);
-      m.position.set(ax + (bx - ax) * t, base + h / 2, az + (bz - az) * t);
-      m.rotation.y = yaw;
+    const len = Math.hypot(bx - ax, bz - az), width = st.w * PX, rise = st.to - st.from;
+    const nx = -(bz - az) / len, nz = (bx - ax) / len;
+    const point = (t, side, y) => [ax + (bx - ax) * t + nx * side, y, az + (bz - az) * t + nz * side];
+    if (slabStone[region]) {
+      const n = Math.max(3, Math.round(rise / 0.22)), base = st.from - 0.4;
+      for (let i = 0; i < n; i++) {
+        const h = st.from + (rise * (i + 1)) / n - base;
+        const m = add(new THREE.BoxGeometry(len / n + 0.01, h, width * (1 - (0.18 * i) / n)), slabStone[region]);
+        const [x, , z] = point((i + 0.5) / n, 0, 0);
+        m.position.set(x, base + h / 2, z);
+        m.rotation.y = Math.atan2(-(bz - az), bx - ax);
+      }
+      continue;
     }
-    for (const side of [-1, 1]) {
-      const ox = (-(bz - az) / len) * side * (width / 2 + 0.07), oz = ((bx - ax) / len) * side * (width / 2 + 0.07);
-      const slope = add(new THREE.BoxGeometry(Math.hypot(len, rise), 0.24, 0.14), rail);
-      slope.position.set((ax + bx) / 2 + ox, (st.from + st.to) / 2 + 0.07, (az + bz) / 2 + oz);
-      slope.rotation.set(0, yaw, Math.atan2(rise, len), 'YZX');
-      for (const [px, pz, y] of [[ax, az, st.from], [bx, bz, st.to]]) {
-        add(new THREE.BoxGeometry(0.22, 0.62, 0.22), rail).position.set(px + ox, y + 0.11, pz + oz);
+    const n = 8, base = st.from - 0.15;
+    const rows = Array.from({ length: n + 1 }, (_, i) => {
+      const t = i / n, y = st.from + rise * t + 0.025;
+      const half = [-1, 1].map(() => (width / 2) * (0.9 + r() * 0.3));
+      const flare = (y - base) * 0.75;
+      return { t, top: [point(t, -half[0], y), point(t, half[1], y)], foot: [point(t, -half[0] - flare, base), point(t, half[1] + flare, base)] };
+    });
+    const mesh = (quads, mat) => {
+      const pos = [], uv = [];
+      for (const [corners, uvs] of quads) {
+        for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...corners[i]); uv.push(...uvs[i]); }
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+      geo.computeVertexNormals();
+      add(geo, mat);
+    };
+    const [topMat, sideMat] = slopeMat(region);
+    const tops = [], sides = [];
+    for (let i = 0; i < n; i++) {
+      const p = rows[i], q = rows[i + 1];
+      tops.push([[p.top[0], p.top[1], q.top[1], q.top[0]], [[0, p.t], [1, p.t], [1, q.t], [0, q.t]]]);
+      for (const k of [0, 1]) {
+        sides.push([[p.foot[k], q.foot[k], q.top[k], p.top[k]], [[p.t, 0], [q.t, 0], [q.t, 0.4], [p.t, 0.4]]]);
+      }
+      if (i % 2 === 0) {
+        const k = r() < 0.5 ? 0 : 1, [x, y, z] = p.top[k];
+        add(new THREE.DodecahedronGeometry(0.07 + r() * 0.08), pebble).position.set(x, y, z);
       }
     }
+    mesh(tops, topMat);
+    mesh(sides, sideMat);
   }
   const surface = (poly, y, mat) => {
     const geo = new THREE.ShapeGeometry(shapeOf(poly));
@@ -205,6 +238,7 @@ export function buildTerrainMesh() {
     const base = inside(REGIONS.forest, cx, cy) ? BASE.forest : BASE.crypt;
     surface(jag(p, r, 6), base + 0.035, water);
   }
+  surface(GORGE, GORGE_Y, water);
   const lava = new THREE.MeshBasicMaterial({ map: lavaTexture() });
   for (const p of LAVA) surface(jag(p, r, 6, 12), BASE.fort + 0.03, lava);
 
@@ -242,6 +276,25 @@ export function buildTerrainMesh() {
     }
   });
   return group;
+}
+
+// 비탈 윗면: 양옆은 주변 바닥색, 가운데는 구불구불한 흙길
+const SLOPE = { forest: ['#5d7a33', 0x6b6a34, '#c6a46c'], desert: ['#cfa66a', 0xb08a56, '#e0c088'] };
+function slopeTexture(region) {
+  const r = rng(57);
+  const [c, x] = canvas(256);
+  const [ground, , road] = SLOPE[region];
+  x.fillStyle = ground; x.fillRect(0, 0, 256, 256);
+  grain(x, 256, 256, r, 700, ['rgba(255,240,190,.35)', 'rgba(35,45,15,.4)'], [2, 6]);
+  x.lineCap = x.lineJoin = 'round';
+  for (const [width, style] of [[150, 'rgba(70,45,20,.35)'], [118, road], [46, 'rgba(255,240,210,.16)']]) {
+    x.strokeStyle = style; x.lineWidth = width;
+    x.beginPath(); x.moveTo(128, -40);
+    for (let y = 0; y <= 320; y += 40) x.lineTo(128 + Math.sin(y / 38) * 9, y);
+    x.stroke();
+  }
+  grain(x, 256, 256, r, 260, ['rgba(60,35,15,.4)', 'rgba(255,238,205,.45)'], [2, 6]);
+  return toTexture(c, false);
 }
 
 // 식어 가는 검은 껍질 사이로 밝게 흐르는 용암

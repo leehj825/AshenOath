@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { at } from '../worldModelLayout.js';
 import { rng, canvas, toTexture, grain, blotches, strataTexture, woodTexture, rockTexture, canvasClothTexture } from './textures.js';
-import { BASE, CAMP_Y, DESERT_COAST as COAST, DESERT_Y as GROUND, PX, inside as insidePoly } from './terrain.js';
+import { CAMP_Y, DESERT_COAST as COAST, DESERT_Y as GROUND, PX, inside as insidePoly } from './terrain.js';
 
 export { GROUND };
 
@@ -194,14 +194,9 @@ export function buildDesert() {
     m.rotation.y = rot;
     return m;
   };
-  // 야영지 대지와 오르는 계단
+  // 야영지 대지 (오르는 흙 비탈은 mesh.js)
   const mound = [[170, 632], [228, 624], [288, 632], [290, 680], [286, 718], [228, 722], [172, 718], [166, 676]];
   add(worldUV(slab(jag(mound, r, 5, 18), GROUND - 0.1, CAMP_Y, 0.09), 3.5), M.cliff);
-  for (let i = 0; i < 7; i++) {
-    const h = ((CAMP_Y - GROUND) * (7 - i)) / 7;
-    const m = add(worldUV(new THREE.BoxGeometry(1.25, h, (30 * PX) / 7 + 0.02), 1.5), M.rock);
-    m.position.copy(v([227, 720 + (i + 0.5) * (30 / 7)], GROUND + h / 2));
-  }
 
   // 야영지: 목책을 두른 터, 텐트, 모닥불
   const stick = (from, to, rad, mat = M.wood) => {
@@ -450,7 +445,7 @@ export function buildDesert() {
       m.rotation.set(r() * 3, r() * 3, 0);
     }
   };
-  for (const p of [[526, 722], [532, 762], [528, 800], [522, 838], [536, 858], [500, 912], [510, 690], [520, 706]]) bush(p, 0.5);
+  for (const p of [[526, 722], [532, 762], [522, 790], [506, 820], [496, 904], [510, 690], [520, 706]]) bush(p, 0.5);
   const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.035, 0.28, 3), std({ color: 0xa99448 }), 420);
   const dummy = new THREE.Object3D();
   for (let i = 0; i < 420; i += 6) {
@@ -465,16 +460,6 @@ export function buildDesert() {
   }
   tufts.castShadow = true;
   group.add(tufts);
-
-  // 요새로 건너가는 나무 다리
-  const deck = (px) => GROUND + (BASE.fort - GROUND) * Math.max(0, Math.min(1, (px - 506) / 47));
-  for (let px = 506; px <= 562; px += 4.5) box(0.2, 0.1, 1, M.wood, [px, 864], deck(px) - 0.06);
-  for (const dy of [-13, 13]) {
-    for (let px = 510; px <= 550; px += 13) {
-      stick(v([px, 864 + dy], -0.3), v([px, 864 + dy], deck(px) + 0.5), 0.065, M.dead);
-      if (px < 545) stick(v([px, 864 + dy], deck(px) + 0.4), v([px + 13, 864 + dy], deck(px + 13) + 0.4), 0.035);
-    }
-  }
 
   group.userData.update = (t) => {
     flames.forEach((f, i) => f.scale.set(1, 1 + Math.sin(t * 9 + i * 2) * 0.18, 1));

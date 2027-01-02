@@ -27,6 +27,7 @@ export function buildProps() {
     stone: std({ map: stoneTex, color: 0x8f9a90 }), mossStone: std({ map: stoneTex, color: 0x6f8f7c }),
     gray: std({ map: stoneTex, color: 0x99938a }), basalt: std({ map: stoneTex, color: 0x50342f }),
     fortWall: std({ map: brick, color: 0xb39286 }), fortCap: std({ map: brick, color: 0x8c6b62 }),
+    plank: std({ map: wood, color: 0xe0bc88 }),
     wood: std({ map: wood }), trunk: std({ map: wood, color: 0x9a7b66 }),
     leaf: std({ color: 0x4f7030 }), leaf2: std({ color: 0x73963a }), leaf3: std({ color: 0x8a8f34 }), leaf4: std({ color: 0x355628 }),
     pine: std({ color: 0x2f5a3a }), moss: std({ color: 0x556b2f }), cap: std({ color: 0xb4432f }), pale: std({ color: 0xe8dfc4 }),
@@ -210,12 +211,6 @@ export function buildProps() {
     }
   }
 
-  // 사막에서 숲으로 오르는 계단의 문기둥
-  for (const dx of [-26, 26]) {
-    box(467 + dx, 652, BASE.forest, 0.32, 0.75, 0.32, M.gray);
-    shape(GEO.cone, 467 + dx, 650, BASE.forest + 0.75, 0.46, 0.25, 0.46, M.stone, Math.PI / 4);
-  }
-
   // 쓰러진 통나무와 그루터기
   for (let i = 0; i < 300 && i >= 0; i++) {
     const px = 180 + r() * 360, py = 150 + r() * 460, c = sample(px, py);
@@ -289,16 +284,31 @@ export function buildProps() {
   inst(GEO.cyl, M.pale, stems);
   inst(GEO.cone, M.cap, caps);
 
-  // 협곡의 나무다리: 숲에서 지하묘지로 내려간다
-  {
-    const deck = STAIRS.find((st) => st.bridge && st.from === BASE.crypt);
-    const x0 = deck.b[0], x1 = deck.a[0];
-    const y = (px) => deck.to + (deck.from - deck.to) * Math.max(0, Math.min(1, (px - x0) / (x1 - x0)));
-    for (let px = x0 - 16; px <= x1 + 4; px += 4.5) box(px, 622, y(px) - 0.04, 0.2, 0.09, 1.2, M.wood);
-    for (const dy of [-14, 14]) {
-      for (let px = x0 - 14; px <= x1; px += 11) {
-        box(px, 622 + dy, y(px) - 1.1, 0.12, 1.6, 0.12, M.wood);
-        if (px + 11 <= x1 + 1) box(px + 5.5, 622 + dy, y(px + 5.5) + 0.38, 12 * PX, 0.07, 0.07, M.wood);
+  // 물 위의 나무다리 (협곡, 해협): 비탈을 따라 널빤지를 깔고 말뚝과 난간을 세운다
+  for (const st of STAIRS.filter((q) => q.bridge)) {
+    const [ax, az] = at(st.a), [bx, bz] = at(st.b);
+    const len = Math.hypot(bx - ax, bz - az), yaw = Math.atan2(-(bz - az), bx - ax);
+    const rise = st.to - st.from, width = st.w * PX, land = 0.35; // 양끝을 땅에 걸치는 길이
+    const nx = -(bz - az) / len, nz = (bx - ax) / len;
+    const height = (d) => st.from + rise * Math.max(0, Math.min(1, d / len));
+    const part = (d, side, y, w, h, depth, mat, pitch = 0) => {
+      const m = add(GEO.box, mat, ax + ((bx - ax) * d) / len + nx * side, y, az + ((bz - az) * d) / len + nz * side);
+      m.scale.set(w, h, depth);
+      m.rotation.set(0, yaw, pitch, 'YZX');
+    };
+    const pitchAt = (d) => (d > 0 && d < len ? Math.atan2(rise, len) : 0);
+    for (let d = -land; d <= len + land; d += 0.19) {
+      part(d, (r() - 0.5) * 0.05, height(d) - 0.035, 0.18, 0.07, width + (r() - 0.5) * 0.08, M.plank, pitchAt(d));
+    }
+    const slope = Math.atan2(rise, len), span = Math.hypot(len, rise), mid = (st.from + st.to) / 2;
+    const posts = Math.max(2, Math.round(len / 0.65));
+    for (const s of [-1, 1]) {
+      const side = (s * width) / 2;
+      part(len / 2, side * 0.82, mid - 0.14, span + 0.1, 0.13, 0.11, M.wood, slope); // 받침보
+      part(len / 2, side, mid + 0.42, span, 0.07, 0.07, M.wood, slope); // 난간
+      for (let i = 0; i <= posts; i++) {
+        const d = (len * i) / posts;
+        part(d, side, height(d) - 0.55, 0.11, 2.05, 0.11, M.wood);
       }
     }
   }
