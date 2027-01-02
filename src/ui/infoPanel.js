@@ -3,6 +3,7 @@ import { CONFIG } from '../config.js';
 import { getClass } from '../entities/classes.js';
 import { OATHS } from '../entities/oaths.js';
 import { SCARS } from '../entities/scars.js';
+import { placeTip } from './placeTip.js';
 
 const TERRAIN_NAMES = {
   floor: '바닥',
@@ -43,18 +44,7 @@ export function createInfoPanel() {
     }
     el.textContent = lines.join('\n');
     el.style.display = 'block';
-    if (clientX != null) {
-      const w = el.offsetWidth;
-      const h = el.offsetHeight;
-      el.style.left =
-        (clientX + 14 + w > window.innerWidth
-          ? clientX - 14 - w
-          : clientX + 14) + 'px';
-      el.style.top =
-        (clientY + 14 + h > window.innerHeight
-          ? clientY - 14 - h
-          : clientY + 14) + 'px';
-    }
+    if (clientX != null) placeTip(el, clientX, clientY);
   }
 
   function hideInfo() {

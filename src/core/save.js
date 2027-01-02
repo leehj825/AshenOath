@@ -1,5 +1,7 @@
 // 캠페인 저장/불러오기 (storage 주입, 순수)
 
+import { dedupeEquipment } from './equipment.js';
+
 export const SAVE_KEY = 'ashenoath.save.v1';
 export const CHECKPOINT_KEY = 'ashenoath.checkpoint.v1';
 
@@ -44,6 +46,7 @@ export function loadCampaign(storage) {
   }
   if (!isValid(parsed)) return null;
   if (!Array.isArray(parsed.inventory)) parsed.inventory = [];
+  if (Array.isArray(parsed.roster)) dedupeEquipment(parsed.roster, parsed.inventory);
   if (!Array.isArray(parsed.relics)) parsed.relics = [];
   if (!parsed.bonds || typeof parsed.bonds !== 'object') parsed.bonds = {};
   return parsed;

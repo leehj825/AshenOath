@@ -1,5 +1,7 @@
 // 공격 미리보기 툴팁 (pointer-events none, 화면 좌표 x/y에 표시)
 
+import { placeTip } from './placeTip.js';
+
 let tip = null;
 
 function ensure() {
@@ -30,9 +32,8 @@ export function showForecast(x, y, preview) {
   if (preview.interruptible) text += '  인터럽트 가능!';
   else if (preview.combo > 1) text += preview.flank ? '  협공!' : '  영창 약점!';
   el.textContent = text;
-  el.style.left = `${x + 12}px`;
-  el.style.top = `${y + 12}px`;
   el.style.display = 'block';
+  placeTip(el, x, y);
 }
 
 export function hideForecast() {

@@ -26,7 +26,34 @@ export function createHover({ view, state, canvas, getSelected }) {
     }
   }
 
+  // 터치는 손을 떼도 잠깐 남겨 읽을 수 있게 한다. 화면을 끌면(카메라 조작) 치운다
+  let linger = null;
+  let down = null;
+
+  function onDown(e) {
+    if (e.pointerType !== 'touch') return;
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    show(e);
+  }
+
   function onMove(e) {
+    if (e.pointerType === 'touch' && down) {
+      if (e.pointerId !== down.id || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 10) {
+        clear();
+        return;
+      }
+    }
+    show(e);
+  }
+
+  function clear() {
+    clearTimeout(linger);
+    hideForecast();
+    info.hideInfo();
+  }
+
+  function show(e) {
+    clearTimeout(linger);
     const selected = getSelected();
     const t = view.pick(e.clientX, e.clientY);
     if (selected && t) {
@@ -51,16 +78,21 @@ export function createHover({ view, state, canvas, getSelected }) {
     showInfoAt(t, e.clientX, e.clientY);
   }
 
-  function onLeave() {
-    hideForecast();
-    info.hideInfo();
+  function onLeave(e) {
+    down = null;
+    if (e?.pointerType !== 'touch') { clear(); return; }
+    clearTimeout(linger);
+    linger = setTimeout(() => info.hideInfo(), 2500);
   }
 
+  canvas.addEventListener('pointerdown', onDown);
   canvas.addEventListener('pointermove', onMove);
   canvas.addEventListener('pointerleave', onLeave);
 
   return {
     dispose() {
+      clearTimeout(linger);
+      canvas.removeEventListener('pointerdown', onDown);
       canvas.removeEventListener('pointermove', onMove);
       canvas.removeEventListener('pointerleave', onLeave);
       hideForecast();

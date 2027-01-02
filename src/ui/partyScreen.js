@@ -1,5 +1,5 @@
 // 파티 관리 화면 (DOM) — 6인 카드 + 3슬롯 장비 + 직업 선택 UI. dark theme
-import { equip, unequip, getTotalStats, SLOTS } from '../core/equipment.js';
+import { unequip, applyEquipmentStats, getTotalStats, takeItem, spareCount, holdersOf, SLOTS } from '../core/equipment.js';
 import { canPromote, promote as legacy, PROMOTIONS } from '../entities/promotions.js';
 import { getItem } from '../entities/items.js';
 import { growthSection } from './growthPanel.js';
@@ -38,18 +38,22 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
   wrap.style.cssText = 'display:flex;gap:20px;width:780px;max-width:94vw;padding:16px;height:92vh;max-height:92vh;height:100%;max-height:100%;box-sizing:border-box;overflow:hidden;';
   wrap.appendChild(left); wrap.appendChild(right); overlay.appendChild(wrap);
 
-  party.forEach((u, i) => {
-    const s = getTotalStats(u);
-    const card = btn(charName(u) + '  Lv.' + (u.level ?? 1), () => { selected = i; slot = null; render(); });
-    card.style.cssText += 'text-align:left;font-size:13px;';
-    card.innerHTML =
-      '<b>' + charName(u) + '</b> Lv.' + (u.level ?? 1) +
-      ' <span style="color:#999">' + (u.exp ?? 0) + 'exp</span><br>' +
-      STAT.map(([k, l]) => l + s[k]).join(' ');
-    left.appendChild(card);
-  });
+  function renderCards() {
+    left.innerHTML = '';
+    party.forEach((u, i) => {
+      const s = getTotalStats(u);
+      const card = btn(charName(u) + '  Lv.' + (u.level ?? 1), () => { selected = i; slot = null; render(); });
+      card.style.cssText += 'text-align:left;font-size:13px;';
+      card.innerHTML =
+        '<b>' + charName(u) + '</b> Lv.' + (u.level ?? 1) +
+        ' <span style="color:#999">' + (u.exp ?? 0) + 'exp</span><br>' +
+        STAT.map(([k, l]) => l + s[k]).join(' ');
+      left.appendChild(card);
+    });
+  }
 
   function render() {
+    renderCards();
     right.innerHTML = '';
     const u = party[selected];
     const total = getTotalStats(u);
@@ -65,9 +69,14 @@ export function showPartyScreen({ party, inventory, onChange, onClose, flags = {
     if (slot) {
       right.appendChild(btn('← 뒤로', () => { slot = null; render(); }));
       const cur = u.equipment ? u.equipment[slot] : null;
-      const ids = inventory.filter((id) => { const it = getItem(id); return it && it.slot === slot; });
-      if (cur) right.appendChild(btn('장비 해제: ' + (getItem(cur)?.name ?? cur), () => { unequip(u, slot); changed(); }));
-      ids.forEach((id) => right.appendChild(btn(getItem(id).name, () => { equip(u, id); changed(); })));
+      const ids = [...new Set(inventory)].filter((id) => id !== cur && getItem(id)?.slot === slot);
+      if (cur) right.appendChild(btn('장비 해제: ' + (getItem(cur)?.name ?? cur), () => { unequip(u, slot); applyEquipmentStats(u); changed(); }));
+      ids.forEach((id) => {
+        const spare = spareCount(inventory, party, id);
+        const owner = spare > 0 ? null : holdersOf(party, id)[0];
+        const label = getItem(id).name + (owner ? ' (' + charName(owner) + ' 장착 중 → 가져오기)' : spare > 1 ? ' ×' + spare : '');
+        right.appendChild(btn(label, () => { takeItem(inventory, party, u, id, owner); changed(); }));
+      });
       if (!ids.length && !cur) right.appendChild(note('장비할 아이템 없음'));
       return;
     }
