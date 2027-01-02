@@ -207,16 +207,16 @@ export function buildDesert() {
     return m;
   };
   // 나무 목책: 끝을 뾰족하게 깎은 통나무를 촘촘히 박고 가로대를 댄다
-  const palisade = (a, b) => {
-    const p = v(a, CAMP_Y), q = v(b, CAMP_Y);
+  const palisade = (a, b, base = CAMP_Y) => {
+    const p = v(a, base), q = v(b, base);
     const len = p.distanceTo(q), n = Math.max(1, Math.round(len / 0.17));
     for (let i = 0; i <= n; i++) {
       const s = p.clone().lerp(q, i / n), h = 0.66 + r() * 0.16;
-      stick(s, s.clone().setY(CAMP_Y + h), 0.085);
+      stick(s, s.clone().setY(base + h), 0.085);
       const tip = add(new THREE.ConeGeometry(0.085, 0.2, 5), M.tip);
-      tip.position.copy(s).setY(CAMP_Y + h + 0.1);
+      tip.position.copy(s).setY(base + h + 0.1);
     }
-    for (const y of [0.22, 0.52]) stick(p.clone().setY(CAMP_Y + y), q.clone().setY(CAMP_Y + y), 0.035, M.dead);
+    for (const y of [0.22, 0.52]) stick(p.clone().setY(base + y), q.clone().setY(base + y), 0.035, M.dead);
   };
   palisade([180, 640], [277, 640]);
   palisade([180, 640], [180, 712]); palisade([277, 640], [277, 712]);
@@ -352,24 +352,24 @@ export function buildDesert() {
   // 둥근 목책 우리와 그 안의 헛간
   const ring = (i) => {
     const a = (i / 12) * Math.PI * 2;
-    return [422 + Math.cos(a) * 38, 813 + Math.sin(a) * 27];
+    return [436 + Math.cos(a) * 38, 828 + Math.sin(a) * 27];
   };
-  for (let i = 0; i < 12; i++) if (i !== 7 && i !== 2) palisade(ring(i), ring(i + 1));
+  for (let i = 0; i < 12; i++) if (i !== 7 && i !== 2) palisade(ring(i), ring(i + 1), GROUND);
   const shed = (p, w, d, rot) => {
     const pt = local(p, rot, GROUND);
     for (const x of [-w / 2, w / 2]) for (const z of [-d / 2, d / 2]) stick(pt(x, 0, z), pt(x, 0.8, z), 0.06, M.dead);
     box(w, 0.1, d, M.plank, p, GROUND + 0.04, rot);
     gable(p, rot, w, d, 0.8, 0.34, M.plank);
   };
-  shed([420, 808], 0.95, 0.8, 0.2);
+  shed([434, 823], 0.95, 0.8, 0.2);
   shed([318, 846], 0.8, 0.65, -0.25);
 
   // 나무통, 상자, 짐수레
-  for (const p of [[406, 742], [414, 744], [446, 742], [482, 766], [444, 818], [400, 822], [236, 884]]) {
+  for (const p of [[406, 742], [414, 744], [446, 742], [482, 766], [458, 833], [414, 837], [236, 884]]) {
     const barrel = add(worldUV(new THREE.CylinderGeometry(0.13, 0.13, 0.3, 9), 0.6), M.plank);
     barrel.position.copy(v(p, GROUND + 0.15));
   }
-  for (const [p, size] of [[[380, 736], 0.24], [[447, 748], 0.2], [[398, 804], 0.26]]) box(size, size, size, M.plank, p, GROUND, r());
+  for (const [p, size] of [[[380, 736], 0.24], [[447, 748], 0.2], [[412, 819], 0.26]]) box(size, size, size, M.plank, p, GROUND, r());
   const cart = local([462, 742], 0.5, GROUND);
   box(0.75, 0.16, 0.45, M.plank, [462, 742], GROUND + 0.18, 0.5);
   for (const z of [-0.27, 0.27]) {
